@@ -1,10 +1,14 @@
 {
   "name": "spec-navigator",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "private": true,
   "description": "Standalone local specification compiler and virtualized PDF viewer.",
   "scripts": {
     "build": "node build-standalone.js",
+    "build:desktop": "npm run build && node build-desktop.js",
+    "desktop:dev": "tauri dev",
+    "desktop:check": "npm run build:desktop && cargo check --manifest-path src-tauri/Cargo.toml",
+    "desktop:build": "tauri build",
     "test": "node build-standalone.js && node qa-test.js",
     "prepare-release": "node build-standalone.js && node prepare-release.js"
   },
@@ -12,13 +16,23 @@
     "node": ">=20"
   },
   "dependencies": {
+    "@tauri-apps/api": "^2.11.1",
+    "@tauri-apps/plugin-dialog": "^2.7.2",
+    "@tauri-apps/plugin-fs": "^2.5.1",
+    "@tauri-apps/plugin-process": "^2.3.1",
+    "@tauri-apps/plugin-updater": "^2.10.1",
     "jszip": "3.10.1",
     "pako": "2.1.0",
     "pdf-lib": "1.17.1",
-    "pdfjs-dist": "3.11.174",
-    "xlsx": "0.18.5"
+    "pdfjs-dist": "^4.10.38",
+    "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz"
   },
   "devDependencies": {
+    "@tauri-apps/cli": "^2.11.4",
+    "esbuild": "^0.28.2",
     "jsdom": "26.1.0"
+  },
+  "overrides": {
+    "tar": "7.5.22"
   }
 }

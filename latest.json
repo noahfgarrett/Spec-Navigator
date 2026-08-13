@@ -1,15 +1,14 @@
 {
-  "version": "1.0.3",
+  "version": "1.0.4",
   "publishedAt": "2026-08-13",
-  "filename": "Spec_Navigator_v1.0.3.html",
-  "downloadUrl": "https://raw.githubusercontent.com/noahfgarrett/Spec-Navigator/main/Spec_Navigator_v1.0.3.html",
-  "fileSize": 3181226,
-  "sha256": "894e93490d1920f84860c634f1d8b980c09cc3ecf915283e07d391338ac57260",
+  "filename": "Spec_Navigator_v1.0.4.html",
+  "downloadUrl": "https://raw.githubusercontent.com/noahfgarrett/Spec-Navigator/main/Spec_Navigator_v1.0.4.html",
+  "fileSize": 3617371,
+  "sha256": "9d03ee0752439e610c5c040e27666e30971cda6a4b3e8f254bedd95f32ae7421",
   "notes": [
-    "Search Filters now combines all-spec search, AND or OR scope facets, and standalone-word matching",
-    "Search summaries export to Word, Excel, or PDF, and selectable PDF text supports non-destructive in-app highlights",
-    "DAT, APP, hyphenated building, and TBL files can be included on demand while preserving duplicate spec numbers",
-    "A visible document scroll rail, stronger sharp rendering, aligned controls, Full Page view, and dark mode polish the viewer",
-    "Folder handles, viewer position, filters, theme, and highlights persist locally when browser permissions allow"
+    "Adds the installable Tauri 2 desktop application with native recursive folder access and automatic folder reopening",
+    "Adds signed Windows NSIS and MSI release automation through Azure Artifact Signing and GitHub OIDC",
+    "Adds cryptographically verified in-app desktop updates with a dedicated offline updater key",
+    "Updates SheetJS and PDF.js to maintained releases and clears the production dependency audit"
   ]
 }

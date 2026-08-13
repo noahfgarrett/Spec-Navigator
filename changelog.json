@@ -1,5 +1,17 @@
 [
   {
+    "version": "1.0.4",
+    "date": "2026-08-13",
+    "type": "feature",
+    "title": "Installable desktop application",
+    "notes": [
+      "Adds the installable Tauri 2 desktop application with native recursive folder access and automatic folder reopening",
+      "Adds signed Windows NSIS and MSI release automation through Azure Artifact Signing and GitHub OIDC",
+      "Adds cryptographically verified in-app desktop updates with a dedicated offline updater key",
+      "Updates SheetJS and PDF.js to maintained releases and clears the production dependency audit"
+    ]
+  },
+  {
     "version": "1.0.3",
     "date": "2026-08-13",
     "type": "feature",

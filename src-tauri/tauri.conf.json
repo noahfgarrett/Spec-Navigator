@@ -1,0 +1,41 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Spec Navigator",
+  "version": "1.0.4",
+  "identifier": "build.visualize.specnavigator",
+  "build": {
+    "beforeDevCommand": "npm run build:desktop",
+    "beforeBuildCommand": "npm run build:desktop",
+    "frontendDist": "../desktop-dist"
+  },
+  "app": {
+    "windows": [
+      {
+        "title": "Spec Navigator",
+        "label": "main",
+        "width": 1440,
+        "height": 940,
+        "minWidth": 1024,
+        "minHeight": 680,
+        "resizable": true,
+        "fullscreen": false
+      }
+    ],
+    "security": {
+      "csp": "default-src 'self' customprotocol: asset:; img-src 'self' asset: data: blob:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; worker-src 'self' blob:; connect-src ipc: http://ipc.localhost"
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": "all",
+    "category": "Productivity",
+    "shortDescription": "Compile, reconcile, search, and review construction specifications locally.",
+    "longDescription": "Spec Navigator is a local-first construction specification compiler and virtualized PDF viewer. Project files stay on the user's computer.",
+    "copyright": "Copyright © 2026 Noah Garrett",
+    "createUpdaterArtifacts": false,
+    "windows": {
+      "digestAlgorithm": "sha256",
+      "timestampUrl": "http://timestamp.acs.microsoft.com"
+    }
+  }
+}

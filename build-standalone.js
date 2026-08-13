@@ -1,5 +1,6 @@
 const fs = require('fs');
 const path = require('path');
+const esbuild = require('esbuild');
 
 const root = __dirname;
 let html = fs.readFileSync(path.join(root, 'spec-navigator.template.html'), 'utf8');
@@ -15,12 +16,37 @@ const libraries = {
   '/*__XLSX__*/': path.join(root, 'node_modules/xlsx/dist/xlsx.full.min.js'),
   '/*__PDFLIB__*/': path.join(root, 'node_modules/pdf-lib/dist/pdf-lib.min.js'),
   '/*__PAKO__*/': path.join(root, 'node_modules/pako/dist/pako.min.js'),
-  '/*__PDFJS__*/': path.join(root, 'node_modules/pdfjs-dist/build/pdf.min.js'),
-  '/*__PDFJS_WORKER__*/': path.join(root, 'node_modules/pdfjs-dist/build/pdf.worker.min.js'),
 };
 
 for (const [marker, source] of Object.entries(libraries)) {
   const code = fs.readFileSync(source, 'utf8').replace(/<\/script/gi, '<\\/script');
+  if (!html.includes(marker)) throw new Error(`Missing template marker: ${marker}`);
+  html = html.replace(marker, () => code);
+}
+
+const pdfBundles = {
+  '/*__PDFJS__*/': {
+    entry: path.join(root, 'node_modules/pdfjs-dist/legacy/build/pdf.mjs'),
+    globalName: 'pdfjsLib'
+  },
+  '/*__PDFJS_WORKER__*/': {
+    entry: path.join(root, 'node_modules/pdfjs-dist/legacy/build/pdf.worker.mjs'),
+    globalName: 'pdfjsWorker'
+  }
+};
+
+for (const [marker, options] of Object.entries(pdfBundles)) {
+  const result = esbuild.buildSync({
+    entryPoints:[options.entry],
+    bundle:true,
+    format:'iife',
+    globalName:options.globalName,
+    platform:'browser',
+    target:'es2021',
+    minify:true,
+    write:false
+  });
+  const code = result.outputFiles[0].text.replace(/<\/script/gi, '<\\/script');
   if (!html.includes(marker)) throw new Error(`Missing template marker: ${marker}`);
   html = html.replace(marker, () => code);
 }

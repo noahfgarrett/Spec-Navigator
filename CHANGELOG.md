@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.4 - 2026-08-13
+
+- Adds the installable Tauri 2 desktop application with native recursive folder access and automatic folder reopening
+- Adds signed Windows NSIS and MSI release automation through Azure Artifact Signing and GitHub OIDC
+- Adds cryptographically verified in-app desktop updates with a dedicated offline updater key
+- Updates SheetJS and PDF.js to maintained releases and clears the production dependency audit
+
 ## 1.0.3 - 2026-08-13
 
 - Search Filters now combines all-spec search, AND or OR scope facets, and standalone-word matching

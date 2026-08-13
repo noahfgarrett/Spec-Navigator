@@ -666,6 +666,7 @@
   <script>/*__PAKO__*/</script>
   <script>/*__PDFJS__*/</script>
   <script id="pdfWorkerSource" type="text/plain">/*__PDFJS_WORKER__*/</script>
+  <script>/*__SPEC_NAVIGATOR_DESKTOP_BRIDGE__*/</script>
   <script>
   (() => {
     'use strict';
@@ -684,7 +685,7 @@
     let preferencesSaveTimer = 0;
     const updater = {
       status:'idle', info:null, checkPromise:null, error:'', activeTab:'changelog',
-      downloading:false, downloaded:false, downloadError:'', checkedAt:0
+      downloading:false, downloaded:false, downloadError:'', checkedAt:0, nativeUpdate:null
     };
     const state = {
       entries: [], indexEntry: null, rows: [], matches: [], missing: [], extras: [],
@@ -907,6 +908,12 @@
     }
 
     async function writeDirectoryHandle(handle) {
+      if (handle?.__desktopDirectory) {
+        preferences.directoryPath = handle.path;
+        preferences.directoryName = handle.name || 'Last project folder';
+        savePreferences();
+        return;
+      }
       const db = await openDirectoryDatabase();
       if (!db || !handle) return;
       await new Promise(resolve => {
@@ -919,6 +926,13 @@
     }
 
     async function readDirectoryHandle() {
+      if (globalThis.__SPEC_NAVIGATOR_DESKTOP__ && preferences.directoryPath) {
+        return {
+          __desktopDirectory:true,
+          path:preferences.directoryPath,
+          name:preferences.directoryName || globalThis.__SPEC_NAVIGATOR_DESKTOP__.basename(preferences.directoryPath)
+        };
+      }
       const db = await openDirectoryDatabase();
       if (!db) return null;
       const handle = await new Promise(resolve => {
@@ -943,6 +957,10 @@
       if (!handle) return;
       showReopenFolderButton(handle);
       try {
+        if (handle.__desktopDirectory) {
+          await loadDirectoryHandle(handle);
+          return;
+        }
         const permission = typeof handle.queryPermission === 'function' ? await handle.queryPermission({mode:'read'}) : 'prompt';
         if (permission === 'granted') await loadDirectoryHandle(handle);
       } catch (error) { console.warn('The saved project folder could not be reopened automatically.',error); }
@@ -953,6 +971,10 @@
       const handle = state.directoryHandle || await readDirectoryHandle();
       if (!handle) return toast('Choose a project folder to save it for next time.');
       try {
+        if (handle.__desktopDirectory) {
+          await loadDirectoryHandle(handle);
+          return;
+        }
         let permission = typeof handle.queryPermission === 'function' ? await handle.queryPermission({mode:'read'}) : 'prompt';
         if (permission !== 'granted' && typeof handle.requestPermission === 'function') permission = await handle.requestPermission({mode:'read'});
         if (permission !== 'granted') return toast('Folder access was not granted.');
@@ -961,8 +983,10 @@
     }
 
     async function loadDirectoryHandle(handle) {
-      const gathered = [];
-      await readHandle(handle,'',gathered);
+      const gathered = handle.__desktopDirectory
+        ? await globalThis.__SPEC_NAVIGATOR_DESKTOP__.readDirectory(handle.path)
+        : [];
+      if (!handle.__desktopDirectory) await readHandle(handle,'',gathered);
       if (!gathered.length) return toast('That folder does not contain any readable files.');
       showReopenFolderButton(handle);
       await writeDirectoryHandle(handle);
@@ -1065,6 +1089,21 @@
         const controller = new AbortController();
         const timer = setTimeout(() => controller.abort(),UPDATE_TIMEOUT_MS);
         try {
+          if (globalThis.__SPEC_NAVIGATOR_DESKTOP__) {
+            const nativeUpdate = await globalThis.__SPEC_NAVIGATOR_DESKTOP__.checkForUpdate();
+            updater.nativeUpdate = nativeUpdate;
+            updater.info = nativeUpdate ? {
+              native:true,
+              version:String(nativeUpdate.version || '').replace(/^v/i,''),
+              notes:String(nativeUpdate.body || '').split(/\r?\n/).map(note => note.replace(/^\s*[-*]\s*/, '').trim()).filter(Boolean).slice(0,30),
+              publishedAt:nativeUpdate.date || '',
+              filename:'Spec Navigator installer'
+            } : null;
+            updater.status = updater.info ? 'available' : 'current';
+            updater.checkedAt = Date.now();
+            el('versionUpdateDot').hidden = !updater.info;
+            return updater.info;
+          }
           const response = await fetch(UPDATE_MANIFEST_URL,{signal:controller.signal,cache:'no-store',headers:{Accept:'application/json'}});
           if (!response.ok) throw new Error(`Update service returned ${response.status}.`);
           const info = normalizeUpdateManifest(await response.json());
@@ -1133,7 +1172,12 @@
         if (updater.downloaded) {
           updateHtml = `<div class="update-state available"><div class="update-kicker">Download complete</div><div class="update-title">Spec Navigator v${escapeHtml(info.version)} is in your Downloads folder</div><div class="update-copy">Open the newly downloaded <strong>${escapeHtml(info.filename)}</strong>. Once it opens correctly, you can delete the older copy. The running file cannot replace itself while Chrome has it open.</div><div class="update-actions"><button class="btn primary" type="button" data-update-action="close">Done</button></div></div>`;
         } else {
-          updateHtml = `<div class="update-state available"><div class="update-kicker">Update available</div><div class="update-title">A newer Spec Navigator is ready</div><div class="update-version-row"><span class="update-version-pill">v${escapeHtml(APP_VERSION)}</span><span aria-hidden="true">→</span><span class="update-version-pill new">v${escapeHtml(info.version)}</span></div>${info.publishedAt ? `<div class="update-copy">Published ${escapeHtml(formatUpdateDate(info.publishedAt))}</div>` : ''}${renderUpdateNotes(info.notes)}<div class="update-privacy">The update check reads one small public JSON file. The full packaged HTML is downloaded only after you click the button below; project files and usage data are never sent anywhere.</div>${updater.downloadError ? `<div class="update-progress" style="color:var(--red)">${escapeHtml(updater.downloadError)}</div>` : ''}${updater.downloading ? '<div class="update-progress">Downloading and verifying the complete application…</div>' : ''}<div class="update-actions"><button class="btn ghost" type="button" data-update-action="close" ${updater.downloading ? 'disabled' : ''}>Later</button><button id="downloadUpdateButton" class="btn primary" type="button" data-update-action="download" ${updater.downloading ? 'disabled' : ''}>${updater.downloading ? 'Downloading…' : `Download v${escapeHtml(info.version)}`}</button></div></div>`;
+          const privacyCopy = info.native
+            ? 'The signed installer is downloaded from the public release only after you click below. Project files and usage data are never sent anywhere.'
+            : 'The update check reads one small public JSON file. The full packaged HTML is downloaded only after you click the button below; project files and usage data are never sent anywhere.';
+          const progressCopy = info.native ? 'Downloading, verifying, and installing the signed update…' : 'Downloading and verifying the complete application…';
+          const actionCopy = info.native ? `Install v${escapeHtml(info.version)} and restart` : `Download v${escapeHtml(info.version)}`;
+          updateHtml = `<div class="update-state available"><div class="update-kicker">Update available</div><div class="update-title">A newer Spec Navigator is ready</div><div class="update-version-row"><span class="update-version-pill">v${escapeHtml(APP_VERSION)}</span><span aria-hidden="true">→</span><span class="update-version-pill new">v${escapeHtml(info.version)}</span></div>${info.publishedAt ? `<div class="update-copy">Published ${escapeHtml(formatUpdateDate(info.publishedAt))}</div>` : ''}${renderUpdateNotes(info.notes)}<div class="update-privacy">${privacyCopy}</div>${updater.downloadError ? `<div class="update-progress" style="color:var(--red)">${escapeHtml(updater.downloadError)}</div>` : ''}${updater.downloading ? `<div class="update-progress">${progressCopy}</div>` : ''}<div class="update-actions"><button class="btn ghost" type="button" data-update-action="close" ${updater.downloading ? 'disabled' : ''}>Later</button><button id="downloadUpdateButton" class="btn primary" type="button" data-update-action="download" ${updater.downloading ? 'disabled' : ''}>${updater.downloading ? 'Downloading…' : actionCopy}</button></div></div>`;
         }
       } else if (updater.status === 'checking') {
         updateHtml = '<div class="update-state"><div class="update-kicker">Checking</div><div class="update-title">Looking for a newer version…</div><div class="update-copy">This is the app’s single update request for this session.</div></div>';
@@ -1179,6 +1223,10 @@
       if (!info || updater.downloading) return;
       updater.downloading = true; updater.downloadError = ''; updater.downloaded = false; renderUpdateDialog();
       try {
+        if (info.native && globalThis.__SPEC_NAVIGATOR_DESKTOP__) {
+          await globalThis.__SPEC_NAVIGATOR_DESKTOP__.installUpdate();
+          return;
+        }
         const controller = new AbortController();
         const timer = setTimeout(() => controller.abort(),30000);
         let response;
@@ -1207,6 +1255,16 @@
 
     async function chooseFolder(event) {
       event?.stopPropagation();
+      if (globalThis.__SPEC_NAVIGATOR_DESKTOP__) {
+        try {
+          const handle = await globalThis.__SPEC_NAVIGATOR_DESKTOP__.chooseFolder(preferences.directoryPath || '');
+          if (handle) await loadDirectoryHandle(handle);
+        } catch (error) {
+          console.warn('The desktop folder picker failed.',error);
+          toast(`That folder could not be opened: ${friendlyError(error)}`,5200);
+        }
+        return;
+      }
       if ('showDirectoryPicker' in window && window.isSecureContext) {
         try {
           const handle = await window.showDirectoryPicker({ mode: 'read' });
