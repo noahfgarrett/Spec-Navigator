@@ -1492,8 +1492,8 @@
     function loadPreferences() {
       try {
         const value = JSON.parse(localStorage.getItem(PREFERENCES_KEY) || '{}');
-        return SpecNav.migrateTheme(value && typeof value === 'object' ? value : {});
-      } catch (_) { return SpecNav.migrateTheme({}); }
+        return SpecNav.migrateProjectPreferences(SpecNav.migrateTheme(value && typeof value === 'object' && !Array.isArray(value) ? value : {}));
+      } catch (_) { return SpecNav.migrateProjectPreferences(SpecNav.migrateTheme({})); }
     }
 
     // Zoom is a pdf.js scale (1 = 100% actual size) or a fit preset. Clamped to 25–800%.
@@ -1538,21 +1538,46 @@
 
     function savePreferences() {
       preferences.inclusionRules = {...state.inclusionRules};
-      const item = viewer.items[viewer.selectedIndex];
-      // v1.0.4 saved `zoom` relative to fit width; pdf.js scales live under `scale`, and the legacy key is dropped.
-      const {zoom:_legacyZoom, ...viewerPreferences} = preferences.viewer || {};
-      // Saves made while no spec is open (project load, settings) must not overwrite the restore point.
-      const documentOpen = viewer.pageCount > 0 && Boolean(item);
+      saveProjectSession();
       preferences.viewer = {
-        ...viewerPreferences,
-        pdfPath:item && document.body.dataset.view === 'viewer' ? item.pdf.path : viewerPreferences.pdfPath || '',
-        page:documentOpen ? viewer.currentPage : Number(viewerPreferences.page) || 0,
-        scale:documentOpen ? viewer.zoomPreset || viewer.zoom : viewerPreferences.scale,
+        ...(preferences.viewer || {}),
         sidebarCollapsed:viewerApp.classList.contains('sidebar-collapsed'), sidebarWidth:viewer.sidebarWidth, query:el('viewerDocSearch').value,
         searchAll:viewer.searchAll, wordMode:viewer.wordMode, scopeMode:viewer.scopeMode,
         searchScope:Object.fromEntries(Object.entries(viewer.searchScope).map(([key,selection]) => [key,[...selection]]))
       };
       try { localStorage.setItem(PREFERENCES_KEY,JSON.stringify(preferences)); } catch (_) { /* Private modes may reject storage. */ }
+    }
+
+    function projectSessions() {
+      const sessions = preferences.sessions;
+      return sessions && typeof sessions === 'object' && !Array.isArray(sessions) ? sessions : {};
+    }
+
+    // The open project's restore point (spec §5.7): its spec, page and zoom. Saves made while no spec is
+    // open (project load, settings) keep it; while a spec loads, a new spec starts at its first page.
+    function saveProjectSession() {
+      const projectId = state.project?.projectId;
+      const item = viewer.items[viewer.selectedIndex];
+      if (!projectId || !item || document.body.dataset.view !== 'viewer') return;
+      const previous = SpecNav.normalizeSession(projectSessions()[projectId]);
+      const documentOpen = viewer.pageCount > 0;
+      const sameSpec = previous?.pdfPath === item.pdf.path;
+      const session = SpecNav.normalizeSession({
+        pdfPath:item.pdf.path,
+        page:documentOpen ? viewer.currentPage : sameSpec ? previous.page : 0,
+        scale:documentOpen ? viewer.zoomPreset || viewer.zoom : previous?.scale
+      });
+      if (session) preferences.sessions = {...projectSessions(), [projectId]:session};
+    }
+
+    // The v1 restore slot of a user who had no recent project yet (see migrateProjectPreferences): the first
+    // project opened takes it if the file is one of its specs. Either way it is used up.
+    function adoptPendingSession(projectId, items) {
+      if (!('pendingSession' in preferences)) return;
+      const pending = SpecNav.normalizeSession(preferences.pendingSession);
+      delete preferences.pendingSession;
+      if (!pending || !projectId || projectSessions()[projectId] || !items.some(item => item.pdf.path === pending.pdfPath)) return;
+      preferences.sessions = {...projectSessions(), [projectId]:pending};
     }
 
     function schedulePreferencesSave() {
@@ -1783,34 +1808,51 @@
       const sourceType = source.sourceType === 'zip' ? 'zip' : 'folder';
       const project = {projectId:'', name:String(source.name || 'Project'), sourceType, path:String(source.path || source.name || '')};
       if (source.projectId) return {...project, projectId:source.projectId};
-      const candidates = recentProjects().filter(entry => entry.sourceType === sourceType);
+      const candidates = knownProjects().filter(entry => entry.sourceType === sourceType);
       const handleMatch = await matchProjectByHandle(candidates,source.handle);
       const match = handleMatch.checked ? handleMatch.entry : SpecNav.findRecentByPath(candidates,project.path);
       return {...project, projectId:match?.projectId || SpecNav.createProjectId()};
     }
 
+    // A project that drops off the recents list stays in the identity registry with its folder handle and
+    // sync record; only one pruned from the registry (200 projects) loses them.
     function rememberProject(handle) {
       if (!state.project) return;
-      const previous = recentProjects();
       const entry = {...state.project, specCount:getCompilationItems().length, lastOpenedAt:Date.now(), missing:false};
-      const next = SpecNav.upsertRecentProject(previous,entry);
-      const evicted = previous.filter(item => !next.some(kept => kept.projectId === item.projectId)).map(item => item.projectId);
-      saveRecentProjects(next);
-      deleteProjectSyncRecords(evicted);
+      const pruned = registerKnownProject(entry);
+      saveRecentProjects(SpecNav.upsertRecentProject(recentProjects(),entry));
       writeDirectoryHandle(entry.projectId,handle)
-        .then(() => deleteDirectoryHandles(evicted))
+        .then(() => deleteDirectoryHandles(pruned))
         .catch(error => console.warn('Recent project folder access could not be saved.',error));
+    }
+
+    function knownProjects() {
+      const list = Array.isArray(preferences.knownProjects) ? preferences.knownProjects : [];
+      return list.filter(entry => entry && typeof entry.projectId === 'string' && entry.projectId).map(entry => ({
+        projectId:entry.projectId, sourceType:entry.sourceType === 'zip' ? 'zip' : 'folder', path:String(entry.path || '')
+      }));
+    }
+
+    // Adds or moves `entry` to the front of the registry (the caller saves preferences); returns the
+    // projectIds that fell off the end, whose sync records are dropped here.
+    function registerKnownProject(entry) {
+      const previous = knownProjects();
+      const next = SpecNav.upsertKnownProject(previous,entry);
+      const pruned = previous.filter(item => !next.some(kept => kept.projectId === item.projectId)).map(item => item.projectId);
+      preferences.knownProjects = next;
+      if (pruned.length) preferences.sessions = Object.fromEntries(Object.entries(projectSessions()).filter(([projectId]) => !pruned.includes(projectId)));
+      deleteProjectSyncRecords(pruned);
+      return pruned;
     }
 
     function setRecentProjectMissing(projectId, missing) {
       saveRecentProjects(recentProjects().map(entry => entry.projectId === projectId ? {...entry, missing} : entry));
     }
 
+    // Removes only the recents row: the registry keeps the identity, so reopening the folder finds its highlights.
     function removeRecentProject(projectId) {
       if (selectedRecentId === projectId) selectedRecentId = '';
       saveRecentProjects(SpecNav.removeRecentProject(recentProjects(),projectId));
-      deleteProjectSyncRecords([projectId]);
-      deleteDirectoryHandles([projectId]).catch(error => console.warn('Saved folder access could not be removed.',error));
     }
 
     function lastDesktopPath(sourceType) {
@@ -1827,7 +1869,11 @@
       const legacyEntry = (name, path) => ({projectId:SpecNav.createProjectId(), name, sourceType:'folder', path, specCount:0, lastOpenedAt:Date.now(), missing:false});
       if (bridge && legacyPath) {
         const migrated = !recentProjects().length;
-        if (migrated) preferences.recentProjects = [legacyEntry(legacyName || bridge.basename(legacyPath),legacyPath)];
+        if (migrated) {
+          const entry = legacyEntry(legacyName || bridge.basename(legacyPath),legacyPath);
+          preferences.recentProjects = [entry];
+          registerKnownProject(entry);
+        }
         savePreferences();
         return migrated;
       }
@@ -1844,6 +1890,7 @@
         const entry = legacyEntry(name,name);
         await directoryStoreRequest(db,'readwrite',store => store.put(handle,entry.projectId));
         preferences.recentProjects = [entry];
+        registerKnownProject(entry);
         savePreferences();
         return true;
       } finally { db.close(); }
@@ -3521,7 +3568,10 @@
       viewer.items = items;
       markUnseenItems(items);
       migrateLegacyViewerHighlights(items);
-      const storedIndex = items.findIndex(item => item.pdf.path === preferences.viewer?.pdfPath);
+      const projectId = state.project?.projectId || '';
+      adoptPendingSession(projectId,items);
+      const session = SpecNav.normalizeSession(projectSessions()[projectId]);
+      const storedIndex = session ? items.findIndex(item => item.pdf.path === session.pdfPath) : -1;
       viewer.selectedIndex = storedIndex >= 0 ? storedIndex : Math.min(Math.max(0,viewer.selectedIndex),items.length - 1);
       viewerApp.classList.toggle('sidebar-collapsed',Boolean(preferences.viewer?.sidebarCollapsed));
       updateViewerNavToggleUi();
@@ -3538,8 +3588,8 @@
       savePreferences();
       renderViewerStatusBar();
       renderStatusNotice();
-      const restorePage = storedIndex >= 0 ? Number(preferences.viewer?.page) || 0 : 0;
-      const restoreZoom = storedIndex >= 0 ? normalizeViewerZoom(preferences.viewer?.scale) : 'page-width';
+      const restorePage = storedIndex >= 0 ? session.page : 0;
+      const restoreZoom = storedIndex >= 0 ? normalizeViewerZoom(session.scale) : 'page-width';
       requestAnimationFrame(() => selectViewerSpec(viewer.selectedIndex,{targetPage:restorePage,targetZoom:restoreZoom}));
     }
 

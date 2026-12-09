@@ -1112,9 +1112,11 @@ function makeDirectoryHandle(window, entries, rootName = 'Demo') {
   dom.window.document.getElementById('viewerPageInput').value = '6';
   dom.window.document.getElementById('viewerPageInput').dispatchEvent(new dom.window.Event('change', { bubbles:true }));
   if (qa.viewerSnapshot().hostPage !== 6 || qa.viewerSnapshot().currentPage !== 5) throw new Error(`Page jump did not move the host: ${JSON.stringify(qa.viewerSnapshot())}`);
-  await waitFor(() => JSON.parse(dom.window.localStorage.getItem('spec-navigator-preferences-v1')).viewer?.page === 5, 'session restore page saved');
-  const savedViewerPreferences = JSON.parse(dom.window.localStorage.getItem('spec-navigator-preferences-v1')).viewer;
-  if (savedViewerPreferences.scale !== 'page-width' || 'zoom' in savedViewerPreferences) throw new Error(`Session restore did not save the fit-width scale under the new key: ${JSON.stringify(savedViewerPreferences)}`);
+  await waitFor(() => JSON.parse(dom.window.localStorage.getItem('spec-navigator-preferences-v1')).sessions?.[firstProjectId]?.page === 5, 'session restore page saved');
+  const savedPreferences = JSON.parse(dom.window.localStorage.getItem('spec-navigator-preferences-v1'));
+  const savedSession = savedPreferences.sessions[firstProjectId];
+  if (savedSession.scale !== 'page-width' || savedSession.pdfPath !== generalPdfPath) throw new Error(`Session restore did not save the fit-width scale for the project: ${JSON.stringify(savedSession)}`);
+  if (['pdfPath','page','scale','zoom'].some(key => key in savedPreferences.viewer) || 'pendingSession' in savedPreferences) throw new Error(`The single v1 restore slot was not migrated away: ${JSON.stringify(savedPreferences.viewer)}`);
   dom.window.document.getElementById('viewerFindNext').click();
   dom.window.document.getElementById('viewerFindNext').click();
   dom.window.document.getElementById('viewerFindNext').click();
@@ -1509,6 +1511,38 @@ function makeDirectoryHandle(window, entries, rootName = 'Demo') {
   if (doc.getElementById('recentMenu').hidden) throw new Error('Right-click did not open the recent project menu');
   doc.querySelector('#recentMenu [data-recent-action="remove"]').click();
   if (doc.querySelectorAll('#recentList [data-project-id]').length !== 0 || !doc.getElementById('recentList').textContent.includes('No recent projects')) throw new Error('Remove from list did not remove the recent project');
+  // I3: Remove takes only the recents row; the identity registry still knows the folder, so reopening it
+  // gets the same projectId and its highlights stay reachable.
+  doc.getElementById('openFolderAction').click();
+  await waitFor(() => doc.body.dataset.view === 'viewer' && qa.viewerSnapshot().pages === 12, 'removed project reopened');
+  await waitFor(() => doc.querySelectorAll('#recentList [data-project-id]').length === 1, 'reopened project listed again');
+  if (doc.querySelector('#recentList [data-project-id]').dataset.projectId !== firstProjectId) throw new Error('A project removed from recents got a new identity when reopened');
+  const knownAfterRemove = JSON.parse(dom.window.localStorage.getItem('spec-navigator-preferences-v1')).knownProjects || [];
+  if (knownAfterRemove[0]?.projectId !== firstProjectId || knownAfterRemove[0]?.path !== 'Demo') throw new Error(`The identity registry was not persisted: ${JSON.stringify(knownAfterRemove)}`);
+  // I1: session restore is per project. Demo at spec 2 page 5, then Other, then Demo again.
+  const sessionsNow = () => JSON.parse(dom.window.localStorage.getItem('spec-navigator-preferences-v1')).sessions || {};
+  doc.querySelector('#viewerSpecSpacer [data-viewer-index="1"]').click();
+  await waitFor(() => qa.viewerSnapshot().selectedIndex === 1 && qa.viewerSnapshot().pages === 12, 'Demo second spec open');
+  doc.getElementById('viewerPageInput').value = '5';
+  doc.getElementById('viewerPageInput').dispatchEvent(new dom.window.Event('change', { bubbles:true }));
+  await waitFor(() => sessionsNow()[firstProjectId]?.page === 4, 'Demo session saved at page 5');
+  const demoSessionPath = sessionsNow()[firstProjectId].pdfPath;
+  const sessionPicker = dom.window.showDirectoryPicker;
+  dom.window.showDirectoryPicker = async () => makeDirectoryHandle(dom.window, pkg.entries.map(entry => ({ ...entry, path:entry.path.replace(/^Demo\//, 'Other/') })), 'Other');
+  const opensBeforeOther = hostCalls('open').length;
+  doc.getElementById('projectSwitcher').click();
+  doc.querySelector('#projectMenu [data-project-action="folder"]').click();
+  await waitFor(() => doc.title === 'Other \u2014 Spec Navigator' && hostCalls('open').length > opensBeforeOther && qa.viewerSnapshot().pages === 12, 'second project opened');
+  const otherId = JSON.parse(dom.window.localStorage.getItem('spec-navigator-preferences-v1')).recentProjects[0].projectId;
+  if (otherId === firstProjectId || qa.viewerSnapshot().selectedIndex !== 0 || hostCalls('open').at(-1).opts.page !== 1) throw new Error(`A new project did not start at its first spec and page: ${JSON.stringify(hostCalls('open').at(-1).opts)}`);
+  if (sessionsNow()[firstProjectId]?.pdfPath !== demoSessionPath || sessionsNow()[firstProjectId]?.page !== 4) throw new Error(`Opening another project overwrote Demo's session: ${JSON.stringify(sessionsNow())}`);
+  dom.window.showDirectoryPicker = sessionPicker;
+  const opensBeforeDemo = hostCalls('open').length;
+  doc.getElementById('projectSwitcher').click();
+  doc.querySelector(`#projectMenu [data-project-id="${firstProjectId}"]`).click();
+  await waitFor(() => doc.title === 'Demo \u2014 Spec Navigator' && hostCalls('open').length > opensBeforeDemo && qa.viewerSnapshot().pages === 12, 'Demo reopened from the switcher');
+  if (qa.viewerSnapshot().selectedIndex !== 1 || hostCalls('open').at(-1).opts.page !== 5) throw new Error(`Switching back did not restore Demo's spec and page: index ${qa.viewerSnapshot().selectedIndex}, ${JSON.stringify(hostCalls('open').at(-1).opts)}`);
+  if (!sessionsNow()[otherId] || !sessionsNow()[firstProjectId]) throw new Error(`Both projects should keep a session: ${JSON.stringify(sessionsNow())}`);
 
   if (errors.length) throw errors[0];
   console.log('Dedicated folder selection: PASS');
