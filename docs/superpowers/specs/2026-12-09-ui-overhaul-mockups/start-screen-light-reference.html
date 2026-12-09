@@ -1,0 +1,210 @@
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  /* ---------- logo picker ---------- */
+  .logos { display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:14px; margin:18px 0 34px; }
+  .logo-opt { border:2px solid rgba(127,127,127,.18); border-radius:14px; padding:18px 14px 14px; cursor:pointer; text-align:center; transition:border-color .15s; }
+  .logo-opt:hover { border-color:rgba(127,127,127,.4); }
+  .logo-opt.selected { border-color:#3b82f6; }
+  .logo-row { display:flex; align-items:center; justify-content:center; gap:16px; }
+  .logo-opt b { display:block; font-size:14px; margin-top:12px; }
+  .logo-opt span { display:block; font-size:12px; opacity:.65; margin-top:3px; line-height:1.35; }
+  .tile { width:72px; height:72px; border-radius:17px; display:grid; place-items:center;
+          background:linear-gradient(165deg,#2C4F9E 0%,#14275A 58%,#0E1C42 100%);
+          box-shadow:inset 0 1px 0 rgba(255,255,255,.18), 0 6px 16px rgba(14,28,66,.32); }
+  .tile svg { width:44px; height:44px; }
+  .small-mark { width:22px; height:22px; border-radius:6px; display:grid; place-items:center; background:linear-gradient(165deg,#2C4F9E,#0E1C42); }
+  .small-mark svg { width:15px; height:15px; }
+
+  /* ---------- window ---------- */
+  .stack { display:flex; flex-direction:column; gap:26px; }
+  .cap { font-size:13px; opacity:.7; margin:0 0 8px 2px; }
+  .w { --bg:#FFFFFF; --side:#F6F7F9; --line:#E4E6EB; --ink:#16181D; --muted:#6B7080; --faint:#9AA0AD;
+       --accent:#2B59C3; --tint:#EBF0FB; --tint-line:#C5D3F1; --hover:#F1F3F6; --chrome:#F3F4F6;
+       font-family:'Segoe UI Variable','Segoe UI',-apple-system,BlinkMacSystemFont,system-ui,sans-serif;
+       width:100%; max-width:980px; height:540px; display:flex; flex-direction:column; overflow:hidden;
+       background:var(--bg); color:var(--ink); border:1px solid var(--line); border-radius:9px;
+       box-shadow:0 1px 2px rgba(0,0,0,.06), 0 16px 40px rgba(16,24,40,.14); }
+  .w.dark { --bg:#17191E; --side:#1D2026; --line:#2C3038; --ink:#E8EAEE; --muted:#9298A6; --faint:#666C78;
+            --accent:#7EA2F2; --tint:#1F2A44; --tint-line:#33477A; --hover:#23262D; --chrome:#121418; }
+  .mono { font-family:'JetBrains Mono',ui-monospace,monospace; }
+
+  .chrome { height:34px; flex:none; display:flex; align-items:center; padding-left:12px; background:var(--chrome); border-bottom:1px solid var(--line); font-size:12px; color:var(--muted); }
+  .chrome .t { display:flex; align-items:center; gap:8px; }
+  .chrome .t .small-mark { width:16px; height:16px; border-radius:4px; }
+  .chrome .t .small-mark svg { width:11px; height:11px; }
+  .chrome .ctl { margin-left:auto; display:flex; height:100%; }
+  .chrome .ctl i { width:44px; display:grid; place-items:center; font-style:normal; font-size:13px; color:var(--muted); }
+
+  .body { flex:1; display:grid; grid-template-columns:minmax(0,1.05fr) minmax(0,1fr); min-height:0; }
+  .left { display:flex; flex-direction:column; padding:34px 40px 18px; }
+  .ident { display:flex; align-items:center; gap:16px; }
+  .ident .tile { width:58px; height:58px; border-radius:14px; }
+  .ident .tile svg { width:34px; height:34px; }
+  .name { font-size:22px; font-weight:600; letter-spacing:-.015em; }
+  .ver { font-size:12.5px; color:var(--muted); margin-top:1px; }
+
+  .acts { margin-top:28px; display:flex; flex-direction:column; gap:2px; }
+  .act { display:flex; align-items:center; gap:13px; padding:9px 12px; margin:0 -12px; border-radius:8px; }
+  .act.hover { background:var(--hover); }
+  .act svg { width:20px; height:20px; color:var(--accent); flex:none; }
+  .act .lbl { font-size:14px; font-weight:500; }
+  .act small { display:block; font-size:12px; color:var(--muted); margin-top:1px; }
+  .act .k { margin-left:auto; font-size:11px; color:var(--faint); }
+
+  .opt-h { display:flex; align-items:baseline; justify-content:space-between; margin-top:26px; }
+  .opt-h b { font-size:12px; font-weight:600; color:var(--muted); letter-spacing:.02em; }
+  .opt-h span { font-size:11.5px; color:var(--faint); }
+  .chips { display:flex; flex-wrap:wrap; gap:7px; margin-top:10px; }
+  .chip { display:inline-flex; align-items:center; gap:7px; height:30px; padding:0 11px; border-radius:7px; border:1px solid var(--line); font-size:12.5px; color:var(--muted); background:var(--bg); }
+  .chip .mono { font-size:11.5px; font-weight:500; color:var(--ink); }
+  .chip.on { border-color:var(--tint-line); background:var(--tint); color:var(--ink); }
+  .chip.on .mono { color:var(--accent); }
+  .chip .ck { width:12px; height:12px; flex:none; color:var(--accent); }
+
+  .foot { margin-top:auto; display:flex; align-items:center; justify-content:space-between; font-size:12px; color:var(--muted); padding-top:16px; }
+  .cb { display:flex; align-items:center; gap:8px; }
+  .cb i { width:14px; height:14px; border-radius:4px; background:var(--accent); display:grid; place-items:center; }
+  .cb i:after { content:''; width:6px; height:3px; border-left:1.6px solid var(--bg); border-bottom:1.6px solid var(--bg); transform:rotate(-45deg) translate(1px,-1px); }
+  .local { display:flex; align-items:center; gap:6px; color:var(--faint); }
+  .local svg { width:13px; height:13px; }
+
+  .right { background:var(--side); border-left:1px solid var(--line); display:flex; flex-direction:column; min-width:0; }
+  .r-head { display:flex; align-items:center; justify-content:space-between; padding:18px 18px 10px; }
+  .r-head b { font-size:12px; font-weight:600; color:var(--muted); letter-spacing:.02em; }
+  .filter { display:flex; align-items:center; gap:6px; height:28px; width:170px; padding:0 9px; border:1px solid var(--line); border-radius:7px; background:var(--bg); font-size:12px; color:var(--faint); }
+  .filter svg { width:13px; height:13px; }
+  .recent { padding:0 10px; display:flex; flex-direction:column; gap:2px; }
+  .rec { display:flex; align-items:center; gap:12px; padding:10px 10px; border-radius:8px; min-width:0; }
+  .rec.sel { background:var(--tint); box-shadow:inset 0 0 0 1px var(--tint-line); }
+  .rec svg { width:26px; height:26px; flex:none; }
+  .rec .txt { min-width:0; flex:1; }
+  .rec .nm { font-size:13.5px; font-weight:500; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .rec .pt { font-size:11px; color:var(--faint); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin-top:2px; }
+  .rec .meta { text-align:right; font-size:11.5px; color:var(--muted); white-space:nowrap; }
+  .rec .meta .mono { display:block; color:var(--ink); font-size:11.5px; }
+  .r-foot { margin-top:auto; padding:12px 20px 16px; font-size:11.5px; color:var(--faint); }
+</style>
+
+<h2>Direction C, round two</h2>
+<p class="subtitle">First, pick a logo. Each one is shown as the app icon and at title-bar size. The window below uses logo 1 for now. It's direction C with B's toggle chips for optional files, shown in light and dark.</p>
+
+<div class="logos">
+  <div class="logo-opt" data-choice="logo-index-tabs" onclick="toggleSelect(this)">
+    <div class="logo-row">
+      <div class="tile"><svg viewBox="0 0 24 24" fill="none"><rect x="5.5" y="3.5" width="10.5" height="17" rx="1.6" fill="#fff"/><path d="M8.3 8.2h5M8.3 11.2h5M8.3 14.2h3.2" stroke="#1B3270" stroke-width="1.3" stroke-linecap="round"/><rect x="16.6" y="5.2" width="2.6" height="3.4" rx=".8" fill="#9FBBFF"/><rect x="16.6" y="10" width="2.6" height="3.4" rx=".8" fill="#fff" opacity=".7"/><rect x="16.6" y="14.8" width="2.6" height="3.4" rx=".8" fill="#fff" opacity=".4"/></svg></div>
+      <div class="small-mark"><svg viewBox="0 0 24 24" fill="none"><rect x="5.5" y="3.5" width="10.5" height="17" rx="1.6" fill="#fff"/><rect x="16.6" y="5.2" width="2.6" height="3.4" rx=".8" fill="#9FBBFF"/><rect x="16.6" y="10" width="2.6" height="3.4" rx=".8" fill="#fff" opacity=".7"/><rect x="16.6" y="14.8" width="2.6" height="3.4" rx=".8" fill="#fff" opacity=".4"/></svg></div>
+    </div>
+    <b>1 · Index tabs</b><span>A spec sheet with binder tabs, one tab per division.</span>
+  </div>
+
+  <div class="logo-opt" data-choice="logo-section-mark" onclick="toggleSelect(this)">
+    <div class="logo-row">
+      <div class="tile"><svg viewBox="0 0 24 24" fill="none"><path d="M15.2 6.6c-.6-1.4-1.9-2.2-3.4-2.2-2 0-3.4 1.2-3.4 2.8 0 3.6 7.2 2.8 7.2 6.6 0 1.1-.6 2-1.6 2.5M8.8 17.4c.6 1.4 1.9 2.2 3.4 2.2 2 0 3.4-1.2 3.4-2.8 0-3.6-7.2-2.8-7.2-6.6 0-1.1.6-2 1.6-2.5" stroke="#fff" stroke-width="1.9" stroke-linecap="round"/></svg></div>
+      <div class="small-mark"><svg viewBox="0 0 24 24" fill="none"><path d="M15.2 6.6c-.6-1.4-1.9-2.2-3.4-2.2-2 0-3.4 1.2-3.4 2.8 0 3.6 7.2 2.8 7.2 6.6 0 1.1-.6 2-1.6 2.5M8.8 17.4c.6 1.4 1.9 2.2 3.4 2.2 2 0 3.4-1.2 3.4-2.8 0-3.6-7.2-2.8-7.2-6.6 0-1.1.6-2 1.6-2.5" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></svg></div>
+    </div>
+    <b>2 · Section mark</b><span>The § symbol from spec section numbers. Simple and specific to specs.</span>
+  </div>
+
+  <div class="logo-opt" data-choice="logo-compass" onclick="toggleSelect(this)">
+    <div class="logo-row">
+      <div class="tile"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="7.6" stroke="#fff" stroke-opacity=".35" stroke-width="1.2"/><path d="M12 3.2v1.6M12 19.2v1.6M3.2 12h1.6M19.2 12h1.6" stroke="#fff" stroke-opacity=".55" stroke-width="1.2" stroke-linecap="round"/><path d="M12 5.6 14.1 12H9.9z" fill="#fff"/><path d="M12 18.4 9.9 12h4.2z" fill="#9FBBFF" fill-opacity=".75"/></svg></div>
+      <div class="small-mark"><svg viewBox="0 0 24 24" fill="none"><path d="M12 3.5 15 12H9z" fill="#fff"/><path d="M12 20.5 9 12h6z" fill="#9FBBFF"/></svg></div>
+    </div>
+    <b>3 · Compass</b><span>A north-arrow needle. Leans into "Navigator".</span>
+  </div>
+
+  <div class="logo-opt" data-choice="logo-stacked-sheets" onclick="toggleSelect(this)">
+    <div class="logo-row">
+      <div class="tile"><svg viewBox="0 0 24 24" fill="none"><rect x="4" y="8" width="9.5" height="12.5" rx="1.4" fill="#fff" opacity=".32"/><rect x="7.25" y="5.75" width="9.5" height="12.5" rx="1.4" fill="#fff" opacity=".6"/><rect x="10.5" y="3.5" width="9.5" height="12.5" rx="1.4" fill="#fff"/><path d="M13 7.6h4.5M13 10.1h4.5M13 12.6h2.8" stroke="#1B3270" stroke-width="1.2" stroke-linecap="round"/></svg></div>
+      <div class="small-mark"><svg viewBox="0 0 24 24" fill="none"><rect x="4" y="8" width="9.5" height="12.5" rx="1.4" fill="#fff" opacity=".35"/><rect x="7.25" y="5.75" width="9.5" height="12.5" rx="1.4" fill="#fff" opacity=".65"/><rect x="10.5" y="3.5" width="9.5" height="12.5" rx="1.4" fill="#fff"/></svg></div>
+    </div>
+    <b>4 · Stacked sheets</b><span>Many sources compiled into one set.</span>
+  </div>
+</div>
+
+<div class="stack">
+  <div>
+    <div class="cap">Light</div>
+    <div class="w light">
+      <div class="chrome">
+        <div class="t"><span class="small-mark"><svg viewBox="0 0 24 24" fill="none"><rect x="5.5" y="3.5" width="10.5" height="17" rx="1.6" fill="#fff"/><rect x="16.6" y="5.2" width="2.6" height="3.4" rx=".8" fill="#9FBBFF"/><rect x="16.6" y="10" width="2.6" height="3.4" rx=".8" fill="#fff" opacity=".7"/><rect x="16.6" y="14.8" width="2.6" height="3.4" rx=".8" fill="#fff" opacity=".4"/></svg></span>Spec Navigator</div>
+        <div class="ctl"><i>─</i><i>☐</i><i>✕</i></div>
+      </div>
+      <div class="body">
+        <div class="left">
+          <div class="ident">
+            <div class="tile"><svg viewBox="0 0 24 24" fill="none"><rect x="5.5" y="3.5" width="10.5" height="17" rx="1.6" fill="#fff"/><path d="M8.3 8.2h5M8.3 11.2h5M8.3 14.2h3.2" stroke="#1B3270" stroke-width="1.3" stroke-linecap="round"/><rect x="16.6" y="5.2" width="2.6" height="3.4" rx=".8" fill="#9FBBFF"/><rect x="16.6" y="10" width="2.6" height="3.4" rx=".8" fill="#fff" opacity=".7"/><rect x="16.6" y="14.8" width="2.6" height="3.4" rx=".8" fill="#fff" opacity=".4"/></svg></div>
+            <div><div class="name">Spec Navigator</div><div class="ver">Version 1.0.4 · Up to date</div></div>
+          </div>
+          <div class="acts">
+            <div class="act hover"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 7.5A1.5 1.5 0 0 1 4.5 6H9l2 2h8.5A1.5 1.5 0 0 1 21 9.5v8a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5z"/></svg><div><div class="lbl">Open Project Folder…</div><small>Root folder containing the specifications index</small></div><span class="k mono">Ctrl+O</span></div>
+            <div class="act"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="5" y="3" width="14" height="18" rx="1.5"/><path d="M12 3v8m-2-6h4m-4 3h4"/></svg><div><div class="lbl">Open ZIP Archive…</div><small>A packaged project, read without extracting</small></div><span class="k mono">Ctrl+Shift+O</span></div>
+          </div>
+          <div class="opt-h"><b>Include optional files</b><span>Off by default</span></div>
+          <div class="chips">
+            <span class="chip on"><svg class="ck" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m2.5 6.2 2.3 2.3 4.7-5"/></svg><span class="mono">DAT</span>Data sheets</span>
+            <span class="chip"><span class="mono">APP</span>Appendices</span>
+            <span class="chip"><span class="mono">X-##</span>Building files</span>
+            <span class="chip"><span class="mono">TBL</span>Tables</span>
+          </div>
+          <div class="foot">
+            <span class="cb"><i></i>Reopen last project on launch</span>
+            <span class="local"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>Files stay on this device</span>
+          </div>
+        </div>
+        <div class="right">
+          <div class="r-head"><b>Recent projects</b><span class="filter"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg>Filter</span></div>
+          <div class="recent">
+            <div class="rec sel"><svg viewBox="0 0 24 24"><path fill="#6F94E8" d="M2 6.5A1.5 1.5 0 0 1 3.5 5H9l2 2h9.5A1.5 1.5 0 0 1 22 8.5v10a1.5 1.5 0 0 1-1.5 1.5h-17A1.5 1.5 0 0 1 2 18.5z"/></svg><div class="txt"><div class="nm">Northgate Data Center · Bldg 2</div><div class="pt mono">D:\Projects\NGDC-B2\Specifications</div></div><div class="meta"><span class="mono">1,184 specs</span>2 hr ago</div></div>
+            <div class="rec"><svg viewBox="0 0 24 24"><path fill="#6F94E8" d="M2 6.5A1.5 1.5 0 0 1 3.5 5H9l2 2h9.5A1.5 1.5 0 0 1 22 8.5v10a1.5 1.5 0 0 1-1.5 1.5h-17A1.5 1.5 0 0 1 2 18.5z"/></svg><div class="txt"><div class="nm">Harbor Point Water Reclamation</div><div class="pt mono">D:\Projects\HPWR\Specs_IFC</div></div><div class="meta"><span class="mono">642 specs</span>Yesterday</div></div>
+            <div class="rec"><svg viewBox="0 0 24 24"><path fill="#A3AAB8" d="M6 2.5h8.5L19 7v13a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 5 20V4a1.5 1.5 0 0 1 1-1.5z"/></svg><div class="txt"><div class="nm">St. Clair Medical Pavilion</div><div class="pt mono">E:\Archive\SCMP_Specs.zip</div></div><div class="meta"><span class="mono">913 specs</span>Nov 28</div></div>
+          </div>
+          <div class="r-foot">Double-click to open · Right-click to remove from list</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div>
+    <div class="cap">Dark</div>
+    <div class="w dark">
+      <div class="chrome">
+        <div class="t"><span class="small-mark"><svg viewBox="0 0 24 24" fill="none"><rect x="5.5" y="3.5" width="10.5" height="17" rx="1.6" fill="#fff"/><rect x="16.6" y="5.2" width="2.6" height="3.4" rx=".8" fill="#9FBBFF"/><rect x="16.6" y="10" width="2.6" height="3.4" rx=".8" fill="#fff" opacity=".7"/><rect x="16.6" y="14.8" width="2.6" height="3.4" rx=".8" fill="#fff" opacity=".4"/></svg></span>Spec Navigator</div>
+        <div class="ctl"><i>─</i><i>☐</i><i>✕</i></div>
+      </div>
+      <div class="body">
+        <div class="left">
+          <div class="ident">
+            <div class="tile"><svg viewBox="0 0 24 24" fill="none"><rect x="5.5" y="3.5" width="10.5" height="17" rx="1.6" fill="#fff"/><path d="M8.3 8.2h5M8.3 11.2h5M8.3 14.2h3.2" stroke="#1B3270" stroke-width="1.3" stroke-linecap="round"/><rect x="16.6" y="5.2" width="2.6" height="3.4" rx=".8" fill="#9FBBFF"/><rect x="16.6" y="10" width="2.6" height="3.4" rx=".8" fill="#fff" opacity=".7"/><rect x="16.6" y="14.8" width="2.6" height="3.4" rx=".8" fill="#fff" opacity=".4"/></svg></div>
+            <div><div class="name">Spec Navigator</div><div class="ver">Version 1.0.4 · Up to date</div></div>
+          </div>
+          <div class="acts">
+            <div class="act hover"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 7.5A1.5 1.5 0 0 1 4.5 6H9l2 2h8.5A1.5 1.5 0 0 1 21 9.5v8a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5z"/></svg><div><div class="lbl">Open Project Folder…</div><small>Root folder containing the specifications index</small></div><span class="k mono">Ctrl+O</span></div>
+            <div class="act"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="5" y="3" width="14" height="18" rx="1.5"/><path d="M12 3v8m-2-6h4m-4 3h4"/></svg><div><div class="lbl">Open ZIP Archive…</div><small>A packaged project, read without extracting</small></div><span class="k mono">Ctrl+Shift+O</span></div>
+          </div>
+          <div class="opt-h"><b>Include optional files</b><span>Off by default</span></div>
+          <div class="chips">
+            <span class="chip on"><svg class="ck" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m2.5 6.2 2.3 2.3 4.7-5"/></svg><span class="mono">DAT</span>Data sheets</span>
+            <span class="chip"><span class="mono">APP</span>Appendices</span>
+            <span class="chip"><span class="mono">X-##</span>Building files</span>
+            <span class="chip"><span class="mono">TBL</span>Tables</span>
+          </div>
+          <div class="foot">
+            <span class="cb"><i></i>Reopen last project on launch</span>
+            <span class="local"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>Files stay on this device</span>
+          </div>
+        </div>
+        <div class="right">
+          <div class="r-head"><b>Recent projects</b><span class="filter"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg>Filter</span></div>
+          <div class="recent">
+            <div class="rec sel"><svg viewBox="0 0 24 24"><path fill="#5C7FD0" d="M2 6.5A1.5 1.5 0 0 1 3.5 5H9l2 2h9.5A1.5 1.5 0 0 1 22 8.5v10a1.5 1.5 0 0 1-1.5 1.5h-17A1.5 1.5 0 0 1 2 18.5z"/></svg><div class="txt"><div class="nm">Northgate Data Center · Bldg 2</div><div class="pt mono">D:\Projects\NGDC-B2\Specifications</div></div><div class="meta"><span class="mono">1,184 specs</span>2 hr ago</div></div>
+            <div class="rec"><svg viewBox="0 0 24 24"><path fill="#5C7FD0" d="M2 6.5A1.5 1.5 0 0 1 3.5 5H9l2 2h9.5A1.5 1.5 0 0 1 22 8.5v10a1.5 1.5 0 0 1-1.5 1.5h-17A1.5 1.5 0 0 1 2 18.5z"/></svg><div class="txt"><div class="nm">Harbor Point Water Reclamation</div><div class="pt mono">D:\Projects\HPWR\Specs_IFC</div></div><div class="meta"><span class="mono">642 specs</span>Yesterday</div></div>
+            <div class="rec"><svg viewBox="0 0 24 24"><path fill="#5D6370" d="M6 2.5h8.5L19 7v13a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 5 20V4a1.5 1.5 0 0 1 1-1.5z"/></svg><div class="txt"><div class="nm">St. Clair Medical Pavilion</div><div class="pt mono">E:\Archive\SCMP_Specs.zip</div></div><div class="meta"><span class="mono">913 specs</span>Nov 28</div></div>
+          </div>
+          <div class="r-foot">Double-click to open · Right-click to remove from list</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

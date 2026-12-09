@@ -1,0 +1,125 @@
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  .logos { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px; margin:16px 0 30px; }
+  .logo-opt { border:2px solid rgba(127,127,127,.18); border-radius:14px; padding:16px 12px 12px; cursor:pointer; text-align:center; }
+  .logo-opt.selected { border-color:#3b82f6; }
+  .logo-opt b { display:block; font-size:13.5px; margin-top:10px; }
+  .tile { width:64px; height:64px; margin:0 auto; border-radius:15px; display:grid; place-items:center;
+          background:linear-gradient(165deg,#2C4F9E 0%,#14275A 58%,#0E1C42 100%);
+          box-shadow:inset 0 1px 0 rgba(255,255,255,.18), 0 6px 16px rgba(14,28,66,.32); }
+  .tile svg { width:38px; height:38px; }
+
+  .w { --bg:#17191E; --side:#1D2026; --line:#2C3038; --ink:#E8EAEE; --muted:#9298A6; --faint:#666C78;
+       --accent:#7EA2F2; --accent-fill:#3E6AD6; --tint:#1F2A44; --tint-line:#33477A; --hover:#23262D; --chrome:#121418;
+       font-family:'Segoe UI Variable','Segoe UI',-apple-system,BlinkMacSystemFont,system-ui,sans-serif;
+       width:100%; max-width:980px; height:520px; display:flex; flex-direction:column; overflow:hidden;
+       background:var(--bg); color:var(--ink); border:1px solid var(--line); border-radius:9px;
+       box-shadow:0 1px 2px rgba(0,0,0,.2), 0 20px 48px rgba(0,0,0,.45); }
+  .mono { font-family:'JetBrains Mono',ui-monospace,monospace; }
+  .chrome { height:34px; flex:none; display:flex; align-items:center; padding-left:12px; background:var(--chrome); border-bottom:1px solid var(--line); font-size:12px; color:var(--muted); }
+  .chrome .t { display:flex; align-items:center; gap:8px; }
+  .chrome .mk { width:16px; height:16px; border-radius:4px; display:grid; place-items:center; background:linear-gradient(165deg,#2C4F9E,#0E1C42); }
+  .chrome .mk svg { width:11px; height:11px; }
+  .chrome .ctl { margin-left:auto; display:flex; height:100%; }
+  .chrome .ctl i { width:44px; display:grid; place-items:center; font-style:normal; font-size:13px; color:var(--muted); }
+
+  .body { flex:1; display:grid; grid-template-columns:minmax(0,1.05fr) minmax(0,1fr); min-height:0; }
+  .left { display:flex; flex-direction:column; padding:30px 38px 18px; }
+  .ident { display:flex; align-items:center; gap:16px; }
+  .ident .tile { width:56px; height:56px; border-radius:13px; margin:0; }
+  .ident .tile svg { width:32px; height:32px; }
+  .name { font-size:22px; font-weight:600; letter-spacing:-.015em; }
+  .ver { font-size:12.5px; color:var(--muted); margin-top:1px; }
+
+  .acts { margin-top:24px; display:flex; flex-direction:column; gap:2px; }
+  .act { display:flex; align-items:center; gap:13px; padding:9px 12px; margin:0 -12px; border-radius:8px; }
+  .act.hover { background:var(--hover); }
+  .act svg { width:20px; height:20px; color:var(--accent); flex:none; }
+  .act .lbl { font-size:14px; font-weight:500; }
+  .act small { display:block; font-size:12px; color:var(--muted); margin-top:1px; }
+  .act .k { margin-left:auto; font-size:11px; color:var(--faint); }
+
+  /* A-style checkbox list, adapted for dark */
+  .opt-h { margin-top:22px; padding-bottom:6px; border-bottom:1px solid var(--line); font-size:11px; font-weight:600; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); }
+  .opts { display:flex; flex-direction:column; }
+  .opt { display:flex; align-items:center; gap:11px; padding:7px 8px; margin:0 -8px; border-radius:6px; font-size:13.5px; }
+  .opt .box { width:15px; height:15px; border-radius:4px; border:1.5px solid #4A505C; flex:none; display:grid; place-items:center; }
+  .opt.on .box { background:var(--accent-fill); border-color:var(--accent-fill); }
+  .opt.on .box:after { content:''; width:7px; height:3.5px; border-left:1.7px solid #fff; border-bottom:1.7px solid #fff; transform:rotate(-45deg) translate(1px,-1px); }
+  .opt .code { margin-left:auto; font-size:11.5px; color:var(--faint); }
+  .opt.on .code { color:var(--accent); }
+  .opt.hover { background:var(--hover); }
+
+  .foot { margin-top:auto; display:flex; align-items:center; justify-content:space-between; font-size:12px; color:var(--muted); padding-top:14px; }
+  .cb { display:flex; align-items:center; gap:8px; }
+  .cb i { width:14px; height:14px; border-radius:4px; background:var(--accent-fill); display:grid; place-items:center; }
+  .cb i:after { content:''; width:6px; height:3px; border-left:1.6px solid #fff; border-bottom:1.6px solid #fff; transform:rotate(-45deg) translate(1px,-1px); }
+  .local { display:flex; align-items:center; gap:6px; color:var(--faint); }
+  .local svg { width:13px; height:13px; }
+
+  .right { background:var(--side); border-left:1px solid var(--line); display:flex; flex-direction:column; min-width:0; }
+  .r-head { display:flex; align-items:center; justify-content:space-between; padding:18px 18px 10px; }
+  .r-head b { font-size:11px; font-weight:600; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); }
+  .filter { display:flex; align-items:center; gap:6px; height:28px; width:170px; padding:0 9px; border:1px solid var(--line); border-radius:7px; background:var(--bg); font-size:12px; color:var(--faint); }
+  .filter svg { width:13px; height:13px; }
+  .recent { padding:0 10px; display:flex; flex-direction:column; gap:2px; }
+  .rec { display:flex; align-items:center; gap:12px; padding:10px; border-radius:8px; min-width:0; }
+  .rec.sel { background:var(--tint); box-shadow:inset 0 0 0 1px var(--tint-line); }
+  .rec svg { width:26px; height:26px; flex:none; }
+  .rec .txt { min-width:0; flex:1; }
+  .rec .nm { font-size:13.5px; font-weight:500; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .rec .pt { font-size:11px; color:var(--faint); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin-top:2px; }
+  .rec .meta { text-align:right; font-size:11.5px; color:var(--muted); white-space:nowrap; }
+  .rec .meta .mono { display:block; color:var(--ink); font-size:11.5px; }
+  .r-foot { margin-top:auto; padding:12px 20px 16px; font-size:11.5px; color:var(--faint); }
+</style>
+
+<h2>Round three: dark, with the checkbox list</h2>
+<p class="subtitle">The dark welcome window from round two, with A's checkbox list for optional files. Data sheets is checked to show the on state. Still need a logo pick: tap one below. The window uses logo 1 until you choose.</p>
+
+<div class="logos">
+  <div class="logo-opt" data-choice="logo-index-tabs" onclick="toggleSelect(this)"><div class="tile"><svg viewBox="0 0 24 24" fill="none"><rect x="5.5" y="3.5" width="10.5" height="17" rx="1.6" fill="#fff"/><path d="M8.3 8.2h5M8.3 11.2h5M8.3 14.2h3.2" stroke="#1B3270" stroke-width="1.3" stroke-linecap="round"/><rect x="16.6" y="5.2" width="2.6" height="3.4" rx=".8" fill="#9FBBFF"/><rect x="16.6" y="10" width="2.6" height="3.4" rx=".8" fill="#fff" opacity=".7"/><rect x="16.6" y="14.8" width="2.6" height="3.4" rx=".8" fill="#fff" opacity=".4"/></svg></div><b>1 · Index tabs</b></div>
+  <div class="logo-opt" data-choice="logo-section-mark" onclick="toggleSelect(this)"><div class="tile"><svg viewBox="0 0 24 24" fill="none"><path d="M15.2 6.6c-.6-1.4-1.9-2.2-3.4-2.2-2 0-3.4 1.2-3.4 2.8 0 3.6 7.2 2.8 7.2 6.6 0 1.1-.6 2-1.6 2.5M8.8 17.4c.6 1.4 1.9 2.2 3.4 2.2 2 0 3.4-1.2 3.4-2.8 0-3.6-7.2-2.8-7.2-6.6 0-1.1.6-2 1.6-2.5" stroke="#fff" stroke-width="1.9" stroke-linecap="round"/></svg></div><b>2 · Section mark</b></div>
+  <div class="logo-opt" data-choice="logo-compass" onclick="toggleSelect(this)"><div class="tile"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="7.6" stroke="#fff" stroke-opacity=".35" stroke-width="1.2"/><path d="M12 3.2v1.6M12 19.2v1.6M3.2 12h1.6M19.2 12h1.6" stroke="#fff" stroke-opacity=".55" stroke-width="1.2" stroke-linecap="round"/><path d="M12 5.6 14.1 12H9.9z" fill="#fff"/><path d="M12 18.4 9.9 12h4.2z" fill="#9FBBFF" fill-opacity=".75"/></svg></div><b>3 · Compass</b></div>
+  <div class="logo-opt" data-choice="logo-stacked-sheets" onclick="toggleSelect(this)"><div class="tile"><svg viewBox="0 0 24 24" fill="none"><rect x="4" y="8" width="9.5" height="12.5" rx="1.4" fill="#fff" opacity=".32"/><rect x="7.25" y="5.75" width="9.5" height="12.5" rx="1.4" fill="#fff" opacity=".6"/><rect x="10.5" y="3.5" width="9.5" height="12.5" rx="1.4" fill="#fff"/><path d="M13 7.6h4.5M13 10.1h4.5M13 12.6h2.8" stroke="#1B3270" stroke-width="1.2" stroke-linecap="round"/></svg></div><b>4 · Stacked sheets</b></div>
+</div>
+
+<div class="w">
+  <div class="chrome">
+    <div class="t"><span class="mk"><svg viewBox="0 0 24 24" fill="none"><rect x="5.5" y="3.5" width="10.5" height="17" rx="1.6" fill="#fff"/><rect x="16.6" y="5.2" width="2.6" height="3.4" rx=".8" fill="#9FBBFF"/><rect x="16.6" y="10" width="2.6" height="3.4" rx=".8" fill="#fff" opacity=".7"/><rect x="16.6" y="14.8" width="2.6" height="3.4" rx=".8" fill="#fff" opacity=".4"/></svg></span>Spec Navigator</div>
+    <div class="ctl"><i>─</i><i>☐</i><i>✕</i></div>
+  </div>
+  <div class="body">
+    <div class="left">
+      <div class="ident">
+        <div class="tile"><svg viewBox="0 0 24 24" fill="none"><rect x="5.5" y="3.5" width="10.5" height="17" rx="1.6" fill="#fff"/><path d="M8.3 8.2h5M8.3 11.2h5M8.3 14.2h3.2" stroke="#1B3270" stroke-width="1.3" stroke-linecap="round"/><rect x="16.6" y="5.2" width="2.6" height="3.4" rx=".8" fill="#9FBBFF"/><rect x="16.6" y="10" width="2.6" height="3.4" rx=".8" fill="#fff" opacity=".7"/><rect x="16.6" y="14.8" width="2.6" height="3.4" rx=".8" fill="#fff" opacity=".4"/></svg></div>
+        <div><div class="name">Spec Navigator</div><div class="ver">Version 1.0.4 · Up to date</div></div>
+      </div>
+      <div class="acts">
+        <div class="act hover"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 7.5A1.5 1.5 0 0 1 4.5 6H9l2 2h8.5A1.5 1.5 0 0 1 21 9.5v8a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5z"/></svg><div><div class="lbl">Open Project Folder…</div><small>Root folder containing the specifications index</small></div><span class="k mono">Ctrl+O</span></div>
+        <div class="act"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="5" y="3" width="14" height="18" rx="1.5"/><path d="M12 3v8m-2-6h4m-4 3h4"/></svg><div><div class="lbl">Open ZIP Archive…</div><small>A packaged project, read without extracting</small></div><span class="k mono">Ctrl+Shift+O</span></div>
+      </div>
+      <div class="opt-h">Include optional files</div>
+      <div class="opts">
+        <div class="opt on"><span class="box"></span>Data sheets<span class="code mono">DAT</span></div>
+        <div class="opt hover"><span class="box"></span>Appendices<span class="code mono">APP</span></div>
+        <div class="opt"><span class="box"></span>Building files<span class="code mono">X-##</span></div>
+        <div class="opt"><span class="box"></span>Tables<span class="code mono">TBL</span></div>
+      </div>
+      <div class="foot">
+        <span class="cb"><i></i>Reopen last project on launch</span>
+        <span class="local"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>Files stay on this device</span>
+      </div>
+    </div>
+    <div class="right">
+      <div class="r-head"><b>Recent projects</b><span class="filter"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg>Filter</span></div>
+      <div class="recent">
+        <div class="rec sel"><svg viewBox="0 0 24 24"><path fill="#5C7FD0" d="M2 6.5A1.5 1.5 0 0 1 3.5 5H9l2 2h9.5A1.5 1.5 0 0 1 22 8.5v10a1.5 1.5 0 0 1-1.5 1.5h-17A1.5 1.5 0 0 1 2 18.5z"/></svg><div class="txt"><div class="nm">Northgate Data Center · Bldg 2</div><div class="pt mono">D:\Projects\NGDC-B2\Specifications</div></div><div class="meta"><span class="mono">1,184 specs</span>2 hr ago</div></div>
+        <div class="rec"><svg viewBox="0 0 24 24"><path fill="#5C7FD0" d="M2 6.5A1.5 1.5 0 0 1 3.5 5H9l2 2h9.5A1.5 1.5 0 0 1 22 8.5v10a1.5 1.5 0 0 1-1.5 1.5h-17A1.5 1.5 0 0 1 2 18.5z"/></svg><div class="txt"><div class="nm">Harbor Point Water Reclamation</div><div class="pt mono">D:\Projects\HPWR\Specs_IFC</div></div><div class="meta"><span class="mono">642 specs</span>Yesterday</div></div>
+        <div class="rec"><svg viewBox="0 0 24 24"><path fill="#5D6370" d="M6 2.5h8.5L19 7v13a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 5 20V4a1.5 1.5 0 0 1 1-1.5z"/></svg><div class="txt"><div class="nm">St. Clair Medical Pavilion</div><div class="pt mono">E:\Archive\SCMP_Specs.zip</div></div><div class="meta"><span class="mono">913 specs</span>Nov 28</div></div>
+      </div>
+      <div class="r-foot">Double-click to open · Right-click to remove from list</div>
+    </div>
+  </div>
+</div>

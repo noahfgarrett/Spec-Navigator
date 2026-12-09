@@ -1,0 +1,204 @@
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  .w { --bg:#17191E; --side:#1B1E23; --doc:#0F1114; --line:#2A2E36; --ink:#E8EAEE; --muted:#9298A6; --faint:#666C78;
+       --accent:#7EA2F2; --accent-fill:#3E6AD6; --tint:#1F2A44; --tint-line:#33477A; --hover:#23262D; --chrome:#121418; --ctl:#22252B;
+       font-family:'Segoe UI Variable','Segoe UI',-apple-system,BlinkMacSystemFont,system-ui,sans-serif;
+       width:100%; max-width:1040px; height:660px; display:flex; flex-direction:column; overflow:hidden;
+       background:var(--bg); color:var(--ink); border:1px solid var(--line); border-radius:9px;
+       box-shadow:0 1px 2px rgba(0,0,0,.2), 0 20px 48px rgba(0,0,0,.45); font-size:13px; }
+  .mono { font-family:'JetBrains Mono',ui-monospace,monospace; }
+  svg { display:block; }
+
+  .chrome { height:32px; flex:none; display:flex; align-items:center; padding-left:12px; background:var(--chrome); border-bottom:1px solid var(--line); font-size:12px; color:var(--muted); }
+  .chrome .t { display:flex; align-items:center; gap:8px; }
+  .mk { width:16px; height:16px; border-radius:4px; display:grid; place-items:center; background:linear-gradient(165deg,#2C4F9E,#0E1C42); }
+  .mk svg { width:12px; height:12px; }
+  .chrome .ctl { margin-left:auto; display:flex; height:100%; }
+  .chrome .ctl i { width:44px; display:grid; place-items:center; font-style:normal; color:var(--muted); }
+
+  /* toolbar */
+  .tb { height:46px; flex:none; display:flex; align-items:center; gap:10px; padding:0 10px; border-bottom:1px solid var(--line); background:var(--bg); }
+  .ib { width:30px; height:30px; border-radius:7px; display:grid; place-items:center; color:var(--muted); flex:none; }
+  .ib svg { width:17px; height:17px; }
+  .ib.on { background:var(--tint); color:var(--accent); box-shadow:inset 0 0 0 1px var(--tint-line); }
+  .proj { display:flex; align-items:center; gap:7px; height:30px; padding:0 10px; border-radius:7px; background:var(--ctl); font-size:12.5px; font-weight:500; white-space:nowrap; }
+  .proj svg { width:12px; height:12px; color:var(--muted); }
+  .sep { width:1px; height:20px; background:var(--line); flex:none; }
+  .cur { flex:1; min-width:0; display:flex; align-items:center; gap:6px; justify-content:center; }
+  .cur .num { font-size:12.5px; color:var(--accent); white-space:nowrap; }
+  .cur .ttl { font-size:13px; font-weight:500; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .grp { display:flex; align-items:center; height:30px; border-radius:7px; background:var(--ctl); flex:none; }
+  .grp .ib { width:28px; height:30px; }
+  .grp span { font-size:12px; padding:0 6px; color:var(--ink); white-space:nowrap; }
+  .grp span b { font-weight:400; color:var(--faint); }
+
+  .main { flex:1; display:flex; min-height:0; }
+  /* sidebar */
+  .sb { width:322px; flex:none; background:var(--side); border-right:1px solid var(--line); display:flex; flex-direction:column; min-height:0; }
+  .sb-top { padding:10px 10px 8px; display:flex; flex-direction:column; gap:8px; border-bottom:1px solid var(--line); }
+  .search { display:flex; align-items:center; gap:7px; height:30px; padding:0 9px; border:1px solid var(--line); border-radius:7px; background:var(--bg); color:var(--faint); font-size:12.5px; }
+  .search svg { width:13px; height:13px; }
+  .search .k { margin-left:auto; font-size:10.5px; padding:1px 5px; border-radius:4px; background:var(--ctl); }
+  .facets { display:flex; gap:4px; align-items:center; }
+  .facet { display:flex; align-items:center; gap:4px; height:24px; padding:0 7px; border-radius:6px; border:1px solid var(--line); font-size:11.5px; white-space:nowrap; color:var(--muted); }
+  .facet.on { border-color:var(--tint-line); background:var(--tint); color:var(--ink); }
+  .facet svg { width:9px; height:9px; }
+  .count { color:var(--faint); font-size:10.5px; margin-left:auto; align-self:center; white-space:nowrap; }
+  .list { flex:1; overflow:hidden; }
+  .div { position:relative; display:flex; justify-content:space-between; padding:10px 14px 5px; font-size:10.5px; font-weight:600; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); }
+  .div span { font-weight:500; color:var(--faint); letter-spacing:0; }
+  .row { display:grid; grid-template-columns:82px 1fr; gap:2px 10px; padding:6px 14px; align-items:baseline; }
+  .row .n { font-size:11.5px; color:var(--muted); white-space:nowrap; }
+  .row .tt { font-size:12.5px; line-height:1.35; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+  .row .m { grid-column:2; font-size:11px; color:var(--faint); }
+  .row.sel { background:var(--tint); box-shadow:inset 2px 0 0 var(--accent); }
+  .row.sel .n { color:var(--accent); }
+  .badge { font-size:10px; padding:0 5px; border-radius:4px; border:1px solid #5A4A2A; color:#D9B46A; margin-left:4px; }
+  .upd { display:inline-block; width:6px; height:6px; border-radius:50%; background:#5FBF8A; margin-left:6px; vertical-align:middle; }
+
+  /* document */
+  .docw { flex:1; position:relative; background:var(--doc); overflow:hidden; display:flex; justify-content:center; padding-top:22px; }
+  .page { width:470px; height:620px; background:#fff; color:#1A1A1A; box-shadow:0 2px 6px rgba(0,0,0,.4), 0 12px 32px rgba(0,0,0,.35); padding:30px 40px; font-family:Arial,Helvetica,sans-serif; font-size:9.6px; line-height:1.55; }
+  .ph { display:flex; justify-content:space-between; font-size:8px; color:#666; border-bottom:.5px solid #bbb; padding-bottom:5px; margin-bottom:16px; letter-spacing:.03em; }
+  .page h4 { margin:0; text-align:center; font-size:10.4px; letter-spacing:.04em; }
+  .page h5 { margin:12px 0 4px; font-size:9.6px; }
+  .page p { margin:2px 0 2px 0; }
+  .page .i1 { padding-left:16px; } .page .i2 { padding-left:32px; }
+  .hit { background:rgba(255,170,40,.35); border-radius:1px; }
+  .hit.now { background:#FF9F1C; color:#111; box-shadow:0 0 0 1.5px #FF9F1C; }
+  .hl { background:rgba(255,230,0,.55); }
+
+  .find { position:absolute; top:12px; right:16px; display:flex; align-items:center; gap:4px; padding:4px; border-radius:9px; background:#1E2127; border:1px solid var(--line); box-shadow:0 8px 24px rgba(0,0,0,.45); }
+  .find .q { display:flex; align-items:center; gap:7px; height:28px; width:170px; padding:0 8px; border-radius:6px; background:var(--bg); border:1px solid var(--tint-line); font-size:12.5px; }
+  .find .q svg { width:13px; height:13px; color:var(--faint); }
+  .find .cnt { font-size:11.5px; color:var(--muted); padding:0 6px; white-space:nowrap; }
+  .find .ib { width:26px; height:26px; }
+  .find .ib svg { width:14px; height:14px; }
+  .seg { display:flex; height:26px; border-radius:6px; background:var(--bg); padding:2px; font-size:11.5px; }
+  .seg span { padding:0 8px; display:grid; place-items:center; border-radius:4px; color:var(--muted); white-space:nowrap; }
+  .seg span.on { background:var(--ctl); color:var(--ink); }
+  .tbtn { height:26px; padding:0 9px; border-radius:6px; font-size:11.5px; display:grid; place-items:center; color:var(--ink); background:var(--ctl); }
+
+  .rail { position:absolute; right:4px; top:8px; bottom:8px; width:6px; border-radius:3px; background:rgba(255,255,255,.04); }
+  .rail i { position:absolute; left:0; right:0; top:14%; height:18%; border-radius:3px; background:rgba(255,255,255,.22); }
+  .rail b { position:absolute; left:-1px; right:-1px; height:2px; background:#FF9F1C; }
+
+  /* status bar */
+  .st { height:26px; flex:none; display:flex; align-items:center; gap:16px; padding:0 12px; background:var(--chrome); border-top:1px solid var(--line); font-size:11.5px; color:var(--faint); white-space:nowrap; }
+  .st .ok { color:#5FBF8A; }
+  .st .note { margin-left:auto; display:flex; align-items:center; gap:6px; color:var(--ink); padding:0 8px; height:20px; border-radius:5px; background:#1D2A23; border:1px solid #2E4A3A; }
+  .st .note b { color:#5FBF8A; font-weight:500; }
+
+  .notes { max-width:1040px; margin-top:18px; display:grid; grid-template-columns:repeat(auto-fit,minmax(230px,1fr)); gap:10px; }
+  .notes div { border:1px solid rgba(127,127,127,.2); border-radius:10px; padding:10px 12px; font-size:12.5px; line-height:1.45; }
+  .notes b { display:block; font-size:13px; margin-bottom:2px; }
+</style>
+
+<h2>The viewer, redesigned</h2>
+<p class="subtitle">Same dark style as the start screen. Fewer, quieter controls; one find bar; filters move into the spec list. The page shows a search for "conductor" and one saved highlight.</p>
+
+<div class="w">
+  <div class="chrome">
+    <div class="t"><span class="mk"><svg viewBox="0 0 24 24" fill="none"><path d="M12 3.5 15 12H9z" fill="#fff"/><path d="M12 20.5 9 12h6z" fill="#9FBBFF"/></svg></span>Spec Navigator</div>
+    <div class="ctl"><i>─</i><i>☐</i><i>✕</i></div>
+  </div>
+
+  <div class="tb">
+    <div class="ib"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M9.5 4.5v15"/></svg></div>
+    <div class="proj">Northgate Data Center · Bldg 2<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6"><path d="m3 4.5 3 3 3-3"/></svg></div>
+    <div class="sep"></div>
+    <div class="cur">
+      <div class="ib"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m14.5 6-6 6 6 6"/></svg></div>
+      <span class="num mono">26 05 19 00</span><span class="ttl">Low-Voltage Electrical Power Conductors and Cables</span>
+      <div class="ib"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m9.5 6 6 6-6 6"/></svg></div>
+    </div>
+    <div class="ib"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="m14.5 4.5 5 5L10 19H5v-5z"/><path d="M4 21h16" stroke-opacity=".5"/></svg></div>
+    <div class="grp"><div class="ib"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 12h12"/></svg></div><span class="mono">100%</span><div class="ib"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 12h12M12 6v12"/></svg></div></div>
+    <div class="grp"><span class="mono">3 <b>/ 14</b></span></div>
+    <div class="sep"></div>
+    <div class="ib on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg></div>
+    <div class="ib"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="1.2"/><circle cx="12" cy="6" r="1.2"/><circle cx="12" cy="18" r="1.2"/></svg></div>
+  </div>
+
+  <div class="main">
+    <div class="sb">
+      <div class="sb-top">
+        <div class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg>Go to spec number or title<span class="k mono">Ctrl+P</span></div>
+        <div class="facets">
+          <span class="facet on">Electrical<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6"><path d="m3 3 6 6M9 3 3 9"/></svg></span>
+          <span class="facet">Division<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6"><path d="m3 4.5 3 3 3-3"/></svg></span>
+          <span class="facet">Source<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6"><path d="m3 4.5 3 3 3-3"/></svg></span>
+          <span class="count mono">115 / 1,184</span>
+        </div>
+      </div>
+      <div class="list">
+        <div class="div">Division 26 · Electrical <span class="mono">84</span></div>
+        <div class="row"><span class="n mono">26 05 00 00</span><span class="tt">Common Work Results for Electrical</span><span class="m">Rev 2</span></div>
+        <div class="row sel"><span class="n mono">26 05 19 00</span><span class="tt">Low-Voltage Electrical Power Conductors and Cables</span><span class="m">Rev 3 · 27 matches</span></div>
+        <div class="row"><span class="n mono">26 05 26 00</span><span class="tt">Grounding and Bonding for Electrical Systems</span><span class="m">Rev 2 <span class="upd"></span> updated today</span></div>
+        <div class="row"><span class="n mono">26 05 29 00</span><span class="tt">Hangers and Supports for Electrical Systems</span><span class="m">Rev 1</span></div>
+        <div class="row"><span class="n mono">26 05 33 13</span><span class="tt">Conduit for Electrical Systems</span><span class="m">Rev 2 · 4 matches</span></div>
+        <div class="row"><span class="n mono">26 05 33 16</span><span class="tt">Boxes for Electrical Systems</span><span class="m">No rev <span class="badge">Folder only</span></span></div>
+        <div class="row"><span class="n mono">26 05 43 00</span><span class="tt">Underground Ducts and Raceways</span><span class="m">Rev 1</span></div>
+        <div class="div">Division 27 · Communications <span class="mono">31</span></div>
+        <div class="row"><span class="n mono">27 05 26 00</span><span class="tt">Grounding and Bonding for Communications</span><span class="m">Rev 1</span></div>
+        <div class="row"><span class="n mono">27 10 00 00</span><span class="tt">Structured Cabling</span><span class="m">Rev 2</span></div>
+      </div>
+    </div>
+
+    <div class="docw">
+      <div class="page">
+        <div class="ph"><span>NORTHGATE DATA CENTER · BLDG 2</span><span>26 05 19 00 – 3</span></div>
+        <h4>SECTION 26 05 19 00</h4>
+        <h4 style="margin-bottom:10px">LOW-VOLTAGE ELECTRICAL POWER <span class="hit">CONDUCTOR</span>S AND CABLES</h4>
+        <h5>PART 1 – GENERAL</h5>
+        <p>1.1 SUMMARY</p>
+        <p class="i1">A. Section Includes:</p>
+        <p class="i2">1. Copper building wire rated 600 V or less.</p>
+        <p class="i2">2. Metal-clad cable, <span class="hl">Type MC, rated 600 V or less</span>.</p>
+        <p class="i2">3. Connectors, splices, and terminations rated 600 V and less.</p>
+        <p>1.2 ACTION SUBMITTALS</p>
+        <p class="i1">A. Product Data: For each type of product.</p>
+        <p>1.3 INFORMATIONAL SUBMITTALS</p>
+        <p class="i1">A. Field quality-control reports.</p>
+        <h5>PART 2 – PRODUCTS</h5>
+        <p>2.1 <span class="hit now">CONDUCTOR</span>S AND CABLES</p>
+        <p class="i1">A. Copper <span class="hit">Conductor</span>s: Comply with NEMA WC 70/ICEA S-95-658.</p>
+        <p class="i1">B. <span class="hit">Conductor</span> Insulation: Comply with NEMA WC 70/ICEA S-95-658 for Type THHN/THWN-2 and Type XHHW-2.</p>
+        <p class="i1">C. Multiconductor Cable: Comply with NEMA WC 70/ICEA S-95-658 for metal-clad cable, Type MC with ground wire.</p>
+        <p>2.2 CONNECTORS AND SPLICES</p>
+        <p class="i1">A. Description: Factory-fabricated connectors, splices, and lugs of size, ampacity rating, material, type, and class for application and service indicated.</p>
+        <h5>PART 3 – EXECUTION</h5>
+        <p>3.1 <span class="hit">CONDUCTOR</span> MATERIAL APPLICATIONS</p>
+        <p class="i1">A. Feeders: Copper. Solid for No. 10 AWG and smaller; stranded for No. 8 AWG and larger.</p>
+      </div>
+
+      <div class="find">
+        <div class="q"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg>conductor</div>
+        <span class="cnt mono">3 of 27</span>
+        <div class="ib"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m6 14.5 6-6 6 6"/></svg></div>
+        <div class="ib"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m6 9.5 6 6 6-6"/></svg></div>
+        <div class="seg"><span class="on">This spec</span><span>All specs</span></div>
+        <span class="tbtn">Summary</span>
+        <div class="ib"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m7 7 10 10M17 7 7 17"/></svg></div>
+      </div>
+
+      <div class="rail"><i></i><b style="top:9%"></b><b style="top:22%"></b><b style="top:24%"></b><b style="top:58%"></b><b style="top:81%"></b></div>
+    </div>
+  </div>
+
+  <div class="st">
+    <span class="ok">● Synced</span>
+    <span class="mono">C:\Users\…\OneDrive - Northgate\Specs\NGDC-B2</span>
+    <span>1,184 specs</span>
+    <span class="note"><b>↻</b>3 specs updated since you last opened · Review</span>
+  </div>
+</div>
+
+<div class="notes">
+  <div><b>Toolbar</b>Project switcher on the left. Current spec centered with ‹ › for previous/next. Icon tools on the right: highlight, zoom, page, find, and a ⋯ menu for theme, audit, and PDF export.</div>
+  <div><b>Spec list</b>Search jumps by number or title (Ctrl+P). Filters become small chips above the list. Spec numbers shown with spaces (26 05 19 00). Match counts and "updated" dots show inline.</div>
+  <div><b>Find</b>One floating find bar (Ctrl+F) with This spec / All specs and Summary. Hits also show as ticks on the scroll rail.</div>
+  <div><b>Status bar</b>Where the specs come from, whether the folder is synced, and a quiet notice when new versions arrive.</div>
+</div>
