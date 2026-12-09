@@ -696,6 +696,7 @@
 
     const el = id => document.getElementById(id);
     const APP_VERSION = '__SPEC_NAVIGATOR_APP_VERSION__';
+    const DEBUG = false;
     const UPDATE_REPOSITORY = 'noahfgarrett/Spec-Navigator';
     const UPDATE_MANIFEST_URL = `https://raw.githubusercontent.com/${UPDATE_REPOSITORY}/main/latest.json`;
     const UPDATE_TIMEOUT_MS = 6000;
@@ -1762,7 +1763,7 @@
       reconcile();
       setProgress(90, 'Preparing division summary…');
       renderAll();
-      if (!getCompilationItems().length) throw new Error('No specification PDFs could be included. Check that this is the project root, or include optional file types.');
+      if (!getCompilationItems().length) throw new Error('No specification PDFs could be included. Check this is the project root, or include optional file types, then open the project again.');
       setProgress(100, 'Package reconciliation complete');
       hideProgress();
       toast(`Ready: ${state.matches.length} specifications matched.`);
@@ -3785,12 +3786,12 @@
     }
 
     function failLoad(error, prefix) {
-      console.warn(error);
+      if (DEBUG) console.warn('[load] failed', error);
       const message = `${prefix}: ${friendlyError(error)}`;
+      resetData();
       el('packageStatus').textContent = message;
       setProgress(100, 'Package could not be loaded'); hideProgress(0);
       workspace.classList.remove('visible');
-      state.project = null;
       showWelcomeError(message);
     }
 

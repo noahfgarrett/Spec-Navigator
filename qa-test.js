@@ -443,6 +443,26 @@ function makeDirectoryHandle(window, entries, rootName = 'Demo') {
   await waitFor(() => !doc.getElementById('welcomeError').hidden, 'missing-index welcome error');
   if (!doc.getElementById('welcomeError').textContent.includes('Current Project Specifications Index.xlsx') || !doc.getElementById('welcomeError').textContent.includes('Choose another folder')) throw new Error(`Missing-index error is incomplete: ${doc.getElementById('welcomeError').textContent}`);
   if (doc.querySelectorAll('#recentList [data-project-id]').length !== 1) throw new Error('A failed load was added to recent projects');
+  const assertNoStaleAnalysis = label => {
+    doc.getElementById('toast').textContent = '';
+    const datRule = doc.getElementById('includeRuleDat');
+    for (const checked of [true, false]) {
+      datRule.checked = checked;
+      datRule.dispatchEvent(new dom.window.Event('change', { bubbles:true }));
+    }
+    if (doc.getElementById('toast').textContent.includes('Optional file choices updated')) throw new Error(`${label} left stale analysis state that re-reconciled on an optional-file change`);
+    if (doc.getElementById('statIndex').textContent !== '0') throw new Error(`${label} left stale index rows: ${doc.getElementById('statIndex').textContent}`);
+  };
+  assertNoStaleAnalysis('Missing-index failure');
+
+  const folderPicker = dom.window.showDirectoryPicker;
+  dom.window.showDirectoryPicker = async () => makeDirectoryHandle(dom.window, [{ path:'Empty/Current Project Specifications Index.xlsx', bytes:pkg.workbook }], 'Empty');
+  doc.getElementById('openFolderAction').click();
+  await waitFor(() => doc.getElementById('welcomeError').textContent.includes('No specification PDFs'), 'zero-PDF welcome error');
+  dom.window.showDirectoryPicker = folderPicker;
+  if (!doc.getElementById('welcomeError').textContent.includes('then open the project again')) throw new Error(`Zero-PDF error does not explain the remedy: ${doc.getElementById('welcomeError').textContent}`);
+  if (doc.querySelectorAll('#recentList [data-project-id]').length !== 1) throw new Error('A zero-PDF load was added to recent projects');
+  assertNoStaleAnalysis('Zero-PDF failure');
 
   doc.querySelector('#recentList [data-project-id]').dispatchEvent(new dom.window.MouseEvent('dblclick', { bubbles:true }));
   await waitFor(() => doc.getElementById('welcomeError').hidden && doc.getElementById('progressLabel').textContent === 'Package reconciliation complete', 'recent project reopen');
@@ -472,7 +492,7 @@ function makeDirectoryHandle(window, entries, rootName = 'Demo') {
   if (migrationDom.window.document.documentElement.dataset.theme !== 'dark') throw new Error('Theme migration did not reset a saved light theme to dark');
   migrationDom.window.close();
   console.log('Theme migration: PASS (saved light theme resets to dark once)');
-  console.log('Welcome window: PASS (Ctrl+O, recent project row with spec count, view switching, inline missing-index error, identity reuse on reopen, remove from list)');
+  console.log('Welcome window: PASS (Ctrl+O, recent project row with spec count, view switching, inline missing-index and zero-PDF errors with no stale analysis, identity reuse on reopen, remove from list)');
   console.log('Optional PDF rules: PASS (DAT, APP, hyphen, and TBL default exclusions; opt-in duplicates preserved)');
   console.log('Highest r# selection: PASS (standard r3 selected over r1 without suppressing selected optional duplicates)');
   console.log('Synthetic package reconciliation: PASS (4 index rows, 2 matches, 2 index exceptions, 3 folder-only PDFs)');
