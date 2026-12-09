@@ -407,7 +407,7 @@ function makeDirectoryHandle(window, entries, rootName = 'Demo') {
   const visibleSpecRows = () => [...doc.querySelectorAll('#viewerSpecSpacer .viewer-spec-row')];
   if (doc.getElementById('statusCount').textContent !== '5 specs') throw new Error(`Status bar spec count is wrong: ${doc.getElementById('statusCount').textContent}`);
   if (doc.getElementById('statusSync').textContent !== '● Folder') throw new Error(`Status bar source state is wrong for a folder project: ${doc.getElementById('statusSync').textContent}`);
-  if (doc.getElementById('statusPath').textContent !== 'Demo/DIVISION 01 - General Requirements/01_23_45_67 (12345) General.pdf') throw new Error(`Status bar does not show the current spec path: ${doc.getElementById('statusPath').textContent}`);
+  if (doc.getElementById('statusPath').textContent !== 'Demo' || doc.getElementById('statusPath').title !== 'Demo') throw new Error(`Status bar does not show the project source path: ${doc.getElementById('statusPath').textContent}`);
   if (doc.getElementById('statusNotice').textContent !== '') throw new Error('Status bar notice is not empty');
   if (filterCount() !== '5 / 5') throw new Error(`Sidebar filter count is wrong: ${filterCount()}`);
   if (visibleSpecRows().length !== 5 || doc.querySelectorAll('#viewerSpecSpacer .viewer-division-row').length !== 5) throw new Error('Sidebar did not render five spec rows under division headers');
@@ -421,6 +421,8 @@ function makeDirectoryHandle(window, entries, rootName = 'Demo') {
   if (projectMenu.hidden || !projectMenu.textContent.includes('Demo') || !projectMenu.textContent.includes('Open folder') || !projectMenu.textContent.includes('Open ZIP')) throw new Error(`Project switcher menu is incomplete: ${projectMenu.textContent}`);
   if (doc.getElementById('projectSwitcher').getAttribute('aria-expanded') !== 'true') throw new Error('Project switcher did not report its open menu');
   if (projectMenu.querySelector('[data-project-action="details"]')?.getAttribute('aria-disabled') !== 'true') throw new Error('Project details… should be present and disabled until the Project panel exists');
+  if (projectMenu.lastElementChild.dataset.projectAction !== 'close' || projectMenu.lastElementChild.previousElementSibling.getAttribute('role') !== 'separator') throw new Error('Close project is not the last project menu item after a separator');
+  if (!projectMenu.contains(doc.activeElement)) throw new Error('Opening the project menu did not move focus into it');
   keydown(doc, { key:'Escape' });
   if (!projectMenu.hidden || doc.body.dataset.view !== 'viewer') throw new Error('Escape did not close only the project menu');
   doc.getElementById('projectSwitcher').click();
@@ -438,7 +440,7 @@ function makeDirectoryHandle(window, entries, rootName = 'Demo') {
   await waitFor(() => qa.viewerSnapshot().selectedIndex === 4 && qa.viewerSnapshot().pages === 12, 'Enter opens the first sidebar match');
   if (doc.getElementById('viewerCurrentSpec').textContent !== '23 11 13 00 (54321)') throw new Error(`Current spec does not show the spaced number: ${doc.getElementById('viewerCurrentSpec').textContent}`);
   if (doc.getElementById('viewerCurrentTitle').textContent !== 'Facility fuel piping') throw new Error(`Current spec title is wrong: ${doc.getElementById('viewerCurrentTitle').textContent}`);
-  if (!doc.getElementById('statusPath').textContent.endsWith('23_11_13_00 (99999) r3 Fuel Piping.pdf')) throw new Error('Status bar path did not follow the opened spec');
+  if (doc.getElementById('statusPath').textContent !== 'Demo') throw new Error('Status bar source path changed with the opened spec');
   sidebarSearch.value = '';
   sidebarSearch.dispatchEvent(new dom.window.Event('input', { bubbles:true }));
   if (visibleSpecRows().length !== 5 || filterCount() !== '5 / 5') throw new Error('Clearing the sidebar search did not restore every row');
@@ -455,6 +457,7 @@ function makeDirectoryHandle(window, entries, rootName = 'Demo') {
   const setScope = (input, checked = true) => { input.checked = checked; input.dispatchEvent(new dom.window.Event('change', { bubbles:true })); };
   for (const facet of ['discipline','division','source','section']) if (!doc.querySelector(`#filterChips [data-facet="${facet}"]`)) throw new Error(`Filter chip is missing: ${facet}`);
   openFacet('discipline');
+  if (!facetPopover.contains(doc.activeElement) || doc.activeElement.dataset.viewerScopeGroup !== 'disciplines') throw new Error('Opening a facet chip did not move focus to its first option');
   if (!facetPopover.textContent.includes('Match all') || !facetPopover.textContent.includes('Match any') || doc.getElementById('viewerScopeModeAnd').value !== 'and' || doc.getElementById('viewerScopeModeOr').value !== 'or' || !doc.getElementById('viewerScopeModeAnd').closest('#facetPopover')) throw new Error('Facet popover is missing the Match all / Match any switch');
   setScope(scopeInput('disciplines',key => key === 'mechanical'));
   if (filterCount() !== '1 / 5' || visibleSpecRows().length !== 1) throw new Error(`Mechanical discipline did not filter the sidebar to 1 / 5: ${filterCount()}`);
@@ -462,6 +465,10 @@ function makeDirectoryHandle(window, entries, rootName = 'Demo') {
   if (!disciplineChip.classList.contains('on') || !disciplineChip.textContent.includes('Mechanical')) throw new Error(`Active discipline chip does not show its value: ${disciplineChip.textContent}`);
   keydown(doc, { key:'Escape' });
   if (!facetPopover.hidden || doc.body.dataset.view !== 'viewer') throw new Error('Escape did not close only the facet popover');
+  if (doc.activeElement !== disciplineChip) throw new Error('Closing the facet popover did not return focus to its chip');
+  disciplineChip.click();
+  if (doc.activeElement?.dataset.viewerScopeKey !== 'mechanical') throw new Error('Reopening a facet did not focus its checked option');
+  keydown(doc, { key:'Escape' });
   disciplineChip.querySelector('[data-facet-clear]').click();
   if (filterCount() !== '5 / 5' || disciplineChip.classList.contains('on') || !facetPopover.hidden) throw new Error('The chip × did not clear its facet');
   setScope(scopeInput('divisions',key => key.startsWith('1|')));
@@ -483,6 +490,7 @@ function makeDirectoryHandle(window, entries, rootName = 'Demo') {
   doc.getElementById('moreMenuButton').click();
   const moreMenu = doc.getElementById('moreMenu');
   if (moreMenu.hidden) throw new Error('The ⋯ menu did not open');
+  if (doc.activeElement?.dataset.themeChoice !== 'dark') throw new Error('Opening the ⋯ menu did not focus the checked theme');
   for (const label of ['Theme','Dark','Light','System','Review reconciliation…','Export audit CSV','Build combined PDF…','Keyboard shortcuts','About & updates']) if (!moreMenu.textContent.includes(label)) throw new Error(`The ⋯ menu is missing ${label}`);
   for (const action of ['build','shortcuts']) if (moreMenu.querySelector(`[data-more-action="${action}"]`)?.getAttribute('aria-disabled') !== 'true') throw new Error(`The ⋯ ${action} item should be disabled until Task 10`);
   moreMenu.querySelector('[data-more-action="build"]').click();
@@ -685,15 +693,21 @@ function makeDirectoryHandle(window, entries, rootName = 'Demo') {
   if (viewerSnapshot.items !== 500 || viewerSnapshot.navDomRows >= 100 || viewerSnapshot.navDomRows >= viewerSnapshot.navRows) throw new Error(`Viewer table of contents was not virtualized: ${JSON.stringify(viewerSnapshot)}`);
   const closesBeforeReview = hostCalls('close').length;
   keydown(doc, { key:'Escape' });
-  if (doc.body.dataset.view !== 'welcome') throw new Error('Closing the viewer did not return to the welcome view');
+  if (doc.body.dataset.view !== 'viewer' || hostCalls('close').length !== closesBeforeReview) throw new Error('Escape with no popover open closed the viewer');
+  doc.getElementById('projectSwitcher').click();
+  projectMenu.querySelector('[data-project-action="close"]').click();
+  if (doc.body.dataset.view !== 'welcome') throw new Error('Close project did not return to the welcome view');
+  if (doc.title !== 'Spec Navigator' || doc.getElementById('projectSwitcherName').textContent !== '') throw new Error(`Close project did not clear the window title: ${doc.title}`);
   if (dom.window.getComputedStyle(doc.getElementById('viewerApp')).display !== 'none') throw new Error('Closing the viewer did not hide it');
   if (hostCalls('close').length !== closesBeforeReview + 1) throw new Error('Closing the viewer did not close the viewer host');
   await waitFor(() => activePdfDocuments === 0, 'viewer document released on close');
   doc.getElementById('openViewerButton').click();
   await waitFor(() => doc.body.dataset.view === 'viewer' && qa.viewerSnapshot().pages === 12, 'viewer reopen');
-  doc.dispatchEvent(new dom.window.KeyboardEvent('keydown', { key:'Escape', bubbles:true, cancelable:true }));
-  if (doc.body.dataset.view !== 'welcome') throw new Error('Escape did not close the viewer');
-  await waitFor(() => activePdfDocuments === 0, 'viewer document released on Escape');
+  if (doc.title !== 'Demo \u2014 Spec Navigator') throw new Error(`Reopening the viewer did not restore the window title: ${doc.title}`);
+  doc.getElementById('projectSwitcher').click();
+  projectMenu.querySelector('[data-project-action="close"]').click();
+  if (doc.body.dataset.view !== 'welcome') throw new Error('Close project did not close the reopened viewer');
+  await waitFor(() => activePdfDocuments === 0, 'viewer document released on Close project');
 
   const noIndexZip = new JSZip();
   noIndexZip.file('Loose/01_23_45_67 General.pdf', await makePdf('Package without an index'));
@@ -762,11 +776,11 @@ function makeDirectoryHandle(window, entries, rootName = 'Demo') {
   console.log('Forward and exact-row return links: PASS (5 specs, 6 source pages)');
   console.log('Lossless stream deduplication: PASS');
   console.log('In-app Spec Viewer: PASS (pdf.js viewer host, close-before-open spec switching, virtualized 500-spec contents, opt-in all-spec sequential search, bounded PDF loading)');
-  console.log('Merged viewer bar: PASS (mockup item order, project switcher menu, ⋯ menu theme/reconciliation/audit, Ctrl+F find toggle, uniform 30px icons, no drag region in the browser)');
+  console.log('Merged viewer bar: PASS (mockup item order, project switcher menu with Close project, focus moves into popovers, ⋯ menu theme/reconciliation/audit, Ctrl+F find toggle, uniform 30px icons, no drag region in the browser)');
   console.log('Sidebar: PASS (Ctrl+P search by spaced number, Enter opens, filter chips with Match all/any, shown/total count, empty state with Clear, [ ] in filtered order, resizable 240–420 px, narrow overlay)');
-  console.log('Status bar: PASS (source state, current spec path, spec count)');
+  console.log('Status bar: PASS (source state, project source path, spec count)');
   console.log('pdf.js rendering: PASS (33.5 MP canvas cap, no custom output scale, no translateX(-50%) pages, inline open error with Copy path)');
-  console.log('Viewer QoL: PASS (persistent in-app highlights, visible scroll rail, sidebar toggle, Escape closes to welcome)');
+  console.log('Viewer QoL: PASS (persistent in-app highlights, visible scroll rail, sidebar toggle, Escape keeps the viewer open, Close project returns to welcome)');
   console.log('Occurrence search UX: PASS (live counts, within/standalone word modes, grouped context, DOCX model plus XLSX/PDF exports)');
   console.log('Viewer zoom controls: PASS (25% commands, pointer-anchored wheel zoom, fit width, page and zoom session restore)');
   console.log('Filter facets: PASS (cascading Match all, Match any unions, division, XX XX section, discipline, source)');

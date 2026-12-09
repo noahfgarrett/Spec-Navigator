@@ -584,6 +584,8 @@
     <button class="bar-menu-item" type="button" role="menuitem" data-project-action="zip">Open ZIP…</button>
     <div class="bar-menu-sep" role="separator"></div>
     <button class="bar-menu-item" type="button" role="menuitem" data-project-action="details" aria-disabled="true">Project details…</button>
+    <div class="bar-menu-sep" role="separator"></div>
+    <button class="bar-menu-item" type="button" role="menuitem" data-project-action="close">Close project</button>
   </div>
   <div id="moreMenu" class="bar-menu" role="menu" aria-label="More" hidden>
     <div class="bar-menu-row" role="group" aria-label="Theme"><span>Theme</span><span class="menu-seg"><button type="button" role="menuitemradio" aria-checked="false" data-theme-choice="dark">Dark</button><button type="button" role="menuitemradio" aria-checked="false" data-theme-choice="light">Light</button><button type="button" role="menuitemradio" aria-checked="false" data-theme-choice="system">System</button></span></div>
@@ -1560,8 +1562,6 @@
         event.preventDefault(); closeViewerSearchSummary();
       } else if (event.key === 'Escape' && viewer.searchingAll) {
         event.preventDefault(); clearViewerTextSearch(false); el('viewerFindStatus').textContent = 'Cancelled';
-      } else if (event.key === 'Escape' && !document.querySelector('dialog[open]')) {
-        event.preventDefault(); closeViewer();
       }
     }
 
@@ -1703,6 +1703,11 @@
       popover.style.top = `${Math.round(rect.bottom + 4)}px`;
       trigger.setAttribute('aria-expanded','true');
       barPopover = {popover,trigger};
+      // The popovers live at the top of the DOM, so Tab from the trigger would never reach them.
+      const focusTarget = popover.querySelector('input[type="checkbox"]:checked:not(:disabled), [aria-checked="true"]')
+        || popover.querySelector('input[type="checkbox"]:not(:disabled)')
+        || popover.querySelector('button:not(:disabled):not([aria-disabled="true"]), input:not(:disabled)');
+      focusTarget?.focus();
     }
 
     function closeBarPopover(restoreFocus = false) {
@@ -1726,7 +1731,7 @@
     function handleProjectMenuClick(event) {
       const item = event.target.closest('button');
       if (!item || item.getAttribute('aria-disabled') === 'true') return;
-      closeBarPopover();
+      closeBarPopover(true);
       const projectId = item.dataset.projectId;
       if (projectId) {
         if (projectId !== state.project?.projectId) openRecentProject(projectId);
@@ -1734,12 +1739,20 @@
       }
       if (item.dataset.projectAction === 'folder') chooseFolder();
       else if (item.dataset.projectAction === 'zip') chooseZip();
+      else if (item.dataset.projectAction === 'close') closeProject();
+    }
+
+    // Returns to the welcome window: saves the session, releases the open document, clears the title.
+    function closeProject() {
+      closeViewer();
+      setAppTitle(null);
+      renderRecentProjects();
     }
 
     function handleMoreMenuClick(event) {
       const item = event.target.closest('button');
       if (!item || item.getAttribute('aria-disabled') === 'true') return;
-      closeBarPopover();
+      closeBarPopover(true);
       if (item.dataset.themeChoice) return applyTheme(item.dataset.themeChoice);
       const action = item.dataset.moreAction;
       if (action === 'reconciliation') openExceptions();
@@ -2458,6 +2471,7 @@
       el('viewerSearch').value = '';
       el('viewerDocSearch').value = String(preferences.viewer?.query || el('viewerDocSearch').value || '');
       closeRecentMenu();
+      setAppTitle(state.project?.name || null);
       document.body.dataset.view = 'viewer';
       buildViewerScopeOptions();
       buildViewerNav();
@@ -2543,11 +2557,14 @@
       if (!facet) return;
       const destination = el('facetOptions');
       const previousScrollTop = destination.scrollTop;
+      const focusedKey = destination.contains(document.activeElement) ? document.activeElement.dataset.viewerScopeKey : undefined;
       const selected = viewer.searchScope[facet.group];
       const options = getViewerScopeFacetOptions(facet.group);
       el('facetTitle').textContent = facet.name;
       destination.innerHTML = options.map(option => `<label class="facet-option" title="${escapeHtml(facetOptionLabel(facet.group,option))} · ${option.count.toLocaleString()} matching spec${option.count === 1 ? '' : 's'}"><input class="facet-check" type="checkbox" data-viewer-scope-group="${facet.group}" data-viewer-scope-key="${escapeHtml(option.key)}" ${selected.has(option.key) ? 'checked' : ''} ${viewer.searchingAll ? 'disabled' : ''}><span class="facet-option-name">${escapeHtml(facetOptionLabel(facet.group,option))}</span><span class="facet-option-count">${option.count.toLocaleString()}</span></label>`).join('') || '<div class="facet-empty">No compatible options</div>';
       destination.scrollTop = previousScrollTop;
+      // Re-rendering replaces the checkboxes; keep keyboard focus on the one that was toggled.
+      if (focusedKey !== undefined) [...destination.querySelectorAll('[data-viewer-scope-key]')].find(input => input.dataset.viewerScopeKey === focusedKey)?.focus();
     }
 
     function facetOptionLabel(group, option) {
@@ -2879,12 +2896,12 @@
       el('viewerNextSpec').disabled = viewerAdjacentSpecIndex(1) < 0;
     }
 
+    // Project-level: the source folder or ZIP (absolute on desktop; the browser only knows its name).
     function renderViewerStatusBar() {
-      const item = viewer.items[viewer.selectedIndex];
       el('statusSync').textContent = state.project ? (state.project.sourceType === 'zip' ? '● Snapshot' : '● Folder') : '';
       el('statusCount').textContent = viewer.items.length ? `${viewer.items.length.toLocaleString()} spec${viewer.items.length === 1 ? '' : 's'}` : '';
-      const path = item?.pdf.path || '';
-      const split = path.lastIndexOf('/') + 1;
+      const path = state.project?.path || '';
+      const split = Math.max(path.lastIndexOf('/'),path.lastIndexOf('\\')) + 1;
       el('statusPath').title = path;
       el('statusPath').innerHTML = path ? `<span class="status-path-head">${escapeHtml(path.slice(0,split))}</span><span class="status-path-tail">${escapeHtml(path.slice(split))}</span>` : '';
     }
@@ -2930,7 +2947,6 @@
       el('viewerCurrentSpec').textContent = displaySpecNumber(item);
       el('viewerCurrentTitle').textContent = viewerSpecTitle(item);
       updateViewerSpecStepButtons();
-      renderViewerStatusBar();
       el('viewerPageInput').value = '1';
       el('viewerPageInput').max = '1';
       el('viewerPageCount').textContent = '0';
