@@ -33,6 +33,8 @@
       --red: #F08B82;
       --red-soft: #4C2929;
       --shadow: 0 18px 60px rgba(0,0,0,.34);
+      /* §5.8 motion: 120–220 ms on an ease-out curve. */
+      --ease-out: cubic-bezier(.22,.8,.3,1);
     }
 
     :root[data-theme="light"] {
@@ -60,6 +62,7 @@
 
     * { box-sizing: border-box; }
     html { scroll-behavior: smooth; }
+    :root.reduce-motion { scroll-behavior: auto; }
     body {
       margin: 0;
       min-height: 100vh;
@@ -97,10 +100,10 @@
     .bar-icon[aria-disabled="true"]:hover { background:transparent; color:var(--muted); }
     .bar-tool-split { flex:none; display:flex; align-items:center; }
     .bar-tool-split #viewerHighlightTool { border-radius:7px 0 0 7px; }
-    #highlightColorButton { width:18px; display:flex; flex-direction:column; align-items:center; justify-content:center; border-radius:0 7px 7px 0; }
-    #highlightColorButton svg { width:9px; height:9px; }
+    #highlightColorButton { width:26px; display:flex; align-items:center; justify-content:center; gap:2px; padding-left:2px; border-radius:0 7px 7px 0; }
+    #highlightColorButton svg { flex:none; order:1; width:8px; height:8px; }
     .hl-swatch { flex:none; width:14px; height:14px; border-radius:4px; box-shadow:inset 0 0 0 1px var(--line); }
-    #highlightColorButton .hl-swatch { width:10px; height:3px; margin-top:2px; border-radius:2px; }
+    #highlightColorButton .hl-swatch { width:12px; height:12px; border-radius:3px; box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--ink) 22%, transparent); }
     #highlightColorButton[aria-expanded="true"] { background:var(--hover); color:var(--ink); }
     .hl-menu { min-width:0; }
     .hl-swatches { display:flex; gap:4px; padding:4px; }
@@ -183,6 +186,7 @@
     .facet-clear:hover:not(:disabled) { background:var(--hover); }
     .facet-clear:disabled { color:var(--faint); cursor:default; }
     .window-controls { display:flex; flex:none; }
+    .window-controls[hidden] { display:none; }
     .window-control { width:46px; height:44px; display:grid; place-items:center; padding:0; border:0; background:transparent; color:var(--muted); }
     .window-control svg { width:10px; height:10px; fill:none; stroke:currentColor; stroke-width:1; }
     .window-control:hover { background:var(--hover); color:var(--ink); }
@@ -309,6 +313,9 @@
     .pp-removed[hidden] { display:none; }
     .pp-sync-note { margin:10px 0 0; color:var(--warn); font-size:11.5px; line-height:1.45; }
     .pp-sync-note[hidden] { display:none; }
+    .project-panel .welcome-option { gap:10px; padding:5px 8px; font-size:12.5px; }
+    .project-panel .welcome-option-code { font-size:11px; }
+    .project-panel .welcome-check { width:14px; height:14px; background-size:8px 8px; }
     .pp-actions { display:flex; flex-direction:column; gap:1px; padding:8px 0; }
     .pp-action { width:calc(100% + 16px); min-height:30px; margin:0 -8px; padding:0 8px; border:0; border-radius:6px; background:transparent; color:var(--ink); font-size:12.5px; text-align:left; }
     .pp-action:hover:not(:disabled) { background:var(--hover); }
@@ -379,7 +386,7 @@
     .update-pane[hidden] { display:none; }
     .update-state { padding:14px 16px; border:1px solid var(--line); border-radius:8px; background:var(--bg); }
     .update-state.available { border-color:var(--tint-line); background:var(--tint); }
-    .update-state.error { border-color:var(--red-soft); }
+    .update-state.error { border-color:color-mix(in srgb, var(--red) 45%, transparent); }
     .update-kicker { color:var(--accent); font-size:12px; font-weight:600; }
     .update-title { margin-top:4px; font-size:15px; font-weight:600; }
     .update-copy { margin-top:5px; color:var(--muted); font-size:12px; line-height:1.55; }
@@ -412,7 +419,7 @@
     .viewer-tool:disabled { opacity:.42; cursor:default; }
     .viewer-body { flex:1; min-height:0; display:flex; position:relative; }
     .viewer-sidebar { flex:none; width:var(--sidebar-width); min-height:0; display:flex; flex-direction:column; background:var(--side); border-right:1px solid var(--line); z-index:3; }
-    .sidebar-top { flex:none; display:flex; flex-direction:column; gap:8px; padding:10px 10px 8px; border-bottom:1px solid var(--line); }
+    .sidebar-top { flex:none; display:flex; flex-direction:column; gap:8px; padding:10px 10px 8px; border-bottom:1px solid var(--line); container:sidebar-top / inline-size; }
     .sidebar-search { height:30px; display:flex; align-items:center; gap:7px; padding:0 9px; border:1px solid var(--line); border-radius:7px; background:var(--bg); color:var(--faint); cursor:text; }
     .sidebar-search:focus-within { border-color:var(--accent); }
     .sidebar-search svg { flex:none; width:13px; height:13px; }
@@ -420,18 +427,20 @@
     .sidebar-search input::placeholder { color:var(--faint); }
     .sidebar-search kbd { flex:none; padding:1px 5px; border-radius:4px; background:var(--ctl); color:var(--faint); font-family:var(--font-mono); font-size:10.5px; }
     .sidebar-search input:not(:placeholder-shown) + kbd { display:none; }
-    .filter-chips { display:flex; flex-wrap:wrap; align-items:center; gap:4px; }
-    .filter-chip { max-width:150px; height:24px; display:inline-flex; align-items:center; gap:4px; padding:0 7px; border:1px solid var(--line); border-radius:6px; background:transparent; color:var(--muted); font-size:11.5px; white-space:nowrap; }
+    /* One row at the default 322 px: chips shrink (label ellipsis) before anything wraps. */
+    .filter-chips { display:flex; flex-wrap:nowrap; align-items:center; gap:4px; min-width:0; }
+    .filter-chip { flex:0 1 auto; min-width:0; max-width:150px; height:24px; display:inline-flex; align-items:center; gap:2px; padding:0 5px; border:1px solid var(--line); border-radius:6px; background:transparent; color:var(--muted); font-size:11px; white-space:nowrap; }
     .filter-chip:hover, .filter-chip[aria-expanded="true"] { background:var(--hover); color:var(--ink); }
     .filter-chip.on { border-color:var(--tint-line); background:var(--tint); color:var(--ink); }
     .filter-chip:focus-visible { outline:2px solid var(--accent); outline-offset:-1px; }
     .filter-chip-label { min-width:0; overflow:hidden; text-overflow:ellipsis; }
-    .filter-chip svg { flex:none; width:9px; height:9px; }
+    .filter-chip svg { flex:none; width:7px; height:7px; }
     .filter-chip-clear { flex:none; width:15px; height:15px; margin-right:-4px; display:grid; place-items:center; border-radius:4px; }
     .filter-chip-clear:hover { background:var(--tint-line); }
     .filter-chip[hidden] { display:none; }
     .review-chip .filter-chip-label::before { content:""; display:inline-block; width:6px; height:6px; margin-right:5px; border-radius:50%; background:var(--ok); vertical-align:1px; }
-    .filter-count { margin-left:auto; padding-left:4px; color:var(--faint); font-family:var(--font-mono); font-size:10.5px; white-space:nowrap; }
+    .filter-count { flex:none; margin-left:auto; padding-left:2px; color:var(--faint); font-family:var(--font-mono); font-size:10.5px; white-space:nowrap; }
+    @container sidebar-top (max-width: 279px) { .filter-chips { flex-wrap:wrap; } }
     .viewer-spec-list { flex:1; min-height:0; overflow:auto; position:relative; overscroll-behavior:contain; scrollbar-gutter:stable; scrollbar-width:thin; scrollbar-color:var(--line) transparent; }
     .viewer-spec-list::-webkit-scrollbar { width:8px; }
     .viewer-spec-list::-webkit-scrollbar-track { background:transparent; }
@@ -465,13 +474,15 @@
     .viewer-main { flex:1; min-width:0; min-height:0; overflow:hidden; display:flex; flex-direction:column; }
     .find-bar { position:absolute; top:12px; right:12px; z-index:8; max-width:calc(100% - 24px); display:flex; align-items:center; gap:4px; padding:4px; border:1px solid var(--line); border-radius:9px; background:var(--side); box-shadow:var(--shadow); font-family:var(--font-sans); }
     .find-bar[hidden] { display:none; }
-    .find-field { flex:0 1 170px; min-width:96px; height:28px; display:flex; align-items:center; gap:7px; padding:0 3px 0 8px; border:1px solid var(--tint-line); border-radius:6px; background:var(--bg); color:var(--faint); }
+    .find-bar.is-entering { animation:find-bar-in .16s var(--ease-out); }
+    @keyframes find-bar-in { from { opacity:0; transform:translateY(-6px); } }
+    .find-field { flex:0 1 170px; min-width:72px; height:28px; display:flex; align-items:center; gap:7px; padding:0 3px 0 8px; border:1px solid var(--tint-line); border-radius:6px; background:var(--bg); color:var(--faint); }
     .find-field > svg { flex:none; width:13px; height:13px; }
     .find-field input { flex:1; min-width:0; height:100%; padding:0; border:0; outline:none; background:transparent; color:var(--ink); font:12.5px var(--font-sans); }
     .find-field input::-webkit-search-cancel-button { display:none; }
     .find-field input::placeholder { color:var(--faint); }
     .find-field:focus-within { border-color:var(--accent); }
-    .find-count { flex:none; max-width:150px; padding:0 6px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--muted); font:11.5px var(--font-mono); }
+    .find-count { flex:0 1 auto; min-width:0; max-width:150px; padding:0 6px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--muted); font:11.5px var(--font-mono); }
     .find-count:empty { display:none; }
     .find-count.busy { color:var(--accent); }
     .find-icon { flex:none; width:26px; height:26px; padding:0; border:0; border-radius:6px; display:grid; place-items:center; background:transparent; color:var(--muted); }
@@ -487,6 +498,14 @@
     .find-text { flex:none; height:26px; padding:0 9px; border:0; border-radius:6px; background:var(--ctl); color:var(--ink); font:11.5px var(--font-sans); white-space:nowrap; }
     .find-text:hover:not(:disabled) { background:var(--hover); }
     .find-text:disabled { opacity:.42; cursor:default; }
+    .find-text-icon { display:none; width:14px; height:14px; }
+    /* A narrow document area folds Summary into its icon (the label stays for screen readers). */
+    @container doc-area (max-width: 600px) {
+      .find-text { width:26px; padding:0; display:grid; place-items:center; background:transparent; color:var(--muted); }
+      .find-text-icon { display:block; }
+      .find-text-label { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
+      .find-seg button { padding:0 6px; }
+    }
     .find-bar button:focus-visible { outline:2px solid var(--accent); outline-offset:-2px; }
     :root[data-theme="light"] .find-bar { background:var(--bg); }
     :root[data-theme="light"] .find-seg { background:var(--chrome); }
@@ -537,14 +556,19 @@
     .zoom-item[aria-checked="true"] { color:var(--accent); background:var(--tint); }
     .zoom-item-check { width:14px; text-align:center; font-size:11px; }
     .zoom-item-label { flex:1; }
-    .zoom-hud { position:absolute; left:50%; bottom:22px; transform:translateX(-50%); z-index:5; padding:5px 12px; border-radius:999px; background:var(--chrome); color:var(--ink); border:1px solid var(--line); font:12px var(--font-mono); opacity:0; pointer-events:none; transition:opacity .18s ease; }
-    .zoom-hud.visible { opacity:.92; }
-    .viewer-document-area { flex:1; min-width:0; min-height:0; position:relative; overflow:hidden; background:var(--doc); }
-    .viewer-viewport { position:absolute; inset:0 14px 0 0; overflow-y:scroll; overflow-x:auto; overscroll-behavior:contain; background:var(--doc); scrollbar-gutter:stable; scrollbar-color:var(--faint) var(--line); scrollbar-width:thin; }
-    .viewer-viewport::-webkit-scrollbar { width:10px; height:12px; }
-    .viewer-viewport::-webkit-scrollbar-track { background:var(--line); }
-    .viewer-viewport::-webkit-scrollbar-thumb { min-height:48px; background:var(--faint); border:2px solid var(--line); border-radius:999px; }
-    .viewer-viewport::-webkit-scrollbar-thumb:hover { background:var(--muted); }
+    /* §5.8 zoom readout: a centred translucent pill (fixed colours: it sits over white pages in both themes). */
+    .zoom-hud { position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); z-index:5; padding:8px 16px; border-radius:999px; background:rgba(18,20,24,.78); -webkit-backdrop-filter:blur(8px); backdrop-filter:blur(8px); border:1px solid rgba(255,255,255,.08); box-shadow:0 8px 24px rgba(0,0,0,.4); color:#fff; font:15px var(--font-mono); opacity:0; pointer-events:none; transition:opacity .18s var(--ease-out); }
+    .zoom-hud.visible { opacity:1; }
+    .viewer-document-area { flex:1; min-width:0; min-height:0; position:relative; overflow:hidden; background:var(--doc); container:doc-area / inline-size; }
+    /* The rail is the vertical scrollbar, so the native vertical bar is hidden (width 0). The horizontal bar
+       stays for high zoom. No scrollbar-width/-color here: in Chromium they switch the ::-webkit-scrollbar rules off. */
+    .viewer-viewport { position:absolute; inset:0 14px 0 0; overflow-y:scroll; overflow-x:auto; overscroll-behavior:contain; background:var(--doc); }
+    .viewer-viewport::-webkit-scrollbar:vertical { width:0; }
+    .viewer-viewport::-webkit-scrollbar:horizontal { height:10px; }
+    .viewer-viewport::-webkit-scrollbar-track { background:transparent; }
+    .viewer-viewport::-webkit-scrollbar-thumb { background:color-mix(in srgb, var(--ink) 22%, transparent); border:2px solid transparent; border-radius:999px; background-clip:padding-box; }
+    .viewer-viewport::-webkit-scrollbar-thumb:hover { background-color:color-mix(in srgb, var(--ink) 38%, transparent); }
+    .viewer-viewport::-webkit-scrollbar-corner { background:transparent; }
     .viewer-scroll-rail { position:absolute; z-index:6; top:8px; right:4px; bottom:8px; width:6px; border-radius:3px; background:color-mix(in srgb, var(--ink) 5%, transparent); cursor:pointer; touch-action:none; }
     .viewer-scroll-rail::before { content:""; position:absolute; inset:-8px -4px; }
     .viewer-scroll-rail:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
@@ -556,7 +580,19 @@
     .viewer-spec-list::-webkit-scrollbar { width:12px; }
     .viewer-spec-list::-webkit-scrollbar-track { background:var(--line); }
     .viewer-spec-list::-webkit-scrollbar-thumb { background:var(--faint); border:3px solid var(--line); border-radius:999px; }
-    .viewer-pages { padding:12px 0; }
+    /* §5.8 paper: 22 px between pages and the same room above the first and below the last. pdf.js reads these
+       variables; its 9 px transparent border is dropped so the layered shadow hugs the sheet. */
+    #viewerViewport { --page-margin:22px auto 0; --page-border:0 solid transparent; --pdfViewer-padding-bottom:22px; }
+    #viewerViewport .pdfViewer .page { box-shadow:0 1px 1px rgba(0,0,0,.35), 0 6px 14px rgba(0,0,0,.35), 0 22px 48px rgba(0,0,0,.35); border-radius:2px; }
+    /* Before a page is drawn it shows a skeleton of text lines; the page pdf.js is drawing shimmers. A first draw
+       stays hidden until complete, then fades in over 160 ms on the white sheet. Only undrawn pages paint the
+       skeleton: kept under drawn or fading canvases it quadrupled raster time while scrolling (Task 12 trace). */
+    #viewerViewport .pdfViewer .page:is(:not([data-loaded]), .is-pending)::before { content:""; position:absolute; inset:7% 9%; pointer-events:none; background-image:linear-gradient(color-mix(in srgb, var(--faint) 30%, transparent) 0 0), repeating-linear-gradient(to bottom, color-mix(in srgb, var(--faint) 18%, transparent) 0 6px, transparent 6px 20px); background-size:42% 10px, 100% 100%; background-position:0 0, 0 34px; background-repeat:no-repeat; }
+    #viewerViewport .pdfViewer .page.is-pending.loading::before { animation:page-shimmer 1.4s ease-in-out infinite; }
+    #viewerViewport .pdfViewer .page.is-pending .canvasWrapper { opacity:0; }
+    #viewerViewport .pdfViewer .page.is-entering .canvasWrapper { animation:page-fade-in .16s var(--ease-out); }
+    @keyframes page-shimmer { 50% { opacity:.45; } }
+    @keyframes page-fade-in { from { opacity:0; } }
     /* The owner's highlights: full-color fills multiplied onto the white page, so glyphs stay dark. Above the
        canvas and below the text layer (z-index 2); before .find-hit-layer in the DOM, so find hits sit on top. */
     .user-hl-layer { position:absolute; inset:0; z-index:1; overflow:hidden; pointer-events:none; mix-blend-mode:multiply; }
@@ -566,6 +602,8 @@
     .find-hit-layer { position:absolute; inset:0; z-index:1; overflow:hidden; pointer-events:none; mix-blend-mode:multiply; }
     .find-hit { position:absolute; border-radius:1px; background:var(--hit); }
     .find-hit.current { background:var(--hit-current); box-shadow:0 0 0 1.5px var(--hit-current); }
+    .find-hit.pulse { animation:hit-pulse .22s var(--ease-out); }
+    @keyframes hit-pulse { 50% { transform:scale(1.15); box-shadow:0 0 0 1.5px var(--hit-current), 0 0 10px 3px var(--hit-current); } }
     #viewerApp.find-closed .find-hit-layer, #viewerApp.find-closed .rail-ticks { display:none; }
     #viewerViewport .pdfViewer .page { left:var(--page-align-x, 0px); }
     #viewerViewport .textLayer { z-index:2; }
@@ -637,11 +675,48 @@
     @media (max-width: 540px) {
       .welcome-left { padding:24px 20px 16px; }
     }
-    @media (prefers-reduced-motion: reduce) {
-      .project-panel { animation:none; }
-      .viewer-skeleton-page { animation:none; }
-      .build-track-fill { transition:none; }
-    }
+
+    /* §5.8 sidebar slide. Collapsing hides the sidebar at once for layout (the document refits a single time)
+       while .sidebar-leaving keeps it drawn over the document as it slides out. After the media queries so it
+       also wins over the narrow-window overlay rule. */
+    .viewer-sidebar.is-entering { animation:sidebar-in .2s var(--ease-out); }
+    #viewerApp.sidebar-leaving .viewer-sidebar { display:flex; position:absolute; z-index:7; top:0; bottom:0; left:0; }
+    .viewer-sidebar.is-leaving { animation:sidebar-out .18s var(--ease-out); pointer-events:none; }
+    @keyframes sidebar-in { from { transform:translateX(-100%); } }
+    @keyframes sidebar-out { to { transform:translateX(-100%); } }
+
+    /* §5.8 spec switching with ‹ › and [ ]: the open pages slide 12 px out in the direction of travel and fade
+       while the incoming page (the skeleton, see-through for the overlap) slides in from the other side. */
+    #viewerPages.slide-next { animation:slide-out-next .16s var(--ease-out); }
+    #viewerPages.slide-prev { animation:slide-out-prev .16s var(--ease-out); }
+    .viewer-loading.slide-next, .viewer-loading.slide-prev { background:transparent; }
+    .viewer-loading.slide-next { animation:slide-in-next .16s var(--ease-out); }
+    .viewer-loading.slide-prev { animation:slide-in-prev .16s var(--ease-out); }
+    @keyframes slide-out-next { to { opacity:0; transform:translateX(-12px); } }
+    @keyframes slide-out-prev { to { opacity:0; transform:translateX(12px); } }
+    @keyframes slide-in-next { from { opacity:0; transform:translateX(12px); } }
+    @keyframes slide-in-prev { from { opacity:0; transform:translateX(-12px); } }
+
+    /* §5.8 tooltips: one shared element, shown 400 ms after hover, naming the action and its shortcut. */
+    .tooltip { position:fixed; z-index:90; max-width:min(360px, calc(100vw - 16px)); display:flex; align-items:center; gap:8px; padding:5px 8px; border-radius:6px; background:var(--line); color:var(--ink); box-shadow:0 6px 16px rgba(0,0,0,.45); font:11.5px/1.35 var(--font-sans); overflow-wrap:anywhere; pointer-events:none; animation:tooltip-in .12s var(--ease-out); }
+    .tooltip[hidden] { display:none; }
+    .tooltip kbd { flex:none; padding:0 5px; border-radius:4px; background:color-mix(in srgb, var(--bg) 55%, transparent); color:var(--muted); font:11px/16px var(--font-mono); }
+    :root[data-theme="light"] .tooltip { background:var(--ink); color:var(--bg); box-shadow:0 6px 16px rgba(20,24,32,.18); }
+    :root[data-theme="light"] .tooltip kbd { background:color-mix(in srgb, var(--bg) 16%, transparent); color:var(--faint); }
+    @keyframes tooltip-in { from { opacity:0; } }
+
+    /* §5.8 controls: hover and pressed feedback, and a 2 px accent ring for keyboard focus only. */
+    :where(.bar-icon, .bar-group-icon, .bar-group-text, .bar-project, .bar-current-title, .find-icon, .find-text, .find-seg button, .filter-chip, .bar-menu-item, .zoom-item, .menu-seg button, .close, .tab, .btn, .viewer-tool, .pp-action, .window-control, .welcome-action, .welcome-theme, .recent-row, .viewer-spec-row, .hl-swatch-button, .status-path, .status-notice-button, .facet-clear, .facet-option, .find-option, #specChangedReload) { transition:background-color .12s var(--ease-out), color .12s var(--ease-out), box-shadow .12s var(--ease-out); }
+    .bar-icon:active:not(:disabled), .bar-group-icon:active, .bar-group-text:active, .bar-project:active, .bar-current-title:active, .find-icon:active:not(:disabled), .find-text:active:not(:disabled), .close:active, .window-control:active, .pp-action:active:not(:disabled), .welcome-action:active, .welcome-theme:active, .hl-swatch-button:active, .status-path:active, .status-notice-button:active, .facet-clear:active:not(:disabled), .viewer-tool:active:not(:disabled), .tab:active { background:var(--line); }
+    .filter-chip:active, .bar-menu-item:active, .zoom-item:active, .facet-option:active, .find-option:active, .viewer-spec-row:active, .recent-row:active { background:var(--line); }
+    .bar-icon[aria-disabled="true"]:active { background:transparent; }
+    .btn.primary:active:not(:disabled) { background:var(--accent-fill); filter:brightness(.92); }
+    #windowClose:active { background:#A52416; color:#fff; }
+    /* Zero specificity: only for controls with no focus style of their own (their outline:none or rings win). */
+    :where(button, input, select, textarea, a[href], [tabindex]:not([tabindex="-1"])):where(:focus-visible) { outline:2px solid var(--accent); outline-offset:2px; }
+
+    /* Reduced motion (class mirrors prefers-reduced-motion: reduce): every animation and transition is off. */
+    .reduce-motion *, .reduce-motion *::before, .reduce-motion *::after { animation:none !important; transition:none !important; }
   </style>
 </head>
 <body data-view="welcome">
@@ -656,30 +731,30 @@
       <button id="projectSwitcher" class="bar-project" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="projectMenu" title="Switch project"><span id="projectSwitcherName" class="bar-project-name"></span><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="m3 4.5 3 3 3-3"/></svg></button>
       <span class="bar-sep" aria-hidden="true"></span>
       <div class="bar-current" data-drag-space>
-        <button id="viewerPrevSpec" class="bar-icon" type="button" aria-label="Previous spec" title="Previous spec ([)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m14.5 6-6 6 6 6"/></svg></button>
+        <button id="viewerPrevSpec" class="bar-icon" type="button" aria-label="Previous spec" title="Previous spec · [" data-shortcut="["><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m14.5 6-6 6 6 6"/></svg></button>
         <span id="viewerCurrentSpec" class="bar-current-number"></span>
         <button id="viewerCurrentTitle" class="bar-current-title" type="button" title="Show in the specification list"></button>
-        <button id="viewerNextSpec" class="bar-icon" type="button" aria-label="Next spec" title="Next spec (])"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m9.5 6 6 6-6 6"/></svg></button>
+        <button id="viewerNextSpec" class="bar-icon" type="button" aria-label="Next spec" title="Next spec · ]" data-shortcut="]"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m9.5 6 6 6-6 6"/></svg></button>
       </div>
       <div class="bar-tool-split" role="group" aria-label="Highlighter">
-        <button id="viewerHighlightTool" class="bar-icon" type="button" aria-pressed="false" aria-label="Highlighter" title="Highlighter (H)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="m14.5 4.5 5 5L10 19H5v-5z"/><path d="M4 21h16" stroke-opacity=".5"/></svg></button>
+        <button id="viewerHighlightTool" class="bar-icon" type="button" aria-pressed="false" aria-label="Highlighter" title="Highlighter · H" data-shortcut="H"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="m14.5 4.5 5 5L10 19H5v-5z"/><path d="M4 21h16" stroke-opacity=".5"/></svg></button>
         <button id="highlightColorButton" class="bar-icon" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="highlightColorMenu" aria-label="Highlight color: yellow" title="Highlight color"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="m3 4.5 3 3 3-3"/></svg><span id="highlightColorSwatch" class="hl-swatch" aria-hidden="true"></span></button>
       </div>
       <div class="bar-group" role="group" aria-label="Zoom">
-        <button id="viewerZoomOut" class="bar-group-icon" type="button" aria-label="Zoom out 25 percent" title="Zoom out 25% (Ctrl/Cmd + -)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M6 12h12"/></svg></button>
-        <button id="viewerZoomMenu" class="bar-group-text" type="button" aria-haspopup="menu" aria-expanded="false" aria-label="Zoom 100 percent" title="Zoom presets (Ctrl/Cmd + 0 fits width)">100%</button>
-        <button id="viewerZoomIn" class="bar-group-icon" type="button" aria-label="Zoom in 25 percent" title="Zoom in 25% (Ctrl/Cmd + +)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M6 12h12M12 6v12"/></svg></button>
+        <button id="viewerZoomOut" class="bar-group-icon" type="button" aria-label="Zoom out 25 percent" title="Zoom out · Ctrl/Cmd −" data-shortcut="Ctrl/Cmd −"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M6 12h12"/></svg></button>
+        <button id="viewerZoomMenu" class="bar-group-text" type="button" aria-haspopup="menu" aria-expanded="false" aria-label="Zoom 100 percent" title="Zoom presets · Ctrl/Cmd 0 fits width">100%</button>
+        <button id="viewerZoomIn" class="bar-group-icon" type="button" aria-label="Zoom in 25 percent" title="Zoom in · Ctrl/Cmd +" data-shortcut="Ctrl/Cmd +"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M6 12h12M12 6v12"/></svg></button>
       </div>
       <label class="bar-group bar-page" title="Go to page"><input id="viewerPageInput" type="number" min="1" value="1" aria-label="Go to page"><span class="bar-page-total">/ <span id="viewerPageCount">0</span></span></label>
       <span class="bar-sep" aria-hidden="true"></span>
-      <button id="findToggle" class="bar-icon" type="button" aria-controls="findBar" aria-expanded="false" aria-label="Find in specs" title="Find (Ctrl+F)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg></button>
+      <button id="findToggle" class="bar-icon" type="button" aria-controls="findBar" aria-expanded="false" aria-label="Find in specs" title="Find · Ctrl+F" data-shortcut="Ctrl+F"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg></button>
       <button id="moreMenuButton" class="bar-icon" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="moreMenu" aria-label="More" title="More"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="12" r="1.2"/><circle cx="12" cy="6" r="1.2"/><circle cx="12" cy="18" r="1.2"/></svg></button>
     </div>
     <div id="searchProgress" class="search-progress" role="progressbar" aria-label="Searching all specs" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" hidden></div>
     <div class="window-controls" id="windowControls" hidden>
-      <button id="windowMinimize" class="window-control" type="button" aria-label="Minimize"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M0 5.5h10"/></svg></button>
-      <button id="windowMaximize" class="window-control" type="button" aria-label="Maximize"><svg viewBox="0 0 10 10" aria-hidden="true"><rect x=".5" y=".5" width="9" height="9"/></svg></button>
-      <button id="windowClose" class="window-control" type="button" aria-label="Close"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M0 0l10 10M10 0L0 10"/></svg></button>
+      <button id="windowMinimize" class="window-control" type="button" aria-label="Minimize" title="Minimize"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M0 5.5h10"/></svg></button>
+      <button id="windowMaximize" class="window-control" type="button" aria-label="Maximize" title="Maximize"><svg viewBox="0 0 10 10" aria-hidden="true"><rect x=".5" y=".5" width="9" height="9"/></svg></button>
+      <button id="windowClose" class="window-control" type="button" aria-label="Close" title="Close"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M0 0l10 10M10 0L0 10"/></svg></button>
     </div>
   </header>
   <div id="projectMenu" class="bar-menu" role="menu" aria-label="Projects" hidden>
@@ -838,7 +913,7 @@
   <aside id="projectPanel" class="project-panel" role="dialog" aria-labelledby="projectPanelTitle" tabindex="-1" hidden>
     <div class="pp-head">
       <h2 id="projectPanelTitle" class="pp-title">Project</h2>
-      <button id="projectPanelClose" class="bar-icon" type="button" aria-label="Close project details" title="Close (Esc)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m7 7 10 10M17 7 7 17"/></svg></button>
+      <button id="projectPanelClose" class="bar-icon" type="button" aria-label="Close project details" title="Close · Esc" data-shortcut="Esc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m7 7 10 10M17 7 7 17"/></svg></button>
     </div>
     <div class="pp-body">
       <section class="pp-section" aria-labelledby="ppSourceTitle">
@@ -886,7 +961,7 @@
     <div class="shortcut-card" role="dialog" aria-modal="true" aria-labelledby="shortcutTitle">
       <div class="shortcut-head">
         <h2 id="shortcutTitle" class="shortcut-title">Keyboard shortcuts</h2>
-        <button id="shortcutOverlayClose" class="close" type="button" aria-label="Close keyboard shortcuts" title="Close (Esc)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m7 7 10 10M17 7 7 17"/></svg></button>
+        <button id="shortcutOverlayClose" class="close" type="button" aria-label="Close keyboard shortcuts" title="Close · Esc" data-shortcut="Esc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m7 7 10 10M17 7 7 17"/></svg></button>
       </div>
       <dl class="shortcut-list">
         <div class="shortcut-row"><dt>Open project folder</dt><dd><kbd>Ctrl+O</kbd></dd></div>
@@ -933,11 +1008,11 @@
             <div id="findBar" class="find-bar" role="search" aria-label="Find in specs" hidden>
               <div class="find-field"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg><input id="viewerDocSearch" type="search" placeholder="Find in this spec" aria-label="Find text in the current specification" autocomplete="off" spellcheck="false"><button id="findOptionsToggle" class="find-icon find-options-toggle" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="findOptions" aria-label="Match options" title="Match options" data-word-mode="anywhere">Aa</button></div>
               <span id="viewerFindStatus" class="find-count" role="status" aria-live="polite"></span>
-              <button id="viewerFindPrev" class="find-icon" type="button" aria-label="Previous match" title="Previous match (Shift+Enter)" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m6 14.5 6-6 6 6"/></svg></button>
-              <button id="viewerFindNext" class="find-icon" type="button" aria-label="Next match" title="Next match (Enter)" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m6 9.5 6 6 6-6"/></svg></button>
+              <button id="viewerFindPrev" class="find-icon" type="button" aria-label="Previous match" title="Previous match · Shift+Enter" data-shortcut="Shift+Enter" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m6 14.5 6-6 6 6"/></svg></button>
+              <button id="viewerFindNext" class="find-icon" type="button" aria-label="Next match" title="Next match · Enter" data-shortcut="Enter" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m6 9.5 6 6 6-6"/></svg></button>
               <div id="findScope" class="find-seg" role="radiogroup" aria-label="Search scope"><button type="button" role="radio" aria-checked="true" data-find-scope="spec" title="Search the open spec">This spec</button><button type="button" role="radio" aria-checked="false" data-find-scope="all" title="Search every spec in the sidebar filters, one at a time">All specs</button></div>
-              <button id="viewerSearchSummary" class="find-text" type="button" title="Show every occurrence with sentence context" disabled>Summary</button>
-              <button id="findClose" class="find-icon" type="button" aria-label="Close find" title="Close (Esc)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m7 7 10 10M17 7 7 17"/></svg></button>
+              <button id="viewerSearchSummary" class="find-text" type="button" aria-label="Summary" title="Show every occurrence with sentence context" disabled><svg class="find-text-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M9 6.5h11M9 12h11M9 17.5h11"/><circle cx="4.75" cy="6.5" r="1"/><circle cx="4.75" cy="12" r="1"/><circle cx="4.75" cy="17.5" r="1"/></svg><span class="find-text-label">Summary</span></button>
+              <button id="findClose" class="find-icon" type="button" aria-label="Close find" title="Close · Esc" data-shortcut="Esc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m7 7 10 10M17 7 7 17"/></svg></button>
             </div>
             <div id="specChangedBanner" class="spec-changed-banner" role="status" hidden><span id="specChangedText">A newer version of this spec is available</span><span id="specChangedSep" aria-hidden="true">·</span><button id="specChangedReload" type="button">Reload</button></div>
             <div id="zoomHud" class="zoom-hud" role="status" aria-live="polite" aria-atomic="true">100%</div>
@@ -960,7 +1035,7 @@
               <div><div id="viewerSearchSummaryTitle" class="search-summary-title">Search summary</div><div id="viewerSearchSummarySub" class="search-summary-sub">Every occurrence, grouped by specification.</div></div>
               <div class="search-summary-actions">
                 <div class="summary-export"><button id="viewerSearchSummaryExport" class="viewer-tool" type="button" aria-expanded="false" aria-controls="viewerSearchSummaryExportMenu">Export as…</button><div id="viewerSearchSummaryExportMenu" class="summary-export-menu" hidden><button type="button" data-summary-export="docx">Word (.docx)</button><button type="button" data-summary-export="xlsx">Excel (.xlsx)</button><button type="button" data-summary-export="pdf">PDF (.pdf)</button></div></div>
-                <button id="viewerSearchSummaryClose" class="close" type="button" aria-label="Close search summary" title="Close (Esc)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m7 7 10 10M17 7 7 17"/></svg></button>
+                <button id="viewerSearchSummaryClose" class="close" type="button" aria-label="Close search summary" title="Close · Esc" data-shortcut="Esc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m7 7 10 10M17 7 7 17"/></svg></button>
               </div>
             </div>
             <div id="viewerSearchSummaryBody" class="search-summary-body"></div>
@@ -977,6 +1052,7 @@
   </main>
 
   <div id="toast" class="toast" role="status"></div>
+  <div id="tooltip" class="tooltip" role="tooltip" hidden></div>
 
   <script>/*__JSZIP__*/</script>
   <script>/*__XLSX__*/</script>
@@ -1006,6 +1082,12 @@
     const RESCAN_DEBOUNCE_MS = 2000;
     const SLOW_READ_NOTICE_MS = 1000;
     const FOCUS_RESCAN_INTERVAL_MS = 10000;
+    // §5.8 polish. The fallback ends a one-shot animation that never runs (hidden element or tab, no CSS animations).
+    const MOTION_FALLBACK_MS = 260;
+    const TOOLTIP_DELAY_MS = 400;
+    const TOOLTIP_DISMISS_EVENTS = Object.freeze(['pointerdown','keydown','wheel','scroll']);
+    const HIT_PULSE_SCROLL_WAIT_MS = 700;
+    const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)';
     const DEFAULT_INCLUSION_RULES = Object.freeze({hyphen:false,dat:false,app:false,tbl:false});
     const LOCAL_CHANGELOG = /*__SPEC_NAVIGATOR_CHANGELOG__*/;
     const preferences = loadPreferences();
@@ -1023,6 +1105,10 @@
     };
     const viewerWheelZoom = { factor:1, origin:null, frame:0 };
     let viewerZoomHudTimer = 0;
+    // The one-shot animation running on each element: {className, finish}.
+    const runningMotion = new WeakMap();
+    const tooltipState = { target:null, timer:0 };
+    let sidebarMotionToken = 0;
     const VIEWER_ZOOM_PRESETS = new Set(['page-width','page-fit']);
     const SIDEBAR_WIDTH = Object.freeze({min:240, max:420, initial:322, keyStep:16});
     const SIDEBAR_OVERLAY_QUERY = '(max-width: 899px)';
@@ -1032,11 +1118,12 @@
       discipline:{group:'disciplines', name:'Discipline'},
       division:{group:'divisions', name:'Division'},
       source:{group:'sources', name:'Source'},
-      section:{group:'sections', name:'Section (XX XX)', chipName:'Section'}
+      // chipShort: the visible label, so four chips and the count fit one row at the default 322 px.
+      section:{group:'sections', name:'Section (XX XX)', chipName:'Section', chipShort:'Sect.'}
     });
     const viewer = {
       items: [], selectedIndex: -1, navRows: [], navTotalHeight: 0,
-      host: null, pageCount: 0, loadToken: 0, currentPage: 0, zoom: 1, zoomPreset: 'page-width',
+      host: null, pageCount: 0, loadToken: 0, slideCloseToken: 0, currentPage: 0, zoom: 1, zoomPreset: 'page-width',
       navRaf: 0, workerUrl: '', resizeObserver: null,
       pageText: new Map(), textMatches: [], textMatchIndex: -1, textSearchToken: 0, lastTextQuery: '',
       searchingAll: false, searchLoadingTask: null, activeHighlight: null, searchTerms: [],
@@ -1071,6 +1158,133 @@
 
     const welcomeScreen = el('welcomeScreen');
 
+    // ---- Motion (spec §5.8) ----
+    // <html>.reduce-motion mirrors prefers-reduced-motion: reduce; the stylesheet turns every animation and
+    // transition off under it, and JS skips its one-shot animations.
+    function watchReducedMotion() {
+      const query = window.matchMedia?.(REDUCED_MOTION_QUERY);
+      const apply = matches => document.documentElement.classList.toggle('reduce-motion',Boolean(matches));
+      apply(query?.matches);
+      query?.addEventListener?.('change',event => apply(event.matches));
+    }
+
+    function prefersReducedMotion() {
+      return document.documentElement.classList.contains('reduce-motion');
+    }
+
+    // Plays a one-shot animation by adding `className` and removing it on animationend/animationcancel (never
+    // fill-mode forwards: no transform outlives the animation). The end event must come from the element itself,
+    // or, when the class animates a descendant, carry `animationName`. Resolves when it ends; at once under
+    // reduced motion. Starting another on the same element first finishes the running one.
+    function playOnce(element, className, animationName = '') {
+      return new Promise(resolve => {
+        if (!element) return resolve();
+        runningMotion.get(element)?.finish();
+        if (prefersReducedMotion()) return resolve();
+        let timer = 0;
+        const finish = event => {
+          if (event && (animationName ? event.animationName !== animationName : event.target !== element)) return;
+          clearTimeout(timer);
+          element.removeEventListener('animationend',finish);
+          element.removeEventListener('animationcancel',finish);
+          element.classList.remove(className);
+          if (runningMotion.get(element)?.finish === finish) runningMotion.delete(element);
+          resolve();
+        };
+        element.addEventListener('animationend',finish);
+        element.addEventListener('animationcancel',finish);
+        element.classList.add(className);
+        runningMotion.set(element,{className,finish});
+        timer = setTimeout(finish,MOTION_FALLBACK_MS);
+      });
+    }
+
+    function stopMotion(element, className) {
+      const running = runningMotion.get(element);
+      if (running && running.className === className) running.finish();
+    }
+
+    // ---- Tooltips (spec §5.8) ----
+    // Any element with a title gets the shared tooltip 400 ms after the pointer arrives. The title moves to
+    // data-tooltip while the pointer is over it so the browser's own tooltip doesn't show as well. A button
+    // with data-shortcut has a title ending in " · <shortcut>", which the tooltip shows as a key. The dismiss
+    // listeners exist only while a tooltip is pending or shown, so nothing runs per scroll event otherwise.
+    function setupTooltips() {
+      document.addEventListener('pointerover',handleTooltipPointerOver);
+      document.addEventListener('pointerout',handleTooltipPointerOut);
+      window.addEventListener('blur',hideTooltip);
+    }
+
+    function handleTooltipPointerOver(event) {
+      const target = event.target?.closest?.('[title], [data-tooltip]');
+      if (target === tooltipState.target) return;
+      hideTooltip();
+      if (!target || event.pointerType === 'touch') return;
+      const text = target.getAttribute('title') || target.dataset.tooltip || '';
+      if (!text.trim()) return;
+      target.dataset.tooltip = text;
+      target.removeAttribute('title');
+      tooltipState.target = target;
+      tooltipState.timer = setTimeout(showTooltip,TOOLTIP_DELAY_MS);
+      for (const type of TOOLTIP_DISMISS_EVENTS) document.addEventListener(type,hideTooltip,{capture:true,passive:true});
+    }
+
+    function handleTooltipPointerOut(event) {
+      const target = tooltipState.target;
+      if (!target || (event.relatedTarget && target.contains(event.relatedTarget))) return;
+      if (event.target !== target && !target.contains(event.target)) return;
+      hideTooltip();
+    }
+
+    function showTooltip() {
+      const target = tooltipState.target;
+      tooltipState.timer = 0;
+      if (!target?.isConnected) return hideTooltip();
+      const tip = el('tooltip');
+      const text = target.dataset.tooltip || '';
+      const shortcut = target.dataset.shortcut || '';
+      const suffix = ` · ${shortcut}`;
+      tip.replaceChildren();
+      if (shortcut && text.endsWith(suffix)) {
+        const key = document.createElement('kbd');
+        key.textContent = shortcut;
+        tip.append(document.createTextNode(text.slice(0,-suffix.length)),key);
+      } else tip.textContent = text;
+      tip.hidden = false;
+      const rect = target.getBoundingClientRect();
+      const width = tip.offsetWidth;
+      const height = tip.offsetHeight;
+      const below = rect.bottom + 6;
+      const top = below + height > window.innerHeight - 8 ? rect.top - height - 6 : below;
+      const left = Math.max(8,Math.min(rect.left + rect.width / 2 - width / 2,window.innerWidth - width - 8));
+      tip.style.left = `${Math.round(left)}px`;
+      tip.style.top = `${Math.round(Math.max(8,top))}px`;
+    }
+
+    // Puts the title back unless code gave the element a new one while the pointer was over it.
+    function hideTooltip() {
+      const target = tooltipState.target;
+      if (!target) return;
+      clearTimeout(tooltipState.timer);
+      tooltipState.timer = 0;
+      tooltipState.target = null;
+      for (const type of TOOLTIP_DISMISS_EVENTS) document.removeEventListener(type,hideTooltip,{capture:true});
+      el('tooltip').hidden = true;
+      if (!target.hasAttribute('title') && target.dataset.tooltip) target.setAttribute('title',target.dataset.tooltip);
+      delete target.dataset.tooltip;
+    }
+
+    // Keeps Tab and Shift+Tab inside `container` (a modal overlay).
+    function trapTabKey(event, container) {
+      if (event.key !== 'Tab') return;
+      const focusable = [...container.querySelectorAll('button:not(:disabled), [href], input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])')].filter(node => !node.closest('[hidden]'));
+      event.preventDefault();
+      if (!focusable.length) return;
+      const index = focusable.indexOf(document.activeElement);
+      const next = event.shiftKey ? (index <= 0 ? focusable.length - 1 : index - 1) : (index + 1) % focusable.length;
+      focusable[next].focus();
+    }
+
     function setAppTitle(projectName) {
       document.title = projectName ? `${projectName} \u2014 Spec Navigator` : 'Spec Navigator';
       el('projectSwitcherName').textContent = projectName || '';
@@ -1099,6 +1313,8 @@
     const updateDialog = el('updateDialog');
 
     applyTheme(preferences.theme,false);
+    watchReducedMotion();
+    setupTooltips();
     syncInclusionRuleControls();
     el('reopenOnLaunch').checked = preferences.reopenOnLaunch !== false;
     renderRecentProjects();
@@ -1900,16 +2116,41 @@
     }
 
     function setViewerSidebarCollapsed(collapsed) {
+      const changed = viewerApp.classList.contains('sidebar-collapsed') !== collapsed;
       viewerApp.classList.toggle('sidebar-collapsed',collapsed);
+      if (changed) slideViewerSidebar(!collapsed);
       updateViewerNavToggleUi();
       if (!collapsed) buildViewerNav();
       savePreferences();
     }
 
     function setSidebarOverlayOpen(open) {
+      const changed = viewerApp.classList.contains('sidebar-open') !== open;
       viewerApp.classList.toggle('sidebar-open',open);
+      if (changed) slideViewerSidebar(open);
       updateViewerNavToggleUi();
       if (open) buildViewerNav();
+    }
+
+    // The layout change is immediate (one document refit); the slide is drawing only. A hidden sidebar stays
+    // drawn (.sidebar-leaving) until its slide-out ends; the token stops an older slide from clearing a newer one.
+    function slideViewerSidebar(entering) {
+      const sidebar = el('viewerSidebar');
+      const token = ++sidebarMotionToken;
+      if (document.body.dataset.view !== 'viewer' || prefersReducedMotion()) {
+        stopMotion(sidebar,'is-entering');
+        stopMotion(sidebar,'is-leaving');
+        viewerApp.classList.remove('sidebar-leaving');
+        return;
+      }
+      if (entering) {
+        stopMotion(sidebar,'is-leaving');
+        viewerApp.classList.remove('sidebar-leaving');
+        playOnce(sidebar,'is-entering');
+        return;
+      }
+      viewerApp.classList.add('sidebar-leaving');
+      playOnce(sidebar,'is-leaving').then(() => { if (token === sidebarMotionToken) viewerApp.classList.remove('sidebar-leaving'); });
     }
 
     function updateViewerNavToggleUi() {
@@ -2593,6 +2834,7 @@
     function handleShortcutOverlayKeys(event) {
       if (!el('shortcutOverlay').hidden) {
         if (event.key === 'Escape' || event.key === '?') { event.preventDefault(); toggleShortcutOverlay(false); }
+        else trapTabKey(event,el('shortcutOverlay'));
         event.stopImmediatePropagation();
         return;
       }
@@ -3312,7 +3554,7 @@
       stopProjectSync();
       viewer.openItem = null;
       document.body.dataset.view = 'welcome';
-      viewerApp.classList.remove('sidebar-open','sidebar-collapsed','highlight-mode');
+      viewerApp.classList.remove('sidebar-open','sidebar-collapsed','sidebar-leaving','highlight-mode');
       viewer.highlightMode = false;
       el('viewerHighlightTool').setAttribute('aria-pressed','false');
       hideFindBar();
@@ -3402,13 +3644,20 @@
         const facet = FILTER_FACETS[chip.dataset.facet];
         const selected = viewer.searchScope[facet.group];
         const chipName = facet.chipName || facet.name;
-        let label = chipName;
+        const shortName = facet.chipShort || chipName;
+        let label = shortName;
+        let spoken = chipName;
         if (selected.size === 1) {
           const [key] = selected;
           const option = viewer.scopeOptions[facet.group].find(value => value.key === key);
-          label = option ? facetOptionLabel(facet.group,option) : chipName;
-        } else if (selected.size > 1) label = `${chipName} · ${selected.size}`;
+          label = option ? facetOptionLabel(facet.group,option) : shortName;
+          spoken = `${chipName}: ${option ? label : chipName}`;
+        } else if (selected.size > 1) {
+          label = `${shortName} · ${selected.size}`;
+          spoken = `${chipName}: ${selected.size} selected`;
+        }
         chip.classList.toggle('on',selected.size > 0);
+        chip.setAttribute('aria-label',spoken);
         chip.title = selected.size ? `${facet.name}: ${label}` : `Filter by ${facet.name.toLowerCase()}`;
         chip.innerHTML = `<span class="filter-chip-label">${escapeHtml(label)}</span>${selected.size
           ? `<span class="filter-chip-clear" data-facet-clear title="Clear ${escapeHtml(chipName.toLowerCase())} filter"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="m3 3 6 6M9 3 3 9"/></svg></span>`
@@ -3713,7 +3962,7 @@
 
     function stepViewerSpec(direction) {
       const index = viewerAdjacentSpecIndex(direction);
-      if (index >= 0) selectViewerSpec(index);
+      if (index >= 0) selectViewerSpec(index,{slide:direction > 0 ? 'next' : 'prev'});
     }
 
     function updateViewerSpecStepButtons() {
@@ -3757,6 +4006,7 @@
       const host = factory({container:el('viewerViewport'), viewer:el('viewerPages'), maxCanvasPixels:SpecNav.VIEWER_MAX_CANVAS_PIXELS});
       host.on('pagechanging', handleViewerPageChanging);
       host.on('scalechanging', handleViewerScaleChanging);
+      host.on('pagerender', handleViewerPageRender);
       host.on('pagerendered', handleViewerPageRendered);
       host.on('textlayerrendered', handleViewerTextLayerRendered);
       viewer.host = host;
@@ -3773,7 +4023,9 @@
       const targetPage = Number.isInteger(options.targetPage) ? options.targetPage : 0;
       const targetZoom = normalizeViewerZoom(options.targetZoom ?? viewer.zoomPreset ?? viewer.zoom);
       const token = ++viewer.loadToken;
-      const closing = destroyViewerDocument();
+      // ‹ › slide the open pages out while the incoming skeleton slides in (spec §5.8).
+      const slide = (options.slide === 'next' || options.slide === 'prev') && viewer.pageCount && !prefersReducedMotion() ? options.slide : '';
+      const closing = destroyViewerDocument(slide);
       viewer.selectedIndex = index;
       viewer.currentPage = 0;
       if (!preserveSearch) clearViewerTextSearch(true);
@@ -3794,6 +4046,8 @@
       const loading = el('viewerLoading');
       loading.hidden = false;
       showViewerSkeleton(`Opening ${displaySpec(item)}`);
+      for (const name of ['slide-next','slide-prev']) stopMotion(loading,name);
+      if (slide) playOnce(loading,`slide-${slide}`);
       let slowReadTimer = 0;
       try {
         await closing;
@@ -3811,7 +4065,7 @@
         viewer.pageCount = numPages;
         el('viewerPageInput').max = String(numPages);
         el('viewerPageCount').textContent = numPages.toLocaleString();
-        loading.hidden = true;
+        hideViewerLoading();
         viewer.openFileKey = viewerFileKey(item);
         refreshSpecHighlights();
         drawAllViewerUserHighlights();
@@ -3822,9 +4076,15 @@
         clearTimeout(slowReadTimer);
         if (token !== viewer.loadToken) return;
         if (DEBUG) console.warn('[viewer] open failed', error);
-        loading.hidden = true;
+        hideViewerLoading();
         showSpecOpenError(item, error);
       }
+    }
+
+    function hideViewerLoading() {
+      const loading = el('viewerLoading');
+      for (const name of ['slide-next','slide-prev']) stopMotion(loading,name);
+      loading.hidden = true;
     }
 
     // A page-shaped placeholder while a spec loads; the caption says what is happening.
@@ -3855,7 +4115,8 @@
 
     // Releases the open document (and any all-spec search task). Resolves once the host has
     // torn down; a teardown failure is contained so the viewer can always open the next spec.
-    function destroyViewerDocument() {
+    // `slide` ('next' | 'prev') lets the pages slide out first; a newer call closes at once instead.
+    function destroyViewerDocument(slide = '') {
       if (viewer.searchingAll) {
         viewer.textSearchToken++;
         if (viewer.searchLoadingTask?.destroy) Promise.resolve(viewer.searchLoadingTask.destroy()).catch(() => {});
@@ -3866,14 +4127,22 @@
       viewer.pageText.clear();
       viewer.textSearchToken++;
       resetViewerSpecHighlights();
+      const pages = el('viewerPages');
+      for (const name of ['slide-next','slide-prev']) stopMotion(pages,name);
       if (!viewer.host) return Promise.resolve();
       const reportCloseFailure = error => { if (DEBUG) console.warn('[viewer] close failed', error); };
-      try {
-        return Promise.resolve(viewer.host.close()).catch(reportCloseFailure);
-      } catch (error) {
-        reportCloseFailure(error);
-        return Promise.resolve();
-      }
+      const closeHost = () => {
+        try {
+          return Promise.resolve(viewer.host.close()).catch(reportCloseFailure);
+        } catch (error) {
+          reportCloseFailure(error);
+          return Promise.resolve();
+        }
+      };
+      const closeToken = ++viewer.slideCloseToken;
+      if (!slide) return closeHost();
+      // The close runs in the animationend task, before the next paint, so the pages never snap back.
+      return playOnce(pages,`slide-${slide}`).then(() => closeToken === viewer.slideCloseToken ? closeHost() : undefined);
     }
 
     function handleViewerPageChanging(event) {
@@ -3900,13 +4169,30 @@
       scheduleViewerRailTicks();
     }
 
+    // A page drawing with no canvas yet (first draw, or after pdf.js evicted it) keeps its skeleton and hides the
+    // partly drawn canvas (.is-pending) until pagerendered; a re-render at a new zoom keeps its old canvas.
+    function handleViewerPageRender(event) {
+      const slot = viewer.host?.pageElement(Number(event?.pageNumber) - 1);
+      if (!slot || slot.querySelector('.canvasWrapper canvas')) return;
+      stopMotion(slot,'is-entering');
+      slot.classList.add('is-pending');
+    }
+
     // pdf.js rebuilds a page's children when it re-renders, so page overlays are redrawn here.
     function handleViewerPageRendered(event) {
       if (event?.cssTransform) return;
       const pageIndex = Number(event?.pageNumber) - 1;
       if (!Number.isInteger(pageIndex) || pageIndex < 0) return;
+      fadeInViewerPage(viewer.host?.pageElement(pageIndex));
       drawViewerUserHighlights(pageIndex);
       refreshViewerHighlights(pageIndex);
+    }
+
+    // The fade runs on the page's .canvasWrapper; its animationend bubbles to the page, so it is matched by name.
+    function fadeInViewerPage(slot) {
+      if (!slot?.classList.contains('is-pending')) return;
+      slot.classList.remove('is-pending');
+      playOnce(slot,'is-entering','page-fade-in');
     }
 
     function viewerPageIndexOf(pageElement) {
@@ -3998,7 +4284,7 @@
       viewer.highlightTextAvailable = available;
       const button = el('viewerHighlightTool');
       if (available) button.removeAttribute('aria-disabled'); else button.setAttribute('aria-disabled','true');
-      button.title = available ? 'Highlighter (H)' : 'No selectable text in this spec';
+      button.title = available ? 'Highlighter · H' : 'No selectable text in this spec';
       button.setAttribute('aria-label',available ? 'Highlighter' : 'Highlighter: no selectable text in this spec');
       if (!available && viewer.highlightMode) toggleViewerHighlightTool(false);
     }
@@ -4566,18 +4852,42 @@
     }
 
     // Scrolls only when the hit is outside the middle of the view, placing it about a quarter down.
+    // Returns true when a smooth scroll was started.
     function scrollViewerHitIntoView(match) {
       const box = viewerHitBox(match);
-      if (!box) return;
+      if (!box) return false;
       const viewportElement = el('viewerViewport');
       const {scrollTop, scrollLeft, clientHeight, clientWidth} = viewportElement;
       const margin = clientHeight * .1;
       const top = box.top >= scrollTop + margin && box.bottom <= scrollTop + clientHeight - margin ? scrollTop : Math.max(0, box.top - clientHeight * .28);
       const left = box.left >= scrollLeft && box.right <= scrollLeft + clientWidth ? scrollLeft : Math.max(0, box.left - clientWidth * .3);
-      if (top === scrollTop && left === scrollLeft) return;
-      const reduceMotion = Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches);
-      if (typeof viewportElement.scrollTo === 'function') viewportElement.scrollTo({top, left, behavior:reduceMotion ? 'auto' : 'smooth'});
-      else { viewportElement.scrollTop = top; viewportElement.scrollLeft = left; }
+      if (top === scrollTop && left === scrollLeft) return false;
+      if (typeof viewportElement.scrollTo !== 'function' || prefersReducedMotion()) {
+        viewportElement.scrollTop = top;
+        viewportElement.scrollLeft = left;
+        return false;
+      }
+      viewportElement.scrollTo({top, left, behavior:'smooth'});
+      return true;
+    }
+
+    // Pulses the current hit once (spec §5.8), after a smooth scroll settles so the pulse is seen.
+    function pulseViewerHit(match, afterScroll) {
+      if (prefersReducedMotion()) return;
+      const pulse = () => {
+        if (viewer.activeHighlight !== match) return;
+        for (const node of el('viewerPages').querySelectorAll('.find-hit.current')) playOnce(node,'pulse');
+      };
+      if (!afterScroll) return pulse();
+      const viewportElement = el('viewerViewport');
+      let timer = 0;
+      const settled = () => {
+        clearTimeout(timer);
+        viewportElement.removeEventListener('scrollend',settled);
+        pulse();
+      };
+      viewportElement.addEventListener('scrollend',settled);
+      timer = setTimeout(settled,HIT_PULSE_SCROLL_WAIT_MS);
     }
 
     // Text widths at the font family pdf.js's text layer uses, so hits sit where selection does.
@@ -4704,6 +5014,7 @@
     }
 
     function showFindBar(focusField = true) {
+      if (el('findBar').hidden) playOnce(el('findBar'),'is-entering');
       el('findBar').hidden = false;
       viewerApp.classList.remove('find-closed');
       el('findToggle').setAttribute('aria-expanded','true');
@@ -4712,10 +5023,13 @@
       el('viewerDocSearch').select();
     }
 
-    // Closing stops a running All specs search; finished results stay (hidden) for F3 or reopening.
+    // Closing stops a running search (All specs, or This spec before it has results) so nothing scrolls behind
+    // the hidden bar; finished results stay (hidden) for F3 or reopening.
     function hideFindBar(restoreFocus = false) {
       if (barPopover?.popover === el('findOptions')) closeBarPopover();
       if (viewer.searchingAll) cancelViewerSearch();
+      else if (viewer.lastTextQuery && !viewer.textMatches.length) clearViewerTextSearch(false);
+      stopMotion(el('findBar'),'is-entering');
       const hadFocus = el('findBar').contains(document.activeElement);
       el('findBar').hidden = true;
       viewerApp.classList.add('find-closed');
@@ -4947,7 +5261,7 @@
           refreshViewerHighlights(previous.pageIndex);
           if (previous.pageIndex !== match.pageIndex) refreshViewerHighlights(match.pageIndex);
         }
-        scrollViewerHitIntoView(match);
+        pulseViewerHit(match,scrollViewerHitIntoView(match));
       }
       scheduleViewerRailTicks();
       if (!el('viewerSearchSummaryModal').hidden) renderViewerSearchSummary();
@@ -5616,7 +5930,8 @@
             lastSearchSpecCount:viewer.lastSearchSpecCount,
             zoom:viewer.zoom,
             zoomPreset:viewer.zoomPreset,
-            searchingAll:viewer.searchingAll
+            searchingAll:viewer.searchingAll,
+            textSearchToken:viewer.textSearchToken
           };
         },
         reconcileEntries(entries, rows, packageName = 'QA Package') {

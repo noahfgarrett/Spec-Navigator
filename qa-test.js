@@ -148,6 +148,18 @@ function makeDirectoryHandle(window, entries, rootName = 'Demo') {
       window.URL.revokeObjectURL = () => {};
       window.HTMLAnchorElement.prototype.click = function click() { downloadNames.push(this.download); };
       window.Element.prototype.scrollIntoView = function scrollIntoView() {};
+      // jsdom has no matchMedia. This stand-in keeps the defaults the app saw before (dark system theme,
+      // wide window) and lets the polish checks flip prefers-reduced-motion and fire its change event.
+      window.__qaReducedMotion = { matches:false, listeners:new Set() };
+      window.matchMedia = query => {
+        const reduced = /prefers-reduced-motion:\s*reduce/.test(query);
+        return {
+          media:query,
+          get matches() { return reduced ? window.__qaReducedMotion.matches : /prefers-color-scheme:\s*dark/.test(query); },
+          addEventListener(type, listener) { if (reduced && type === 'change') window.__qaReducedMotion.listeners.add(listener); },
+          removeEventListener(type, listener) { window.__qaReducedMotion.listeners.delete(listener); },
+        };
+      };
       // A v1.0.4 user: zoom was saved relative to fit width (1 = fit) for the first spec, page 3, and one
       // highlight on that page, keyed path|size with rects as page fractions.
       window.localStorage.setItem('spec-navigator-preferences-v1', JSON.stringify({
@@ -207,6 +219,7 @@ function makeDirectoryHandle(window, entries, rootName = 'Demo') {
     fakeHost.created.push(options);
     const listeners = new Map();
     const emit = (name, event) => { for (const cb of [...(listeners.get(name) || [])]) cb(event); };
+    fakeHost.emit = emit;
     let pdfDocument = null;
     let currentPage = 0;
     let scale = 1;
@@ -296,6 +309,39 @@ function makeDirectoryHandle(window, entries, rootName = 'Demo') {
   if (storedPreferences.recentProjects?.[0]?.projectId !== firstProjectId || storedPreferences.recentProjects[0].sourceType !== 'folder') throw new Error('Recent project was not persisted in preferences');
   if (!dom.window.SpecNav || typeof dom.window.SpecNav.formatSpecNumber !== 'function') throw new Error('SpecNav modules were not bundled');
   const qa = dom.window.__SPEC_NAVIGATOR_QA__;
+  // Stylesheet rules and keyframes from the CSSOM (jsdom has no layout or animation), for the §5.8 polish checks.
+  const styleRules = [];
+  // Splits a selector list on top-level commas (not the ones inside :where(…) or :not(…)).
+  const splitSelectorList = text => {
+    const parts = [];
+    let depth = 0;
+    let current = '';
+    for (const char of text) {
+      if (char === '(') depth++;
+      else if (char === ')') depth--;
+      if (char === ',' && !depth) { parts.push(current.trim()); current = ''; } else current += char;
+    }
+    parts.push(current.trim());
+    return parts;
+  };
+  const keyframes = new Map();
+  const collectRules = (list, conditions) => {
+    for (const rule of list) {
+      if (rule.constructor.name === 'CSSKeyframesRule') keyframes.set(rule.name, [...rule.cssRules].map(frame => ({ key:frame.keyText, style:frame.style })));
+      else if (rule.selectorText) styleRules.push({ selectors:splitSelectorList(rule.selectorText), style:rule.style, conditions });
+      else if (rule.cssRules) collectRules(rule.cssRules, [...conditions, rule.conditionText || rule.media?.mediaText || '']);
+    }
+  };
+  for (const sheet of doc.styleSheets) collectRules(sheet.cssRules, []);
+  const cssValue = (selector, property, condition = null) => {
+    const matches = styleRules.filter(entry => entry.selectors.includes(selector) && entry.style.getPropertyValue(property) && (condition === null ? !entry.conditions.length : entry.conditions.some(text => text.includes(condition))));
+    return matches.at(-1)?.style.getPropertyValue(property).trim() || '';
+  };
+  const animationEnd = (target, name) => {
+    const event = new dom.window.Event('animationend', { bubbles:true });
+    Object.defineProperty(event, 'animationName', { value:name });
+    target.dispatchEvent(event);
+  };
   if (qa.parseFilenameRevision('Spec R12 final.pdf') !== 12 || qa.parseFilenameRevision('Spec without revision.pdf') !== null) throw new Error('Filename r# parsing failed');
   if (!qa.hasDatOrApp('SPEC_DAT_R99.PDF') || !qa.hasDatOrApp('spec_app_r100.pdf') || qa.hasDatOrApp('spec update.pdf') || !qa.hasOptionalMarker('23_11 TBL table.pdf','TBL')) throw new Error('Optional filename marker detection failed');
   if (dom.window.document.body.dataset.view !== 'viewer') throw new Error(`Opening the viewer did not switch the view: ${dom.window.document.body.dataset.view}`);
@@ -601,7 +647,11 @@ function makeDirectoryHandle(window, entries, rootName = 'Demo') {
   if (filterCount() !== '2 / 5') throw new Error(`Two divisions did not filter to 2 / 5: ${filterCount()}`);
   keydown(doc, { key:'Escape' });
   keydown(doc, { key:'[' });
+  // §5.8 spec switching: the old pages slide out toward the travel direction while the incoming page slides in.
+  if (!doc.getElementById('viewerPages').classList.contains('slide-prev') || !doc.getElementById('viewerLoading').classList.contains('slide-prev')) throw new Error('[ did not slide the old page out and the new one in');
+  if (!/translateX\(12px\)/.test(keyframes.get('slide-out-prev')?.at(-1)?.style.getPropertyValue('transform') || '') || !/translateX\(-12px\)/.test(keyframes.get('slide-in-prev')?.[0]?.style.getPropertyValue('transform') || '')) throw new Error('The spec-switch slide is not 12px in the direction of travel');
   await waitFor(() => qa.viewerSnapshot().selectedIndex === 0 && qa.viewerSnapshot().pages === 12, '[ moves to the previous spec in the filtered order');
+  if (doc.getElementById('viewerPages').classList.contains('slide-prev') || doc.getElementById('viewerLoading').classList.contains('slide-prev')) throw new Error('The slide classes outlived the spec switch');
   if (!doc.getElementById('viewerPrevSpec').disabled || doc.getElementById('viewerNextSpec').disabled) throw new Error('Spec step buttons do not follow the filtered order');
   keydown(doc, { key:']' });
   await waitFor(() => qa.viewerSnapshot().selectedIndex === 4 && qa.viewerSnapshot().pages === 12, '] skips specs outside the filters');
@@ -657,6 +707,145 @@ function makeDirectoryHandle(window, entries, rootName = 'Demo') {
   keydown(doc, { key:'Escape' });
   if (!shortcutOverlay.hidden || doc.body.dataset.view !== 'viewer') throw new Error('Esc did not close the shortcut overlay opened with ?');
   if (keydown(doc.getElementById('viewerSearch'), { key:'?' }).defaultPrevented || !shortcutOverlay.hidden) throw new Error('Typing ? in a field opened the shortcut overlay');
+  // Polish (§5.8) and the deferred review fixes. Rules are read from the CSSOM because jsdom has no
+  // layout or animation; real-browser motion and geometry are measured in the task report.
+  for (const entry of styleRules) {
+    const animation = `${entry.style.getPropertyValue('animation')} ${entry.style.getPropertyValue('animation-fill-mode')}`;
+    if (/\b(forwards|both)\b/.test(animation)) throw new Error(`${entry.selectors.join(',')} keeps its last keyframe (fill-mode forwards/both); polish classes must be removed on animationend instead`);
+  }
+  // Icon buttons: an accessible name and a tooltip; known shortcuts appear in the tooltip as "Action · Key".
+  for (const button of doc.querySelectorAll('button')) {
+    if (!button.querySelector('svg') || button.textContent.trim()) continue;
+    if (!button.getAttribute('aria-label')?.trim() || !button.getAttribute('title')?.trim()) throw new Error(`Icon button ${button.id || button.className} lacks an aria-label or a title tooltip`);
+  }
+  const iconShortcuts = { viewerHighlightTool:'H', findToggle:'Ctrl+F', viewerPrevSpec:'[', viewerNextSpec:']', viewerZoomIn:'Ctrl/Cmd +', viewerZoomOut:'Ctrl/Cmd −', viewerFindPrev:'Shift+Enter', viewerFindNext:'Enter', findClose:'Esc', projectPanelClose:'Esc', shortcutOverlayClose:'Esc', viewerSearchSummaryClose:'Esc' };
+  for (const [id, shortcut] of Object.entries(iconShortcuts)) {
+    const button = doc.getElementById(id);
+    if (button.dataset.shortcut !== shortcut || !button.title.endsWith(` · ${shortcut}`)) throw new Error(`#${id} tooltip does not name its shortcut ${shortcut}: "${button.title}"`);
+  }
+  // Tooltips appear after 400 ms, replace the native title while shown, and show the shortcut as a key.
+  const tooltip = doc.getElementById('tooltip');
+  const findToggleButton = doc.getElementById('findToggle');
+  if (!tooltip || tooltip.getAttribute('role') !== 'tooltip' || !tooltip.hidden) throw new Error('The shared #tooltip element is missing or visible at rest');
+  const hoverStarted = Date.now();
+  findToggleButton.dispatchEvent(new dom.window.MouseEvent('pointerover', { bubbles:true }));
+  if (!tooltip.hidden || findToggleButton.hasAttribute('title')) throw new Error('The tooltip showed at once, or the native title was left to show beside it');
+  await waitFor(() => !tooltip.hidden, 'tooltip after hover delay', 2000);
+  if (Date.now() - hoverStarted < 380) throw new Error(`The tooltip appeared before 400 ms: ${Date.now() - hoverStarted} ms`);
+  if (!tooltip.textContent.startsWith('Find') || tooltip.querySelector('kbd')?.textContent !== 'Ctrl+F') throw new Error(`Tooltip does not read "Find" with a Ctrl+F key: ${tooltip.innerHTML}`);
+  findToggleButton.dispatchEvent(new dom.window.MouseEvent('pointerout', { bubbles:true, relatedTarget:doc.body }));
+  if (!tooltip.hidden || findToggleButton.title !== 'Find · Ctrl+F') throw new Error('Leaving the button did not hide the tooltip and restore its title');
+  // Reduced motion: the stand-in media query flips on and the kill-switch class follows.
+  if (doc.documentElement.classList.contains('reduce-motion')) throw new Error('reduce-motion is set without prefers-reduced-motion');
+  for (const selector of ['.reduce-motion *', '.reduce-motion *::before', '.reduce-motion *::after']) {
+    if (!/^none/.test(cssValue(selector, 'animation')) || !/^none/.test(cssValue(selector, 'transition'))) throw new Error(`${selector} does not switch off animations and transitions`);
+  }
+  const setReducedMotion = matches => {
+    dom.window.__qaReducedMotion.matches = matches;
+    for (const listener of dom.window.__qaReducedMotion.listeners) listener({ matches, media:'(prefers-reduced-motion: reduce)' });
+  };
+  setReducedMotion(true);
+  if (!doc.documentElement.classList.contains('reduce-motion')) throw new Error('prefers-reduced-motion: reduce did not set the reduce-motion class');
+  keydown(doc, { key:'f', ctrlKey:true });
+  if (doc.getElementById('findBar').hidden || doc.getElementById('findBar').classList.contains('is-entering')) throw new Error('The find bar animated in under reduced motion');
+  doc.getElementById('findClose').click();
+  setReducedMotion(false);
+  if (doc.documentElement.classList.contains('reduce-motion')) throw new Error('Turning reduced motion off did not clear the class');
+  // Find bar drops in (translateY −6px plus fade); the class leaves on animationend.
+  const findBarElement = doc.getElementById('findBar');
+  keydown(doc, { key:'f', ctrlKey:true });
+  if (!findBarElement.classList.contains('is-entering') || !/find-bar-in/.test(cssValue('.find-bar.is-entering', 'animation'))) throw new Error('Opening the find bar did not play find-bar-in');
+  if (!/translateY\(-6px\)/.test(keyframes.get('find-bar-in')?.[0]?.style.getPropertyValue('transform') || '')) throw new Error('find-bar-in does not start 6px above');
+  animationEnd(findBarElement, 'find-bar-in');
+  if (findBarElement.classList.contains('is-entering')) throw new Error('The find bar kept is-entering after animationend');
+  // Closing the bar cancels a This spec search that has no results yet (token bump), so nothing moves behind it.
+  doc.getElementById('viewerDocSearch').value = 'needle';
+  keydown(doc.getElementById('viewerDocSearch'), { key:'Enter' });
+  const tokenDuringSearch = qa.viewerSnapshot().textSearchToken;
+  doc.getElementById('findClose').click();
+  if (qa.viewerSnapshot().textSearchToken === tokenDuringSearch || doc.getElementById('viewerFindStatus').textContent === 'Searching…') throw new Error('Closing the find bar did not cancel the running This spec search');
+  keydown(doc, { key:'f', ctrlKey:true });
+  keydown(doc.getElementById('viewerDocSearch'), { key:'Enter' });
+  await waitFor(() => doc.getElementById('viewerFindStatus').textContent === '1 of 3', 'This spec search after a cancelled one');
+  // Jumping to a hit pulses it once (scale with an orange glow).
+  if (!doc.querySelector('.find-hit.current.pulse')) throw new Error('Jumping to a hit did not pulse it');
+  if (!/hit-pulse/.test(cssValue('.find-hit.pulse', 'animation')) || !/scale\(1\.15\)/.test(keyframes.get('hit-pulse')?.find(frame => frame.key === '50%')?.style.getPropertyValue('transform') || '')) throw new Error('The hit pulse is not scale 1 → 1.15 → 1');
+  for (const node of doc.querySelectorAll('.find-hit.pulse')) animationEnd(node, 'hit-pulse');
+  if (doc.querySelector('.find-hit.pulse')) throw new Error('The hit kept .pulse after animationend');
+  doc.getElementById('viewerDocSearch').value = '';
+  doc.getElementById('viewerDocSearch').dispatchEvent(new dom.window.Event('search', { bubbles:true }));
+  doc.getElementById('findClose').click();
+  // Pages: skeleton until drawn, then a 160 ms fade; a re-render of a drawn page does not fade again.
+  const fadePage = doc.querySelector('#viewerPages .page[data-page-number="5"]');
+  const fadeWrapper = doc.createElement('div');
+  fadeWrapper.className = 'canvasWrapper';
+  fadePage.prepend(fadeWrapper);
+  fakeHost.emit('pagerender', { pageNumber:5 });
+  if (!fadePage.classList.contains('is-pending')) throw new Error('A page drawing for the first time is not marked pending (skeleton, canvas hidden)');
+  fakeHost.emit('pagerendered', { pageNumber:5, cssTransform:false });
+  if (fadePage.classList.contains('is-pending') || !fadePage.classList.contains('is-entering')) throw new Error('A drawn page did not switch from pending to its fade-in');
+  animationEnd(fadeWrapper, 'page-fade-in');
+  if (fadePage.classList.contains('is-entering')) throw new Error('The page kept is-entering after its fade ended');
+  fadeWrapper.appendChild(doc.createElement('canvas'));
+  fakeHost.emit('pagerender', { pageNumber:5 });
+  fakeHost.emit('pagerendered', { pageNumber:5, cssTransform:false });
+  if (fadePage.classList.contains('is-pending') || fadePage.classList.contains('is-entering')) throw new Error('Re-rendering a drawn page faded it again');
+  fadeWrapper.remove();
+  if (!/page-fade-in/.test(cssValue('#viewerViewport .pdfViewer .page.is-entering .canvasWrapper', 'animation')) || !/^0?\.16s|160ms/.test(cssValue('#viewerViewport .pdfViewer .page.is-entering .canvasWrapper', 'animation').split(' ').find(part => /m?s$/.test(part)) || '')) throw new Error('The page fade-in is not 160 ms');
+  if (cssValue('#viewerViewport .pdfViewer .page.is-pending .canvasWrapper', 'opacity') !== '0') throw new Error('A pending page does not hide its partly drawn canvas');
+  if (!cssValue('#viewerViewport .pdfViewer .page:is(:not([data-loaded]), .is-pending)::before', 'background-image') || !/page-shimmer/.test(cssValue('#viewerViewport .pdfViewer .page.is-pending.loading::before', 'animation'))) throw new Error('Undrawn pages have no skeleton outline with a shimmer');
+  if (cssValue('#viewerViewport .pdfViewer .page', 'box-shadow') !== '0 1px 1px rgba(0,0,0,.35), 0 6px 14px rgba(0,0,0,.35), 0 22px 48px rgba(0,0,0,.35)' || cssValue('#viewerViewport .pdfViewer .page', 'border-radius') !== '2px') throw new Error(`Pages lack the layered §5.8 shadow and 2px radius: ${cssValue('#viewerViewport .pdfViewer .page', 'box-shadow')}`);
+  // Deferred 1: 22 px between pages and the same room under the last page (pdf.js's own padding variable).
+  if (cssValue('#viewerViewport', '--page-margin') !== '22px auto 0' || cssValue('#viewerViewport', '--pdfViewer-padding-bottom') !== '22px') throw new Error(`Page gaps are not 22px with matching bottom room: ${cssValue('#viewerViewport', '--page-margin')} / ${cssValue('#viewerViewport', '--pdfViewer-padding-bottom')}`);
+  // Sidebar slides in and out; the slide classes leave on animationend.
+  const sidebarElement = doc.getElementById('viewerSidebar');
+  const viewerAppNode = doc.getElementById('viewerApp');
+  doc.getElementById('sidebarToggle').click();
+  if (!viewerAppNode.classList.contains('sidebar-collapsed') || !viewerAppNode.classList.contains('sidebar-leaving') || !sidebarElement.classList.contains('is-leaving')) throw new Error('Collapsing the sidebar did not slide it out');
+  if (cssValue('#viewerApp.sidebar-leaving .viewer-sidebar', 'display') !== 'flex') throw new Error('The leaving sidebar is not kept on screen while it slides out');
+  animationEnd(sidebarElement, 'sidebar-out');
+  await Promise.resolve();
+  if (viewerAppNode.classList.contains('sidebar-leaving') || sidebarElement.classList.contains('is-leaving')) throw new Error('The sidebar kept its leaving classes after animationend');
+  doc.getElementById('sidebarToggle').click();
+  if (viewerAppNode.classList.contains('sidebar-collapsed') || !sidebarElement.classList.contains('is-entering')) throw new Error('Expanding the sidebar did not slide it in');
+  animationEnd(sidebarElement, 'sidebar-in');
+  if (sidebarElement.classList.contains('is-entering')) throw new Error('The sidebar kept is-entering after animationend');
+  // Zoom readout: a centered translucent pill in monospace.
+  if (cssValue('.zoom-hud', 'background-color') !== 'rgba(18,20,24,.78)' && cssValue('.zoom-hud', 'background') !== 'rgba(18,20,24,.78)') throw new Error(`The zoom readout is not the §5.8 pill: ${cssValue('.zoom-hud', 'background')}`);
+  if (!/blur/.test(cssValue('.zoom-hud', 'backdrop-filter')) || cssValue('.zoom-hud', 'top') !== '50%' || !/var\(--font-mono\)/.test(cssValue('.zoom-hud', 'font'))) throw new Error('The zoom readout is not centered with backdrop blur in monospace');
+  // Controls: pressed states and a 2 px accent focus ring on :focus-visible only.
+  for (const selector of ['.bar-icon:active:not(:disabled)', '.find-icon:active:not(:disabled)', '.filter-chip:active', '.btn:active:not(:disabled)', '.bar-menu-item:active']) if (!styleRules.some(entry => entry.selectors.includes(selector))) throw new Error(`No pressed state for ${selector}`);
+  if (!/2px solid var\(--accent\)/.test(cssValue(':where(button, input, select, textarea, a[href], [tabindex]:not([tabindex="-1"])):where(:focus-visible)', 'outline'))) throw new Error('There is no fallback 2px accent focus-visible ring');
+  // Deferred 2: one scrollbar — the native vertical bar is hidden (the rail replaces it); horizontal stays for high zoom.
+  if (cssValue('.viewer-viewport::-webkit-scrollbar:vertical', 'width') !== '0' && cssValue('.viewer-viewport::-webkit-scrollbar:vertical', 'width') !== '0px') throw new Error('The native vertical scrollbar still shows beside the rail');
+  if (!(parseFloat(cssValue('.viewer-viewport::-webkit-scrollbar:horizontal', 'height')) >= 8)) throw new Error('The horizontal scrollbar was hidden too');
+  if (cssValue('.viewer-viewport', 'scrollbar-width') || cssValue('.viewer-viewport', 'scrollbar-color')) throw new Error('scrollbar-width/-color on the viewport override the ::-webkit-scrollbar rules in Chromium');
+  // Deferred 3: chips and the count stay on one row; wrapping is allowed only in a very narrow sidebar.
+  if (cssValue('.filter-chips', 'flex-wrap') !== 'nowrap' || cssValue('.filter-chips', 'flex-wrap', '279px') !== 'wrap') throw new Error('Filter chips do not keep one row at the default sidebar width');
+  if (cssValue('.filter-chip', 'min-width') !== '0') throw new Error('Filter chips cannot shrink (ellipsis) before wrapping');
+  const sectionChip = doc.querySelector('#filterChips [data-facet="section"]');
+  if (sectionChip.textContent.trim() !== 'Sect.' || sectionChip.getAttribute('aria-label') !== 'Section' || doc.querySelector('#filterChips [data-facet="discipline"]').getAttribute('aria-label') !== 'Discipline') throw new Error(`The Section chip is not shortened visually with its full accessible name: ${sectionChip.textContent} / ${sectionChip.getAttribute('aria-label')}`);
+  // Deferred 5: a narrow document area shrinks the find bar and folds Summary into an icon.
+  const summaryButton = doc.getElementById('viewerSearchSummary');
+  if (summaryButton.getAttribute('aria-label') !== 'Summary' || !summaryButton.querySelector('svg.find-text-icon') || !summaryButton.querySelector('.find-text-label')) throw new Error('Summary has no icon form with a kept accessible name');
+  if (cssValue('.find-text-label', 'position', '600px') !== 'absolute' || cssValue('.find-text-icon', 'display', '600px') !== 'block') throw new Error('Summary does not fold into its icon in a narrow document area');
+  if (!(parseFloat(cssValue('.find-field', 'min-width')) <= 80)) throw new Error('The find field cannot shrink enough for a narrow document area');
+  // Deferred 6: reduced motion covers the progress line (kill switch above) — its width transition is a transition.
+  if (!cssValue('.search-progress', 'transition')) throw new Error('Expected the search progress width transition the kill switch must cover');
+  // Deferred 8: the color button is a comfortable target with a visible swatch.
+  if (!(parseFloat(dom.window.getComputedStyle(doc.getElementById('highlightColorButton')).width) >= 24) || !(parseFloat(cssValue('#highlightColorButton .hl-swatch', 'width')) >= 10) || !(parseFloat(cssValue('#highlightColorButton .hl-swatch', 'height')) >= 10)) throw new Error('The highlight color button is under 24px or its swatch is not visible');
+  // Deferred 9: [hidden] window controls stay hidden; the update error card has a visible red border.
+  if (cssValue('.window-controls[hidden]', 'display') !== 'none') throw new Error('.window-controls display:flex overrides [hidden]');
+  if (!/var\(--red\)/.test(cssValue('.update-state.error', 'border-color'))) throw new Error('The update error border is not based on --red');
+  // Deferred 10: the panel's optional-file checkboxes use the panel's 12.5 px type scale.
+  if (dom.window.getComputedStyle(doc.querySelector('#projectPanel .welcome-option')).fontSize !== '12.5px') throw new Error(`Panel optional-file rows are ${dom.window.getComputedStyle(doc.querySelector('#projectPanel .welcome-option')).fontSize}, not 12.5px`);
+  // Deferred 7: Tab stays inside the shortcut overlay while it is open.
+  doc.getElementById('moreMenuButton').click();
+  doc.getElementById('moreMenu').querySelector('[data-more-action="shortcuts"]').click();
+  const trapTab = keydown(doc.activeElement, { key:'Tab' });
+  const trapShiftTab = keydown(doc.activeElement, { key:'Tab', shiftKey:true });
+  if (!trapTab.defaultPrevented || !trapShiftTab.defaultPrevented || !doc.getElementById('shortcutOverlay').contains(doc.activeElement)) throw new Error('Tab left the open shortcut overlay');
+  keydown(doc, { key:'Escape' });
   // Highlighter (§5.6) on the General spec (index 0).
   const hlTool = doc.getElementById('viewerHighlightTool');
   const hlColorButton = doc.getElementById('highlightColorButton');
@@ -747,7 +936,7 @@ function makeDirectoryHandle(window, entries, rootName = 'Demo') {
   fakeScannedText = false;
   doc.getElementById('viewerPrevSpec').click();
   await waitFor(() => qa.viewerSnapshot().selectedIndex === 0 && doc.getElementById('statusNotice').textContent.includes('couldn'), 'revision placement on reopening the General spec');
-  if (hlTool.hasAttribute('aria-disabled') || hlTool.title !== 'Highlighter (H)') throw new Error('The highlighter stayed disabled on a spec with text');
+  if (hlTool.hasAttribute('aria-disabled') || hlTool.title !== 'Highlighter · H') throw new Error('The highlighter stayed disabled on a spec with text');
   const moved = qa.highlightsForTest().find(mark => mark.id === 'rev-moved');
   if (moved.pageIndex !== 2 || moved.textStart !== 0 || moved.fileKey !== generalLegacyKey || moved.unplaced || !nearly(moved.rects[0].x, 72) || !nearly(moved.rects[0].width, 420 * 15 / 78)) throw new Error(`A highlight from another revision was not re-placed by its text: ${JSON.stringify(moved)}`);
   const repeat = qa.highlightsForTest().find(mark => mark.id === 'rev-repeat');
@@ -870,7 +1059,10 @@ function makeDirectoryHandle(window, entries, rootName = 'Demo') {
   if (summaryPdf.getPageCount() < 1) throw new Error('PDF summary export has no pages');
   if (!downloadNames.slice(-2).every((name,index) => name.endsWith(['.xlsx','.pdf'][index]))) throw new Error(`Summary export filenames are incorrect: ${downloadNames.slice(-2).join(',')}`);
   dom.window.document.getElementById('viewerSearchSummaryClose').click();
-  if (dom.window.getComputedStyle(dom.window.document.getElementById('viewerViewport')).overflowY !== 'scroll') throw new Error('Viewer document scrollbar is not persistent');
+  // The rail is the persistent vertical scrollbar (the native one is hidden); the viewport still scrolls both ways.
+  const railElement = dom.window.document.getElementById('viewerScrollRail');
+  if (railElement.hidden || railElement.getAttribute('aria-controls') !== 'viewerViewport' || railElement.tabIndex !== 0 || dom.window.getComputedStyle(railElement).position !== 'absolute') throw new Error('The scroll rail is not the persistent document scrollbar');
+  if (!['scroll','auto'].includes(dom.window.getComputedStyle(dom.window.document.getElementById('viewerViewport')).overflowY) || dom.window.getComputedStyle(dom.window.document.getElementById('viewerViewport')).overflowX !== 'auto') throw new Error('The viewer viewport no longer scrolls vertically and horizontally');
   if (dom.window.getComputedStyle(dom.window.document.getElementById('viewerViewport')).position !== 'absolute') throw new Error('The pdf.js container #viewerViewport is not absolutely positioned');
   const sidebarToggle = doc.getElementById('sidebarToggle');
   const viewerAppElement = doc.getElementById('viewerApp');
@@ -1352,6 +1544,8 @@ function makeDirectoryHandle(window, entries, rootName = 'Demo') {
   console.log('Synced folder: PASS (first scan flags nothing, r2 swap flags one spec with a dot and "1 updated spec · Review", Review filter, opening clears, open-spec change shows the Reload banner without reopening and Reload keeps the page, removed open spec stays with a note and is listed as removed, rule changes rescan in place without flagging, unavailable folder keeps the list, focus rescan throttled to 10 s, slow read shows Downloading from OneDrive, a scan during a PDF build runs after it and ends Synced, failing sync writes keep flags in memory with a panel note, a scan after Close project is discarded)');
   console.log('pdf.js rendering: PASS (33.5 MP canvas cap, no custom output scale, no translateX(-50%) pages, inline open error with Copy path)');
   console.log('Highlighter: PASS (v1.0.4 migration to project + spec number in yellow, H and color dropdown, selection to text-content rects equal to find-hit rects, one highlight per page, layer below the text layer with multiply, click and right-click popover recolor/delete, scanned spec disabled, revision re-anchoring with unplaced notice)');
+  console.log('Polish: PASS (icon tooltips after 400 ms with shortcuts, reduced-motion kill switch, find bar drop-in, sidebar slide, spec-switch slide, hit pulse, page skeleton and fade-in, layered page shadows with 22 px gaps, centered zoom pill, pressed and focus-visible states, no fill-mode forwards)');
+  console.log('Deferred polish fixes: PASS (bottom page room, rail as the only vertical scrollbar, one-row chips, narrow find bar, find close cancels This spec search, overlay focus trap, 24 px color button, [hidden] window controls, red update error border, 12.5 px panel checkboxes)');
   console.log('Viewer QoL: PASS (visible scroll rail, sidebar toggle, Escape keeps the viewer open, Close project returns to welcome)');
   console.log('Find bar: PASS (Ctrl+F floating bar, 1 of 3 count, Enter/Shift+Enter, F3/Shift+F3, ↑ ↓ wrap, hits over glyph boxes on the pdf.js page, rail ticks at page offset plus hit y, options popover, Esc closes popover then bar)');
   console.log('Search progress: PASS (All specs n / total count and progress line while busy, new search and Close project cancel cleanly, Esc cancels first)');

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createViewerHost, deviceAlignOffset, PAGE_ALIGN_PROPERTY, VIEWER_MAX_CANVAS_PIXELS } from '../../src/viewer/viewerHost.mjs';
+import { anchorScrollCorrection, createViewerHost, deviceAlignOffset, PAGE_ALIGN_PROPERTY, VIEWER_MAX_CANVAS_PIXELS } from '../../src/viewer/viewerHost.mjs';
 
 // Minimal stand-ins for pdfjsLib / pdfjsViewer. They model only the parts of the
 // pdf.js 4.10 API the host touches, so the tests pin the host's contract.
@@ -111,6 +111,15 @@ test('open applies the requested page and numeric scale', async () => {
   assert.equal(host.scale, 1.25);
 });
 
+test('open on the first page scrolls to the very top, above the first page', async () => {
+  const log = installFakePdfJs();
+  const container = { ...fakeContainer(), scrollTop: 22 };
+  const host = createViewerHost({ container, viewer: {}, maxCanvasPixels: 1 });
+  await host.open(new Uint8Array([1]), { page: 1 });
+  assert.equal(container.scrollTop, 0);
+  assert.equal(host.currentPage, 1);
+});
+
 test('open ignores an out-of-range restore page', async () => {
   const log = installFakePdfJs();
   const { host } = makeHost(log);
@@ -178,6 +187,57 @@ test('setScale with an origin uses updateScale anchored in container coordinates
   // pdf.js subtracts containerTopLeft ([top, left] = [10, 20]); the result must equal the pointer
   // offset inside the container's box (400-300, 300-100).
   assert.deepEqual([call.origin[0] - viewer.containerTopLeft[1], call.origin[1] - viewer.containerTopLeft[0]], [100, 200]);
+});
+
+test('anchor correction is zero when the page grew about the pointer', () => {
+  // Page left at 120, pointer at 520 (400px into the page); ×1.1 puts the page left at 520 - 440 = 80.
+  assert.ok(Math.abs(anchorScrollCorrection(520, 120, 80, 1.1)) < 1e-9);
+});
+
+test('anchor correction returns the drift left by a collapsed centering margin', () => {
+  // pdf.js assumed the page would stay at 120 - 40 = 80, but centring vanished and it sits at 46.
+  assert.ok(Math.abs(anchorScrollCorrection(520, 120, 46, 1.1) - -34) < 1e-9);
+});
+
+test('anchor correction rejects bad input', () => {
+  assert.equal(anchorScrollCorrection(Number.NaN, 0, 0, 1.1), 0);
+  assert.equal(anchorScrollCorrection(10, 0, 0, 0), 0);
+});
+
+test('setScale with an origin scrolls back any drift so the point under the pointer stays put', async () => {
+  const log = installFakePdfJs();
+  const container = { ...fakeContainer(), scrollLeft: 200, scrollTop: 0 };
+  const host = createViewerHost({ container, viewer: {}, maxCanvasPixels: VIEWER_MAX_CANVAS_PIXELS });
+  const fakeViewer = log.viewers.at(-1);
+  await host.open(new Uint8Array([1]), { scale: 1 });
+  container.scrollTop = 500;
+  // The current page's content box: left 340 / top 60 before; pdf.js leaves it at left 310 / top 40 after ×1.1
+  // (centring collapsed), where the pointer at (640, 400) needs 340 - (640 - 340) × 0.1 = 310 and 60 - 34 = 26.
+  let zoomed = false;
+  fakeViewer.pages[0].div.clientLeft = 0;
+  fakeViewer.pages[0].div.clientTop = 0;
+  fakeViewer.pages[0].div.getBoundingClientRect = () => (zoomed ? { left: 310, top: 40 } : { left: 340, top: 60 });
+  fakeViewer.updateScale = options => { log.updateScale.push(options); fakeViewer.currentScale = 1.1; zoomed = true; };
+  host.setScale(1.1, [640, 400]);
+  assert.equal(container.scrollLeft, 200);
+  assert.ok(Math.abs(container.scrollTop - 514) < 1e-9);
+});
+
+test('the zoom anchor uses the page under the pointer, not the current page', async () => {
+  const log = installFakePdfJs();
+  const container = { ...fakeContainer(), scrollLeft: 0, scrollTop: 0 };
+  const host = createViewerHost({ container, viewer: {}, maxCanvasPixels: VIEWER_MAX_CANVAS_PIXELS });
+  const fakeViewer = log.viewers.at(-1);
+  await host.open(new Uint8Array([1]), { scale: 1 });
+  container.scrollTop = 500;
+  let zoomed = false;
+  // Page 1 ends at 300; the pointer (y 400) is on page 2, which starts at 322 and after ×1.1 sits at 300.
+  // Anchored on page 2: wanted 400 - 78 × 1.1 = 314.2, so scroll by 300 - 314.2 = -14.2.
+  fakeViewer.pages[0].div.getBoundingClientRect = () => (zoomed ? { left: 300, top: -800, bottom: 270 } : { left: 300, top: -700, bottom: 300 });
+  fakeViewer.pages[1].div.getBoundingClientRect = () => (zoomed ? { left: 300, top: 300, bottom: 1400 } : { left: 300, top: 322, bottom: 1322 });
+  fakeViewer.updateScale = options => { log.updateScale.push(options); fakeViewer.currentScale = 1.1; zoomed = true; };
+  host.setScale(1.1, [600, 400]);
+  assert.ok(Math.abs(container.scrollTop - (500 - 14.2)) < 1e-9);
 });
 
 test('setScale without an origin sets the scale value directly', async () => {

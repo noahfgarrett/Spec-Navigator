@@ -8,7 +8,7 @@
 // memory. pdf.js lowers its output scale for pages that would exceed it.
 export const VIEWER_MAX_CANVAS_PIXELS = 33554432;
 
-const HOST_EVENTS = new Set(['pagechanging', 'scalechanging', 'pagerendered', 'textlayerrendered']);
+const HOST_EVENTS = new Set(['pagechanging', 'scalechanging', 'pagerender', 'pagerendered', 'textlayerrendered']);
 const PRESET_SCALES = new Set(['page-width', 'page-fit', 'page-height', 'page-actual', 'auto']);
 const ZOOM_DRAWING_DELAY_MS = 150;
 // Set on the pdf.js viewer element; `.page` (already position:relative) reads it as `left`.
@@ -28,6 +28,25 @@ export function deviceAlignOffset(left, devicePixelRatio) {
   const shortfall = Math.ceil(devicePosition) - devicePosition;
   if (shortfall < ALIGN_TOLERANCE_DEVICE_PX || 1 - shortfall < ALIGN_TOLERANCE_DEVICE_PX) return 0;
   return shortfall / dpr;
+}
+
+/**
+ * Scroll delta (CSS px) that puts the page point under the pointer back under it after a zoom.
+ * pdf.js's origin math assumes pages scale about the container's corner, but a page narrower than
+ * the container is centred, and that centring margin collapses as the page outgrows it (a ~34 px
+ * jump on the first zoom-in from fit width). `pageStartBefore`/`pageStartAfter` are the page's
+ * content-box edge in client px on one axis; `ratio` is new scale / old scale.
+ */
+export function anchorScrollCorrection(pointer, pageStartBefore, pageStartAfter, ratio) {
+  if (![pointer, pageStartBefore, pageStartAfter, ratio].every(Number.isFinite) || ratio <= 0) return 0;
+  const wanted = pointer - (pointer - pageStartBefore) * ratio;
+  return pageStartAfter - wanted;
+}
+
+function contentBoxStart(div) {
+  if (typeof div?.getBoundingClientRect !== 'function') return null;
+  const rect = div.getBoundingClientRect();
+  return { left: rect.left + (Number(div.clientLeft) || 0), top: rect.top + (Number(div.clientTop) || 0) };
 }
 
 function abortError() {
@@ -169,8 +188,28 @@ export function createViewerHost({ container, viewer, maxCanvasPixels }) {
     await waitForPagesInit(doc, isCurrent);
     pdfViewer.currentScaleValue = opts.scale ?? 'page-width';
     const page = opts.page;
-    if (Number.isInteger(page) && page >= 1 && page <= doc.numPages) pdfViewer.currentPageNumber = page;
+    if (Number.isInteger(page) && page > 1 && page <= doc.numPages) {
+      pdfViewer.currentPageNumber = page;
+    } else {
+      // pdf.js lands with the first page's top edge flush; show the gap above it instead.
+      container.scrollTop = 0;
+      pdfViewer.update();
+    }
     return { numPages: doc.numPages };
+  }
+
+  // The page under client y (the gaps between pages don't scale, so the anchor must use that page),
+  // looked for around the current page; the current page when none contains it.
+  function pageDivAt(clientY) {
+    const current = pdfViewer.currentPageNumber - 1;
+    const last = Math.min(pdfViewer.pagesCount - 1, current + 3);
+    for (let index = Math.max(0, current - 1); index <= last; index++) {
+      const div = pdfViewer.getPageView(index)?.div;
+      if (typeof div?.getBoundingClientRect !== 'function') continue;
+      const rect = div.getBoundingClientRect();
+      if (clientY >= rect.top && clientY <= rect.bottom) return div;
+    }
+    return pdfViewer.getPageView(current)?.div || null;
   }
 
   function pageView(pageIndex) {
@@ -200,11 +239,23 @@ export function createViewerHost({ container, viewer, maxCanvasPixels }) {
         // client point into that frame; otherwise the anchor drifts by the sidebar width.
         const rect = container.getBoundingClientRect();
         const [top, left] = pdfViewer.containerTopLeft;
+        const page = pageDivAt(origin[1]);
+        const before = contentBoxStart(page);
+        const previousScale = pdfViewer.currentScale;
         pdfViewer.updateScale({
-          scaleFactor: value / pdfViewer.currentScale,
+          scaleFactor: value / previousScale,
           origin: [origin[0] - rect.left + left, origin[1] - rect.top + top],
           drawingDelay: ZOOM_DRAWING_DELAY_MS,
         });
+        // pdf.js rounds the new scale, so the ratio comes from the scale it actually applied.
+        const after = before ? contentBoxStart(page) : null;
+        if (after) {
+          const ratio = pdfViewer.currentScale / previousScale;
+          const dx = anchorScrollCorrection(origin[0], before.left, after.left, ratio);
+          const dy = anchorScrollCorrection(origin[1], before.top, after.top, ratio);
+          if (Math.abs(dx) >= 0.5) container.scrollLeft += dx;
+          if (Math.abs(dy) >= 0.5) container.scrollTop += dy;
+        }
         return;
       }
       pdfViewer.currentScaleValue = value;

@@ -2782,6 +2782,8 @@
       --red: #F08B82;
       --red-soft: #4C2929;
       --shadow: 0 18px 60px rgba(0,0,0,.34);
+      /* §5.8 motion: 120–220 ms on an ease-out curve. */
+      --ease-out: cubic-bezier(.22,.8,.3,1);
     }
 
     :root[data-theme="light"] {
@@ -2809,6 +2811,7 @@
 
     * { box-sizing: border-box; }
     html { scroll-behavior: smooth; }
+    :root.reduce-motion { scroll-behavior: auto; }
     body {
       margin: 0;
       min-height: 100vh;
@@ -2846,10 +2849,10 @@
     .bar-icon[aria-disabled="true"]:hover { background:transparent; color:var(--muted); }
     .bar-tool-split { flex:none; display:flex; align-items:center; }
     .bar-tool-split #viewerHighlightTool { border-radius:7px 0 0 7px; }
-    #highlightColorButton { width:18px; display:flex; flex-direction:column; align-items:center; justify-content:center; border-radius:0 7px 7px 0; }
-    #highlightColorButton svg { width:9px; height:9px; }
+    #highlightColorButton { width:26px; display:flex; align-items:center; justify-content:center; gap:2px; padding-left:2px; border-radius:0 7px 7px 0; }
+    #highlightColorButton svg { flex:none; order:1; width:8px; height:8px; }
     .hl-swatch { flex:none; width:14px; height:14px; border-radius:4px; box-shadow:inset 0 0 0 1px var(--line); }
-    #highlightColorButton .hl-swatch { width:10px; height:3px; margin-top:2px; border-radius:2px; }
+    #highlightColorButton .hl-swatch { width:12px; height:12px; border-radius:3px; box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--ink) 22%, transparent); }
     #highlightColorButton[aria-expanded="true"] { background:var(--hover); color:var(--ink); }
     .hl-menu { min-width:0; }
     .hl-swatches { display:flex; gap:4px; padding:4px; }
@@ -2932,6 +2935,7 @@
     .facet-clear:hover:not(:disabled) { background:var(--hover); }
     .facet-clear:disabled { color:var(--faint); cursor:default; }
     .window-controls { display:flex; flex:none; }
+    .window-controls[hidden] { display:none; }
     .window-control { width:46px; height:44px; display:grid; place-items:center; padding:0; border:0; background:transparent; color:var(--muted); }
     .window-control svg { width:10px; height:10px; fill:none; stroke:currentColor; stroke-width:1; }
     .window-control:hover { background:var(--hover); color:var(--ink); }
@@ -3058,6 +3062,9 @@
     .pp-removed[hidden] { display:none; }
     .pp-sync-note { margin:10px 0 0; color:var(--warn); font-size:11.5px; line-height:1.45; }
     .pp-sync-note[hidden] { display:none; }
+    .project-panel .welcome-option { gap:10px; padding:5px 8px; font-size:12.5px; }
+    .project-panel .welcome-option-code { font-size:11px; }
+    .project-panel .welcome-check { width:14px; height:14px; background-size:8px 8px; }
     .pp-actions { display:flex; flex-direction:column; gap:1px; padding:8px 0; }
     .pp-action { width:calc(100% + 16px); min-height:30px; margin:0 -8px; padding:0 8px; border:0; border-radius:6px; background:transparent; color:var(--ink); font-size:12.5px; text-align:left; }
     .pp-action:hover:not(:disabled) { background:var(--hover); }
@@ -3128,7 +3135,7 @@
     .update-pane[hidden] { display:none; }
     .update-state { padding:14px 16px; border:1px solid var(--line); border-radius:8px; background:var(--bg); }
     .update-state.available { border-color:var(--tint-line); background:var(--tint); }
-    .update-state.error { border-color:var(--red-soft); }
+    .update-state.error { border-color:color-mix(in srgb, var(--red) 45%, transparent); }
     .update-kicker { color:var(--accent); font-size:12px; font-weight:600; }
     .update-title { margin-top:4px; font-size:15px; font-weight:600; }
     .update-copy { margin-top:5px; color:var(--muted); font-size:12px; line-height:1.55; }
@@ -3161,7 +3168,7 @@
     .viewer-tool:disabled { opacity:.42; cursor:default; }
     .viewer-body { flex:1; min-height:0; display:flex; position:relative; }
     .viewer-sidebar { flex:none; width:var(--sidebar-width); min-height:0; display:flex; flex-direction:column; background:var(--side); border-right:1px solid var(--line); z-index:3; }
-    .sidebar-top { flex:none; display:flex; flex-direction:column; gap:8px; padding:10px 10px 8px; border-bottom:1px solid var(--line); }
+    .sidebar-top { flex:none; display:flex; flex-direction:column; gap:8px; padding:10px 10px 8px; border-bottom:1px solid var(--line); container:sidebar-top / inline-size; }
     .sidebar-search { height:30px; display:flex; align-items:center; gap:7px; padding:0 9px; border:1px solid var(--line); border-radius:7px; background:var(--bg); color:var(--faint); cursor:text; }
     .sidebar-search:focus-within { border-color:var(--accent); }
     .sidebar-search svg { flex:none; width:13px; height:13px; }
@@ -3169,18 +3176,20 @@
     .sidebar-search input::placeholder { color:var(--faint); }
     .sidebar-search kbd { flex:none; padding:1px 5px; border-radius:4px; background:var(--ctl); color:var(--faint); font-family:var(--font-mono); font-size:10.5px; }
     .sidebar-search input:not(:placeholder-shown) + kbd { display:none; }
-    .filter-chips { display:flex; flex-wrap:wrap; align-items:center; gap:4px; }
-    .filter-chip { max-width:150px; height:24px; display:inline-flex; align-items:center; gap:4px; padding:0 7px; border:1px solid var(--line); border-radius:6px; background:transparent; color:var(--muted); font-size:11.5px; white-space:nowrap; }
+    /* One row at the default 322 px: chips shrink (label ellipsis) before anything wraps. */
+    .filter-chips { display:flex; flex-wrap:nowrap; align-items:center; gap:4px; min-width:0; }
+    .filter-chip { flex:0 1 auto; min-width:0; max-width:150px; height:24px; display:inline-flex; align-items:center; gap:2px; padding:0 5px; border:1px solid var(--line); border-radius:6px; background:transparent; color:var(--muted); font-size:11px; white-space:nowrap; }
     .filter-chip:hover, .filter-chip[aria-expanded="true"] { background:var(--hover); color:var(--ink); }
     .filter-chip.on { border-color:var(--tint-line); background:var(--tint); color:var(--ink); }
     .filter-chip:focus-visible { outline:2px solid var(--accent); outline-offset:-1px; }
     .filter-chip-label { min-width:0; overflow:hidden; text-overflow:ellipsis; }
-    .filter-chip svg { flex:none; width:9px; height:9px; }
+    .filter-chip svg { flex:none; width:7px; height:7px; }
     .filter-chip-clear { flex:none; width:15px; height:15px; margin-right:-4px; display:grid; place-items:center; border-radius:4px; }
     .filter-chip-clear:hover { background:var(--tint-line); }
     .filter-chip[hidden] { display:none; }
     .review-chip .filter-chip-label::before { content:""; display:inline-block; width:6px; height:6px; margin-right:5px; border-radius:50%; background:var(--ok); vertical-align:1px; }
-    .filter-count { margin-left:auto; padding-left:4px; color:var(--faint); font-family:var(--font-mono); font-size:10.5px; white-space:nowrap; }
+    .filter-count { flex:none; margin-left:auto; padding-left:2px; color:var(--faint); font-family:var(--font-mono); font-size:10.5px; white-space:nowrap; }
+    @container sidebar-top (max-width: 279px) { .filter-chips { flex-wrap:wrap; } }
     .viewer-spec-list { flex:1; min-height:0; overflow:auto; position:relative; overscroll-behavior:contain; scrollbar-gutter:stable; scrollbar-width:thin; scrollbar-color:var(--line) transparent; }
     .viewer-spec-list::-webkit-scrollbar { width:8px; }
     .viewer-spec-list::-webkit-scrollbar-track { background:transparent; }
@@ -3214,13 +3223,15 @@
     .viewer-main { flex:1; min-width:0; min-height:0; overflow:hidden; display:flex; flex-direction:column; }
     .find-bar { position:absolute; top:12px; right:12px; z-index:8; max-width:calc(100% - 24px); display:flex; align-items:center; gap:4px; padding:4px; border:1px solid var(--line); border-radius:9px; background:var(--side); box-shadow:var(--shadow); font-family:var(--font-sans); }
     .find-bar[hidden] { display:none; }
-    .find-field { flex:0 1 170px; min-width:96px; height:28px; display:flex; align-items:center; gap:7px; padding:0 3px 0 8px; border:1px solid var(--tint-line); border-radius:6px; background:var(--bg); color:var(--faint); }
+    .find-bar.is-entering { animation:find-bar-in .16s var(--ease-out); }
+    @keyframes find-bar-in { from { opacity:0; transform:translateY(-6px); } }
+    .find-field { flex:0 1 170px; min-width:72px; height:28px; display:flex; align-items:center; gap:7px; padding:0 3px 0 8px; border:1px solid var(--tint-line); border-radius:6px; background:var(--bg); color:var(--faint); }
     .find-field > svg { flex:none; width:13px; height:13px; }
     .find-field input { flex:1; min-width:0; height:100%; padding:0; border:0; outline:none; background:transparent; color:var(--ink); font:12.5px var(--font-sans); }
     .find-field input::-webkit-search-cancel-button { display:none; }
     .find-field input::placeholder { color:var(--faint); }
     .find-field:focus-within { border-color:var(--accent); }
-    .find-count { flex:none; max-width:150px; padding:0 6px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--muted); font:11.5px var(--font-mono); }
+    .find-count { flex:0 1 auto; min-width:0; max-width:150px; padding:0 6px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--muted); font:11.5px var(--font-mono); }
     .find-count:empty { display:none; }
     .find-count.busy { color:var(--accent); }
     .find-icon { flex:none; width:26px; height:26px; padding:0; border:0; border-radius:6px; display:grid; place-items:center; background:transparent; color:var(--muted); }
@@ -3236,6 +3247,14 @@
     .find-text { flex:none; height:26px; padding:0 9px; border:0; border-radius:6px; background:var(--ctl); color:var(--ink); font:11.5px var(--font-sans); white-space:nowrap; }
     .find-text:hover:not(:disabled) { background:var(--hover); }
     .find-text:disabled { opacity:.42; cursor:default; }
+    .find-text-icon { display:none; width:14px; height:14px; }
+    /* A narrow document area folds Summary into its icon (the label stays for screen readers). */
+    @container doc-area (max-width: 600px) {
+      .find-text { width:26px; padding:0; display:grid; place-items:center; background:transparent; color:var(--muted); }
+      .find-text-icon { display:block; }
+      .find-text-label { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
+      .find-seg button { padding:0 6px; }
+    }
     .find-bar button:focus-visible { outline:2px solid var(--accent); outline-offset:-2px; }
     :root[data-theme="light"] .find-bar { background:var(--bg); }
     :root[data-theme="light"] .find-seg { background:var(--chrome); }
@@ -3286,14 +3305,19 @@
     .zoom-item[aria-checked="true"] { color:var(--accent); background:var(--tint); }
     .zoom-item-check { width:14px; text-align:center; font-size:11px; }
     .zoom-item-label { flex:1; }
-    .zoom-hud { position:absolute; left:50%; bottom:22px; transform:translateX(-50%); z-index:5; padding:5px 12px; border-radius:999px; background:var(--chrome); color:var(--ink); border:1px solid var(--line); font:12px var(--font-mono); opacity:0; pointer-events:none; transition:opacity .18s ease; }
-    .zoom-hud.visible { opacity:.92; }
-    .viewer-document-area { flex:1; min-width:0; min-height:0; position:relative; overflow:hidden; background:var(--doc); }
-    .viewer-viewport { position:absolute; inset:0 14px 0 0; overflow-y:scroll; overflow-x:auto; overscroll-behavior:contain; background:var(--doc); scrollbar-gutter:stable; scrollbar-color:var(--faint) var(--line); scrollbar-width:thin; }
-    .viewer-viewport::-webkit-scrollbar { width:10px; height:12px; }
-    .viewer-viewport::-webkit-scrollbar-track { background:var(--line); }
-    .viewer-viewport::-webkit-scrollbar-thumb { min-height:48px; background:var(--faint); border:2px solid var(--line); border-radius:999px; }
-    .viewer-viewport::-webkit-scrollbar-thumb:hover { background:var(--muted); }
+    /* §5.8 zoom readout: a centred translucent pill (fixed colours: it sits over white pages in both themes). */
+    .zoom-hud { position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); z-index:5; padding:8px 16px; border-radius:999px; background:rgba(18,20,24,.78); -webkit-backdrop-filter:blur(8px); backdrop-filter:blur(8px); border:1px solid rgba(255,255,255,.08); box-shadow:0 8px 24px rgba(0,0,0,.4); color:#fff; font:15px var(--font-mono); opacity:0; pointer-events:none; transition:opacity .18s var(--ease-out); }
+    .zoom-hud.visible { opacity:1; }
+    .viewer-document-area { flex:1; min-width:0; min-height:0; position:relative; overflow:hidden; background:var(--doc); container:doc-area / inline-size; }
+    /* The rail is the vertical scrollbar, so the native vertical bar is hidden (width 0). The horizontal bar
+       stays for high zoom. No scrollbar-width/-color here: in Chromium they switch the ::-webkit-scrollbar rules off. */
+    .viewer-viewport { position:absolute; inset:0 14px 0 0; overflow-y:scroll; overflow-x:auto; overscroll-behavior:contain; background:var(--doc); }
+    .viewer-viewport::-webkit-scrollbar:vertical { width:0; }
+    .viewer-viewport::-webkit-scrollbar:horizontal { height:10px; }
+    .viewer-viewport::-webkit-scrollbar-track { background:transparent; }
+    .viewer-viewport::-webkit-scrollbar-thumb { background:color-mix(in srgb, var(--ink) 22%, transparent); border:2px solid transparent; border-radius:999px; background-clip:padding-box; }
+    .viewer-viewport::-webkit-scrollbar-thumb:hover { background-color:color-mix(in srgb, var(--ink) 38%, transparent); }
+    .viewer-viewport::-webkit-scrollbar-corner { background:transparent; }
     .viewer-scroll-rail { position:absolute; z-index:6; top:8px; right:4px; bottom:8px; width:6px; border-radius:3px; background:color-mix(in srgb, var(--ink) 5%, transparent); cursor:pointer; touch-action:none; }
     .viewer-scroll-rail::before { content:""; position:absolute; inset:-8px -4px; }
     .viewer-scroll-rail:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
@@ -3305,7 +3329,19 @@
     .viewer-spec-list::-webkit-scrollbar { width:12px; }
     .viewer-spec-list::-webkit-scrollbar-track { background:var(--line); }
     .viewer-spec-list::-webkit-scrollbar-thumb { background:var(--faint); border:3px solid var(--line); border-radius:999px; }
-    .viewer-pages { padding:12px 0; }
+    /* §5.8 paper: 22 px between pages and the same room above the first and below the last. pdf.js reads these
+       variables; its 9 px transparent border is dropped so the layered shadow hugs the sheet. */
+    #viewerViewport { --page-margin:22px auto 0; --page-border:0 solid transparent; --pdfViewer-padding-bottom:22px; }
+    #viewerViewport .pdfViewer .page { box-shadow:0 1px 1px rgba(0,0,0,.35), 0 6px 14px rgba(0,0,0,.35), 0 22px 48px rgba(0,0,0,.35); border-radius:2px; }
+    /* Before a page is drawn it shows a skeleton of text lines; the page pdf.js is drawing shimmers. A first draw
+       stays hidden until complete, then fades in over 160 ms on the white sheet. Only undrawn pages paint the
+       skeleton: kept under drawn or fading canvases it quadrupled raster time while scrolling (Task 12 trace). */
+    #viewerViewport .pdfViewer .page:is(:not([data-loaded]), .is-pending)::before { content:""; position:absolute; inset:7% 9%; pointer-events:none; background-image:linear-gradient(color-mix(in srgb, var(--faint) 30%, transparent) 0 0), repeating-linear-gradient(to bottom, color-mix(in srgb, var(--faint) 18%, transparent) 0 6px, transparent 6px 20px); background-size:42% 10px, 100% 100%; background-position:0 0, 0 34px; background-repeat:no-repeat; }
+    #viewerViewport .pdfViewer .page.is-pending.loading::before { animation:page-shimmer 1.4s ease-in-out infinite; }
+    #viewerViewport .pdfViewer .page.is-pending .canvasWrapper { opacity:0; }
+    #viewerViewport .pdfViewer .page.is-entering .canvasWrapper { animation:page-fade-in .16s var(--ease-out); }
+    @keyframes page-shimmer { 50% { opacity:.45; } }
+    @keyframes page-fade-in { from { opacity:0; } }
     /* The owner's highlights: full-color fills multiplied onto the white page, so glyphs stay dark. Above the
        canvas and below the text layer (z-index 2); before .find-hit-layer in the DOM, so find hits sit on top. */
     .user-hl-layer { position:absolute; inset:0; z-index:1; overflow:hidden; pointer-events:none; mix-blend-mode:multiply; }
@@ -3315,6 +3351,8 @@
     .find-hit-layer { position:absolute; inset:0; z-index:1; overflow:hidden; pointer-events:none; mix-blend-mode:multiply; }
     .find-hit { position:absolute; border-radius:1px; background:var(--hit); }
     .find-hit.current { background:var(--hit-current); box-shadow:0 0 0 1.5px var(--hit-current); }
+    .find-hit.pulse { animation:hit-pulse .22s var(--ease-out); }
+    @keyframes hit-pulse { 50% { transform:scale(1.15); box-shadow:0 0 0 1.5px var(--hit-current), 0 0 10px 3px var(--hit-current); } }
     #viewerApp.find-closed .find-hit-layer, #viewerApp.find-closed .rail-ticks { display:none; }
     #viewerViewport .pdfViewer .page { left:var(--page-align-x, 0px); }
     #viewerViewport .textLayer { z-index:2; }
@@ -3386,11 +3424,48 @@
     @media (max-width: 540px) {
       .welcome-left { padding:24px 20px 16px; }
     }
-    @media (prefers-reduced-motion: reduce) {
-      .project-panel { animation:none; }
-      .viewer-skeleton-page { animation:none; }
-      .build-track-fill { transition:none; }
-    }
+
+    /* §5.8 sidebar slide. Collapsing hides the sidebar at once for layout (the document refits a single time)
+       while .sidebar-leaving keeps it drawn over the document as it slides out. After the media queries so it
+       also wins over the narrow-window overlay rule. */
+    .viewer-sidebar.is-entering { animation:sidebar-in .2s var(--ease-out); }
+    #viewerApp.sidebar-leaving .viewer-sidebar { display:flex; position:absolute; z-index:7; top:0; bottom:0; left:0; }
+    .viewer-sidebar.is-leaving { animation:sidebar-out .18s var(--ease-out); pointer-events:none; }
+    @keyframes sidebar-in { from { transform:translateX(-100%); } }
+    @keyframes sidebar-out { to { transform:translateX(-100%); } }
+
+    /* §5.8 spec switching with ‹ › and [ ]: the open pages slide 12 px out in the direction of travel and fade
+       while the incoming page (the skeleton, see-through for the overlap) slides in from the other side. */
+    #viewerPages.slide-next { animation:slide-out-next .16s var(--ease-out); }
+    #viewerPages.slide-prev { animation:slide-out-prev .16s var(--ease-out); }
+    .viewer-loading.slide-next, .viewer-loading.slide-prev { background:transparent; }
+    .viewer-loading.slide-next { animation:slide-in-next .16s var(--ease-out); }
+    .viewer-loading.slide-prev { animation:slide-in-prev .16s var(--ease-out); }
+    @keyframes slide-out-next { to { opacity:0; transform:translateX(-12px); } }
+    @keyframes slide-out-prev { to { opacity:0; transform:translateX(12px); } }
+    @keyframes slide-in-next { from { opacity:0; transform:translateX(12px); } }
+    @keyframes slide-in-prev { from { opacity:0; transform:translateX(-12px); } }
+
+    /* §5.8 tooltips: one shared element, shown 400 ms after hover, naming the action and its shortcut. */
+    .tooltip { position:fixed; z-index:90; max-width:min(360px, calc(100vw - 16px)); display:flex; align-items:center; gap:8px; padding:5px 8px; border-radius:6px; background:var(--line); color:var(--ink); box-shadow:0 6px 16px rgba(0,0,0,.45); font:11.5px/1.35 var(--font-sans); overflow-wrap:anywhere; pointer-events:none; animation:tooltip-in .12s var(--ease-out); }
+    .tooltip[hidden] { display:none; }
+    .tooltip kbd { flex:none; padding:0 5px; border-radius:4px; background:color-mix(in srgb, var(--bg) 55%, transparent); color:var(--muted); font:11px/16px var(--font-mono); }
+    :root[data-theme="light"] .tooltip { background:var(--ink); color:var(--bg); box-shadow:0 6px 16px rgba(20,24,32,.18); }
+    :root[data-theme="light"] .tooltip kbd { background:color-mix(in srgb, var(--bg) 16%, transparent); color:var(--faint); }
+    @keyframes tooltip-in { from { opacity:0; } }
+
+    /* §5.8 controls: hover and pressed feedback, and a 2 px accent ring for keyboard focus only. */
+    :where(.bar-icon, .bar-group-icon, .bar-group-text, .bar-project, .bar-current-title, .find-icon, .find-text, .find-seg button, .filter-chip, .bar-menu-item, .zoom-item, .menu-seg button, .close, .tab, .btn, .viewer-tool, .pp-action, .window-control, .welcome-action, .welcome-theme, .recent-row, .viewer-spec-row, .hl-swatch-button, .status-path, .status-notice-button, .facet-clear, .facet-option, .find-option, #specChangedReload) { transition:background-color .12s var(--ease-out), color .12s var(--ease-out), box-shadow .12s var(--ease-out); }
+    .bar-icon:active:not(:disabled), .bar-group-icon:active, .bar-group-text:active, .bar-project:active, .bar-current-title:active, .find-icon:active:not(:disabled), .find-text:active:not(:disabled), .close:active, .window-control:active, .pp-action:active:not(:disabled), .welcome-action:active, .welcome-theme:active, .hl-swatch-button:active, .status-path:active, .status-notice-button:active, .facet-clear:active:not(:disabled), .viewer-tool:active:not(:disabled), .tab:active { background:var(--line); }
+    .filter-chip:active, .bar-menu-item:active, .zoom-item:active, .facet-option:active, .find-option:active, .viewer-spec-row:active, .recent-row:active { background:var(--line); }
+    .bar-icon[aria-disabled="true"]:active { background:transparent; }
+    .btn.primary:active:not(:disabled) { background:var(--accent-fill); filter:brightness(.92); }
+    #windowClose:active { background:#A52416; color:#fff; }
+    /* Zero specificity: only for controls with no focus style of their own (their outline:none or rings win). */
+    :where(button, input, select, textarea, a[href], [tabindex]:not([tabindex="-1"])):where(:focus-visible) { outline:2px solid var(--accent); outline-offset:2px; }
+
+    /* Reduced motion (class mirrors prefers-reduced-motion: reduce): every animation and transition is off. */
+    .reduce-motion *, .reduce-motion *::before, .reduce-motion *::after { animation:none !important; transition:none !important; }
   </style>
 </head>
 <body data-view="welcome">
@@ -3405,30 +3480,30 @@
       <button id="projectSwitcher" class="bar-project" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="projectMenu" title="Switch project"><span id="projectSwitcherName" class="bar-project-name"></span><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="m3 4.5 3 3 3-3"/></svg></button>
       <span class="bar-sep" aria-hidden="true"></span>
       <div class="bar-current" data-drag-space>
-        <button id="viewerPrevSpec" class="bar-icon" type="button" aria-label="Previous spec" title="Previous spec ([)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m14.5 6-6 6 6 6"/></svg></button>
+        <button id="viewerPrevSpec" class="bar-icon" type="button" aria-label="Previous spec" title="Previous spec · [" data-shortcut="["><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m14.5 6-6 6 6 6"/></svg></button>
         <span id="viewerCurrentSpec" class="bar-current-number"></span>
         <button id="viewerCurrentTitle" class="bar-current-title" type="button" title="Show in the specification list"></button>
-        <button id="viewerNextSpec" class="bar-icon" type="button" aria-label="Next spec" title="Next spec (])"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m9.5 6 6 6-6 6"/></svg></button>
+        <button id="viewerNextSpec" class="bar-icon" type="button" aria-label="Next spec" title="Next spec · ]" data-shortcut="]"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m9.5 6 6 6-6 6"/></svg></button>
       </div>
       <div class="bar-tool-split" role="group" aria-label="Highlighter">
-        <button id="viewerHighlightTool" class="bar-icon" type="button" aria-pressed="false" aria-label="Highlighter" title="Highlighter (H)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="m14.5 4.5 5 5L10 19H5v-5z"/><path d="M4 21h16" stroke-opacity=".5"/></svg></button>
+        <button id="viewerHighlightTool" class="bar-icon" type="button" aria-pressed="false" aria-label="Highlighter" title="Highlighter · H" data-shortcut="H"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="m14.5 4.5 5 5L10 19H5v-5z"/><path d="M4 21h16" stroke-opacity=".5"/></svg></button>
         <button id="highlightColorButton" class="bar-icon" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="highlightColorMenu" aria-label="Highlight color: yellow" title="Highlight color"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="m3 4.5 3 3 3-3"/></svg><span id="highlightColorSwatch" class="hl-swatch" aria-hidden="true"></span></button>
       </div>
       <div class="bar-group" role="group" aria-label="Zoom">
-        <button id="viewerZoomOut" class="bar-group-icon" type="button" aria-label="Zoom out 25 percent" title="Zoom out 25% (Ctrl/Cmd + -)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M6 12h12"/></svg></button>
-        <button id="viewerZoomMenu" class="bar-group-text" type="button" aria-haspopup="menu" aria-expanded="false" aria-label="Zoom 100 percent" title="Zoom presets (Ctrl/Cmd + 0 fits width)">100%</button>
-        <button id="viewerZoomIn" class="bar-group-icon" type="button" aria-label="Zoom in 25 percent" title="Zoom in 25% (Ctrl/Cmd + +)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M6 12h12M12 6v12"/></svg></button>
+        <button id="viewerZoomOut" class="bar-group-icon" type="button" aria-label="Zoom out 25 percent" title="Zoom out · Ctrl/Cmd −" data-shortcut="Ctrl/Cmd −"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M6 12h12"/></svg></button>
+        <button id="viewerZoomMenu" class="bar-group-text" type="button" aria-haspopup="menu" aria-expanded="false" aria-label="Zoom 100 percent" title="Zoom presets · Ctrl/Cmd 0 fits width">100%</button>
+        <button id="viewerZoomIn" class="bar-group-icon" type="button" aria-label="Zoom in 25 percent" title="Zoom in · Ctrl/Cmd +" data-shortcut="Ctrl/Cmd +"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M6 12h12M12 6v12"/></svg></button>
       </div>
       <label class="bar-group bar-page" title="Go to page"><input id="viewerPageInput" type="number" min="1" value="1" aria-label="Go to page"><span class="bar-page-total">/ <span id="viewerPageCount">0</span></span></label>
       <span class="bar-sep" aria-hidden="true"></span>
-      <button id="findToggle" class="bar-icon" type="button" aria-controls="findBar" aria-expanded="false" aria-label="Find in specs" title="Find (Ctrl+F)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg></button>
+      <button id="findToggle" class="bar-icon" type="button" aria-controls="findBar" aria-expanded="false" aria-label="Find in specs" title="Find · Ctrl+F" data-shortcut="Ctrl+F"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg></button>
       <button id="moreMenuButton" class="bar-icon" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="moreMenu" aria-label="More" title="More"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="12" r="1.2"/><circle cx="12" cy="6" r="1.2"/><circle cx="12" cy="18" r="1.2"/></svg></button>
     </div>
     <div id="searchProgress" class="search-progress" role="progressbar" aria-label="Searching all specs" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" hidden></div>
     <div class="window-controls" id="windowControls" hidden>
-      <button id="windowMinimize" class="window-control" type="button" aria-label="Minimize"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M0 5.5h10"/></svg></button>
-      <button id="windowMaximize" class="window-control" type="button" aria-label="Maximize"><svg viewBox="0 0 10 10" aria-hidden="true"><rect x=".5" y=".5" width="9" height="9"/></svg></button>
-      <button id="windowClose" class="window-control" type="button" aria-label="Close"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M0 0l10 10M10 0L0 10"/></svg></button>
+      <button id="windowMinimize" class="window-control" type="button" aria-label="Minimize" title="Minimize"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M0 5.5h10"/></svg></button>
+      <button id="windowMaximize" class="window-control" type="button" aria-label="Maximize" title="Maximize"><svg viewBox="0 0 10 10" aria-hidden="true"><rect x=".5" y=".5" width="9" height="9"/></svg></button>
+      <button id="windowClose" class="window-control" type="button" aria-label="Close" title="Close"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M0 0l10 10M10 0L0 10"/></svg></button>
     </div>
   </header>
   <div id="projectMenu" class="bar-menu" role="menu" aria-label="Projects" hidden>
@@ -3587,7 +3662,7 @@
   <aside id="projectPanel" class="project-panel" role="dialog" aria-labelledby="projectPanelTitle" tabindex="-1" hidden>
     <div class="pp-head">
       <h2 id="projectPanelTitle" class="pp-title">Project</h2>
-      <button id="projectPanelClose" class="bar-icon" type="button" aria-label="Close project details" title="Close (Esc)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m7 7 10 10M17 7 7 17"/></svg></button>
+      <button id="projectPanelClose" class="bar-icon" type="button" aria-label="Close project details" title="Close · Esc" data-shortcut="Esc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m7 7 10 10M17 7 7 17"/></svg></button>
     </div>
     <div class="pp-body">
       <section class="pp-section" aria-labelledby="ppSourceTitle">
@@ -3635,7 +3710,7 @@
     <div class="shortcut-card" role="dialog" aria-modal="true" aria-labelledby="shortcutTitle">
       <div class="shortcut-head">
         <h2 id="shortcutTitle" class="shortcut-title">Keyboard shortcuts</h2>
-        <button id="shortcutOverlayClose" class="close" type="button" aria-label="Close keyboard shortcuts" title="Close (Esc)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m7 7 10 10M17 7 7 17"/></svg></button>
+        <button id="shortcutOverlayClose" class="close" type="button" aria-label="Close keyboard shortcuts" title="Close · Esc" data-shortcut="Esc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m7 7 10 10M17 7 7 17"/></svg></button>
       </div>
       <dl class="shortcut-list">
         <div class="shortcut-row"><dt>Open project folder</dt><dd><kbd>Ctrl+O</kbd></dd></div>
@@ -3682,11 +3757,11 @@
             <div id="findBar" class="find-bar" role="search" aria-label="Find in specs" hidden>
               <div class="find-field"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg><input id="viewerDocSearch" type="search" placeholder="Find in this spec" aria-label="Find text in the current specification" autocomplete="off" spellcheck="false"><button id="findOptionsToggle" class="find-icon find-options-toggle" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="findOptions" aria-label="Match options" title="Match options" data-word-mode="anywhere">Aa</button></div>
               <span id="viewerFindStatus" class="find-count" role="status" aria-live="polite"></span>
-              <button id="viewerFindPrev" class="find-icon" type="button" aria-label="Previous match" title="Previous match (Shift+Enter)" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m6 14.5 6-6 6 6"/></svg></button>
-              <button id="viewerFindNext" class="find-icon" type="button" aria-label="Next match" title="Next match (Enter)" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m6 9.5 6 6 6-6"/></svg></button>
+              <button id="viewerFindPrev" class="find-icon" type="button" aria-label="Previous match" title="Previous match · Shift+Enter" data-shortcut="Shift+Enter" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m6 14.5 6-6 6 6"/></svg></button>
+              <button id="viewerFindNext" class="find-icon" type="button" aria-label="Next match" title="Next match · Enter" data-shortcut="Enter" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m6 9.5 6 6 6-6"/></svg></button>
               <div id="findScope" class="find-seg" role="radiogroup" aria-label="Search scope"><button type="button" role="radio" aria-checked="true" data-find-scope="spec" title="Search the open spec">This spec</button><button type="button" role="radio" aria-checked="false" data-find-scope="all" title="Search every spec in the sidebar filters, one at a time">All specs</button></div>
-              <button id="viewerSearchSummary" class="find-text" type="button" title="Show every occurrence with sentence context" disabled>Summary</button>
-              <button id="findClose" class="find-icon" type="button" aria-label="Close find" title="Close (Esc)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m7 7 10 10M17 7 7 17"/></svg></button>
+              <button id="viewerSearchSummary" class="find-text" type="button" aria-label="Summary" title="Show every occurrence with sentence context" disabled><svg class="find-text-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M9 6.5h11M9 12h11M9 17.5h11"/><circle cx="4.75" cy="6.5" r="1"/><circle cx="4.75" cy="12" r="1"/><circle cx="4.75" cy="17.5" r="1"/></svg><span class="find-text-label">Summary</span></button>
+              <button id="findClose" class="find-icon" type="button" aria-label="Close find" title="Close · Esc" data-shortcut="Esc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m7 7 10 10M17 7 7 17"/></svg></button>
             </div>
             <div id="specChangedBanner" class="spec-changed-banner" role="status" hidden><span id="specChangedText">A newer version of this spec is available</span><span id="specChangedSep" aria-hidden="true">·</span><button id="specChangedReload" type="button">Reload</button></div>
             <div id="zoomHud" class="zoom-hud" role="status" aria-live="polite" aria-atomic="true">100%</div>
@@ -3709,7 +3784,7 @@
               <div><div id="viewerSearchSummaryTitle" class="search-summary-title">Search summary</div><div id="viewerSearchSummarySub" class="search-summary-sub">Every occurrence, grouped by specification.</div></div>
               <div class="search-summary-actions">
                 <div class="summary-export"><button id="viewerSearchSummaryExport" class="viewer-tool" type="button" aria-expanded="false" aria-controls="viewerSearchSummaryExportMenu">Export as…</button><div id="viewerSearchSummaryExportMenu" class="summary-export-menu" hidden><button type="button" data-summary-export="docx">Word (.docx)</button><button type="button" data-summary-export="xlsx">Excel (.xlsx)</button><button type="button" data-summary-export="pdf">PDF (.pdf)</button></div></div>
-                <button id="viewerSearchSummaryClose" class="close" type="button" aria-label="Close search summary" title="Close (Esc)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m7 7 10 10M17 7 7 17"/></svg></button>
+                <button id="viewerSearchSummaryClose" class="close" type="button" aria-label="Close search summary" title="Close · Esc" data-shortcut="Esc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m7 7 10 10M17 7 7 17"/></svg></button>
               </div>
             </div>
             <div id="viewerSearchSummaryBody" class="search-summary-body"></div>
@@ -3726,6 +3801,7 @@
   </main>
 
   <div id="toast" class="toast" role="status"></div>
+  <div id="tooltip" class="tooltip" role="tooltip" hidden></div>
 
   <script>/*!
 
@@ -4196,7 +4272,7 @@ startxref
 `),B+=1);for(let{data:d}of C)d!==null&&h.push(d);await(I?Px(A,B,C,l,h):Tx(A,B,C,l,h));let E=h.reduce((d,m)=>d+m.length,e.length),f=new Uint8Array(E);f.set(e);let u=e.length;for(let d of h)cu(d,u,f),u+=d.length;return f}var XQ=class{constructor(A){this._msgHandler=A,this._contentLength=null,this._fullRequestReader=null,this._rangeRequestReaders=[]}getFullReader(){return ze(!this._fullRequestReader,"PDFWorkerStream.getFullReader can only be called once."),this._fullRequestReader=new zQ(this._msgHandler),this._fullRequestReader}getRangeReader(A,t){let i=new _Q(A,t,this._msgHandler);return this._rangeRequestReaders.push(i),i}cancelAllRequests(A){this._fullRequestReader?.cancel(A);for(let t of this._rangeRequestReaders.slice(0))t.cancel(A)}},zQ=class{constructor(A){this._msgHandler=A,this.onProgress=null,this._contentLength=null,this._isRangeSupported=!1,this._isStreamingSupported=!1;let t=this._msgHandler.sendWithStream("GetReader");this._reader=t.getReader(),this._headersReady=this._msgHandler.sendWithPromise("ReaderHeadersReady").then(i=>{this._isStreamingSupported=i.isStreamingSupported,this._isRangeSupported=i.isRangeSupported,this._contentLength=i.contentLength})}get headersReady(){return this._headersReady}get contentLength(){return this._contentLength}get isStreamingSupported(){return this._isStreamingSupported}get isRangeSupported(){return this._isRangeSupported}async read(){let{value:A,done:t}=await this._reader.read();return t?{value:void 0,done:!0}:{value:A.buffer,done:!1}}cancel(A){this._reader.cancel(A)}},_Q=class{constructor(A,t,i){this._msgHandler=i,this.onProgress=null;let a=this._msgHandler.sendWithStream("GetRangeReader",{begin:A,end:t});this._reader=a.getReader()}get isStreamingSupported(){return!1}async read(){let{value:A,done:t}=await this._reader.read();return t?{value:void 0,done:!0}:{value:A.buffer,done:!1}}cancel(A){this._reader.cancel(A)}},hi=class{constructor(A){this.name=A,this.terminated=!1,this._capability=Promise.withResolvers()}get finished(){return this._capability.promise}finish(){this._capability.resolve()}terminate(){this.terminated=!0}ensureNotTerminated(){if(this.terminated)throw new Error("Worker task was terminated")}},u1=class u1{static setup(A,t){let i=!1;A.on("test",a=>{i||(i=!0,A.send("test",a instanceof Uint8Array))}),A.on("configure",a=>{Xu(a.verbosity)}),A.on("GetDocRequest",a=>this.createDocumentHandler(a,t))}static createDocumentHandler(A,t){let i,a=!1,s=null,n=new Set,r=zu(),{docId:o,apiVersion:g}=A,c="4.10.38";if(g!==c)throw new Error(`The API version "${g}" does not match the Worker version "${c}".`);let I=[];for(let d in[])I.push(d);if(I.length)throw new Error("The `Array.prototype` contains unexpected enumerable properties: "+I.join(", ")+"; thus breaking e.g. `for...in` iteration of `Array`s.");let l=o+"_worker",h=new co(l,o,t);function C(){if(a)throw new Error("Worker was terminated")}function B(d){n.add(d)}function Q(d){d.finish(),n.delete(d)}async function E(d){await i.ensureDoc("checkHeader"),await i.ensureDoc("parseStartXRef"),await i.ensureDoc("parse",[d]),await i.ensureDoc("checkFirstPage",[d]),await i.ensureDoc("checkLastPage",[d]);let m=await i.ensureDoc("isPureXfa");if(m){let D=new hi("loadXfaFonts");B(D),await Promise.all([i.loadXfaFonts(h,D).catch(y=>{}).then(()=>Q(D)),i.loadXfaImages()])}let[x,p]=await Promise.all([i.ensureDoc("numPages"),i.ensureDoc("fingerprints")]),w=m?await i.ensureDoc("htmlForXfa"):null;return{numPages:x,fingerprints:p,htmlForXfa:w}}async function f({data:d,password:m,disableAutoFetch:x,rangeChunkSize:p,length:w,docBaseUrl:D,enableXfa:y,evaluatorOptions:N}){let v={source:null,disableAutoFetch:x,docBaseUrl:D,docId:o,enableXfa:y,evaluatorOptions:N,handler:h,length:w,password:m,rangeChunkSize:p};if(d)return v.source=d,new go(v);let L=new XQ(h),V=L.getFullReader(),sA=Promise.withResolvers(),U,F=[],AA=0;return V.headersReady.then(function(){if(V.isRangeSupported){v.source=L,v.length=V.contentLength,v.disableAutoFetch||=V.isStreamingSupported,U=new jQ(v);for(let _ of F)U.sendProgressiveData(_);F=[],sA.resolve(U),s=null}}).catch(function(_){sA.reject(_),s=null}),new Promise(function(_,IA){let fA=function({value:pA,done:xA}){try{if(C(),xA){if(!U){let R=jE(F);F=[],w&&R.length!==w&&k("reported HTTP length is different from actual"),v.source=R,U=new go(v),sA.resolve(U)}s=null;return}AA+=pA.byteLength,V.isStreamingSupported||h.send("DocProgress",{loaded:AA,total:Math.max(AA,V.contentLength||0)}),U?U.sendProgressiveData(pA):F.push(pA),V.read().then(fA,IA)}catch(R){IA(R)}};V.read().then(fA,IA)}).catch(function(_){sA.reject(_),s=null}),s=_=>{L.cancelAllRequests(_)},sA.promise}function u(d){function m(w){C(),h.send("GetDoc",{pdfInfo:w})}function x(w){if(C(),w instanceof wa){let D=new hi(`PasswordException: response ${w.code}`);B(D),h.sendWithPromise("PasswordRequest",w).then(function({password:y}){Q(D),i.updatePassword(y),p()}).catch(function(){Q(D),h.send("DocException",w)})}else h.send("DocException",ut(w))}function p(){C(),E(!1).then(m,function(w){if(C(),!(w instanceof Wi)){x(w);return}i.requestLoadedStream().then(function(){C(),E(!0).then(m,x)})})}C(),f(d).then(function(w){if(a)throw w.terminate(new Ge("Worker was terminated.")),new Error("Worker was terminated");i=w,i.requestLoadedStream(!0).then(D=>{h.send("DataLoaded",{length:D.bytes.byteLength})})}).then(p,x)}return h.on("GetPage",function(d){return i.getPage(d.pageIndex).then(function(m){return Promise.all([i.ensure(m,"rotate"),i.ensure(m,"ref"),i.ensure(m,"userUnit"),i.ensure(m,"view")]).then(function([x,p,w,D]){return{rotate:x,ref:p,refStr:p?.toString()??null,userUnit:w,view:D}})})}),h.on("GetPageIndex",function(d){let m=cA.get(d.num,d.gen);return i.ensureCatalog("getPageIndex",[m])}),h.on("GetDestinations",function(d){return i.ensureCatalog("destinations")}),h.on("GetDestination",function(d){return i.ensureCatalog("getDestination",[d.id])}),h.on("GetPageLabels",function(d){return i.ensureCatalog("pageLabels")}),h.on("GetPageLayout",function(d){return i.ensureCatalog("pageLayout")}),h.on("GetPageMode",function(d){return i.ensureCatalog("pageMode")}),h.on("GetViewerPreferences",function(d){return i.ensureCatalog("viewerPreferences")}),h.on("GetOpenAction",function(d){return i.ensureCatalog("openAction")}),h.on("GetAttachments",function(d){return i.ensureCatalog("attachments")}),h.on("GetDocJSActions",function(d){return i.ensureCatalog("jsActions")}),h.on("GetPageJSActions",function({pageIndex:d}){return i.getPage(d).then(function(m){return i.ensure(m,"jsActions")})}),h.on("GetOutline",function(d){return i.ensureCatalog("documentOutline")}),h.on("GetOptionalContentConfig",function(d){return i.ensureCatalog("optionalContentConfig")}),h.on("GetPermissions",function(d){return i.ensureCatalog("permissions")}),h.on("GetMetadata",function(d){return Promise.all([i.ensureDoc("documentInfo"),i.ensureCatalog("metadata")])}),h.on("GetMarkInfo",function(d){return i.ensureCatalog("markInfo")}),h.on("GetData",function(d){return i.requestLoadedStream().then(function(m){return m.bytes})}),h.on("GetAnnotations",function({pageIndex:d,intent:m}){return i.getPage(d).then(function(x){let p=new hi(`GetAnnotations: page ${d}`);return B(p),x.getAnnotationsData(h,p,m).then(w=>(Q(p),w),w=>{throw Q(p),w})})}),h.on("GetFieldObjects",function(d){return i.ensureDoc("fieldObjects").then(m=>m?.allFields||null)}),h.on("HasJSActions",function(d){return i.ensureDoc("hasJSActions")}),h.on("GetCalculationOrderIds",function(d){return i.ensureDoc("calculationOrderIds")}),h.on("SaveDocument",async function({isPureXfa:d,numPages:m,annotationStorage:x,filename:p}){let w=[i.requestLoadedStream(),i.ensureCatalog("acroForm"),i.ensureCatalog("acroFormRef"),i.ensureDoc("startXRef"),i.ensureDoc("xref"),i.ensureDoc("linearization"),i.ensureCatalog("structTreeRoot")],D=new _e,y=[],N=d?null:_E(x),[v,L,V,sA,U,F,AA]=await Promise.all(w),_=U.trailer.getRaw("Root")||null,IA;if(N){AA?await AA.canUpdateStructTree({pdfManager:i,xref:U,newAnnotationsByPage:N})&&(IA=AA):await y0.canCreateStructureTree({catalogRef:_,pdfManager:i,newAnnotationsByPage:N})&&(IA=null);let j=Ai.generateImages(x.values(),U,i.evaluatorOptions.isOffscreenCanvasSupported),iA=IA===void 0?y:[];for(let[tA,q]of N)iA.push(i.getPage(tA).then(X=>{let $=new hi(`Save (editor): page ${tA}`);return B($),X.saveNewAnnotations(h,$,q,j,D).finally(function(){Q($)})}));IA===null?y.push(Promise.all(iA).then(async()=>{await y0.createStructureTree({newAnnotationsByPage:N,xref:U,catalogRef:_,pdfManager:i,changes:D})})):IA&&y.push(Promise.all(iA).then(async()=>{await IA.updateStructureTree({newAnnotationsByPage:N,pdfManager:i,changes:D})}))}if(d)y.push(i.serializeXfaData(x));else for(let j=0;j<m;j++)y.push(i.getPage(j).then(function(iA){let tA=new hi(`Save: page ${j}`);return B(tA),iA.save(h,tA,x,D).finally(function(){Q(tA)})}));let fA=await Promise.all(y),pA=null;if(d){if(pA=fA[0],!pA)return v.bytes}else if(D.size===0)return v.bytes;let xA=V&&L instanceof G&&D.values().some(j=>j.needAppearances),R=L instanceof G&&L.get("XFA")||null,Y=null,M=!1;if(Array.isArray(R)){for(let j=0,iA=R.length;j<iA;j+=2)R[j]==="datasets"&&(Y=R[j+1],M=!0);Y===null&&(Y=U.getNewTemporaryRef())}else R&&k("Unsupported XFA type.");let K=Object.create(null);if(U.trailer){let j=Object.create(null),iA=U.trailer.get("Info")||null;if(iA instanceof G)for(let[tA,q]of iA)typeof q=="string"&&(j[tA]=WA(q));K={rootRef:_,encryptRef:U.trailer.getRaw("Encrypt")||null,newRef:U.getNewTemporaryRef(),infoRef:U.trailer.getRaw("Info")||null,info:j,fileIds:U.trailer.get("ID")||null,startXRef:F?sA:U.lastXRefStreamPos??sA,filename:p}}return Wx({originalData:v.bytes,xrefInfo:K,changes:D,xref:U,hasXfa:!!R,xfaDatasetsRef:Y,hasXfaDatasetsEntry:M,needAppearances:xA,acroFormRef:V,acroForm:L,xfaData:pA,useXrefStream:VE(U.topDict,"XRef")}).finally(()=>{U.resetNewTemporaryRef()})}),h.on("GetOperatorList",function(d,m){let x=d.pageIndex;i.getPage(x).then(function(p){let w=new hi(`GetOperatorList: page ${x}`);B(w);let D=r>=r0.INFOS?Date.now():0;p.getOperatorList({handler:h,sink:m,task:w,intent:d.intent,cacheKey:d.cacheKey,annotationStorage:d.annotationStorage,modifiedIds:d.modifiedIds}).then(function(y){Q(w),D&&JA(`page=${x+1} - getOperatorList: time=${Date.now()-D}ms, len=${y.length}`),m.close()},function(y){Q(w),!w.terminated&&m.error(y)})})}),h.on("GetTextContent",function(d,m){let{pageIndex:x,includeMarkedContent:p,disableNormalization:w}=d;i.getPage(x).then(function(D){let y=new hi("GetTextContent: page "+x);B(y);let N=r>=r0.INFOS?Date.now():0;D.extractTextContent({handler:h,task:y,sink:m,includeMarkedContent:p,disableNormalization:w}).then(function(){Q(y),N&&JA(`page=${x+1} - getTextContent: time=${Date.now()-N}ms`),m.close()},function(v){Q(y),!y.terminated&&m.error(v)})})}),h.on("GetStructTree",function(d){return i.getPage(d.pageIndex).then(function(m){return i.ensure(m,"getStructTree")})}),h.on("FontFallback",function(d){return i.fontFallback(d.id,h)}),h.on("Cleanup",function(d){return i.cleanup(!0)}),h.on("Terminate",function(d){a=!0;let m=[];if(i){i.terminate(new Ge("Worker was terminated."));let x=i.cleanup();m.push(x),i=null}else g1();s?.(new Ge("Worker was terminated."));for(let x of n)m.push(x.finished),x.terminate();return Promise.all(m).then(function(){h.destroy(),h=null})}),h.on("Ready",function(d){u(A),A=null}),l}static initializeFromPort(A){let t=new co("worker","main",A);this.setup(t,A),t.send("ready",null)}};typeof window>"u"&&!Wu&&typeof self<"u"&&typeof self.postMessage=="function"&&"onmessage"in self&&u1.initializeFromPort(self);var $Q=u1;var Vx=JE.WorkerMessageHandler;return qu(Zx);})();
 </script>
   <script>/*__SPEC_NAVIGATOR_DESKTOP_BRIDGE__*/</script>
-  <script>var SpecNav=(()=>{var L=Object.defineProperty;var W=Object.getOwnPropertyDescriptor;var J=Object.getOwnPropertyNames;var Q=Object.prototype.hasOwnProperty;var tt=(t,e)=>{for(var n in e)L(t,n,{get:e[n],enumerable:!0})},et=(t,e,n,i)=>{if(e&&typeof e=="object"||typeof e=="function")for(let o of J(e))!Q.call(t,o)&&o!==n&&L(t,o,{get:()=>e[o],enumerable:!(i=W(e,o))||i.enumerable});return t};var nt=t=>et(L({},"__esModule",{value:!0}),t);var Gt={};tt(Gt,{DEFAULT_HIGHLIGHT_COLOR:()=>Z,HIGHLIGHTS_STORAGE_KEY:()=>At,HIGHLIGHT_COLORS:()=>Y,MAX_HIGHLIGHTS:()=>$,MAX_RECENT_PROJECTS:()=>Kt,PAGE_ALIGN_PROPERTY:()=>C,VIEWER_MAX_CANVAS_PIXELS:()=>Yt,WHEEL_ZOOM_K:()=>Jt,ZOOM_MAX:()=>Wt,ZOOM_MIN:()=>qt,buildSnapshot:()=>vt,clampZoom:()=>X,createProjectId:()=>ct,createScanScheduler:()=>Bt,createViewerHost:()=>dt,deviceAlignOffset:()=>G,diffSnapshots:()=>jt,findRecentByPath:()=>lt,fontExtents:()=>k,formatLastOpened:()=>ft,formatSpecNumber:()=>rt,highlightSpecKey:()=>Lt,isHighlightColor:()=>q,mergeLineRects:()=>Ot,migrateLegacyHighlights:()=>wt,migrateTheme:()=>it,nextUnseen:()=>Vt,normalizeHighlight:()=>H,normalizeHighlights:()=>Tt,occurrenceRects:()=>xt,pageFractionRectToPdf:()=>Ft,pageTextOffset:()=>Dt,reanchorHighlight:()=>It,removeRecentProject:()=>ut,resolveTheme:()=>st,specMatchesQuery:()=>ot,specNumberDigits:()=>F,stepZoom:()=>St,textLayerSelectionBounds:()=>Rt,textRangeRect:()=>z,upsertRecentProject:()=>at,wheelZoomFactor:()=>bt});function rt(t){return t==null?"":String(t).replace(/_/g," ").trim()}function F(t){return String(t).replace(/\D/g,"")}function ot(t,e){let n=F(e);return n.length<2?!1:F(t).startsWith(n)}function it(t){return t.themeMigratedV2===!0?{...t}:{...t,theme:"dark",themeMigratedV2:!0}}function st(t,e){return t==="system"?e?"dark":"light":t==="light"?"light":"dark"}var Kt=10;function ct(){return globalThis.crypto.randomUUID()}function at(t,e){let n=(Array.isArray(t)?t:[]).filter(i=>i&&i.projectId!==e.projectId);return[e,...n].slice(0,10)}function ut(t,e){return(Array.isArray(t)?t:[]).filter(n=>n&&n.projectId!==e)}function lt(t,e){return!e||!Array.isArray(t)?null:t.find(n=>n&&n.path===e)||null}var D=6e4,V=60*D;function ft(t,e=Date.now()){let n=Number(t);if(!Number.isFinite(n)||n<=0)return"";let i=Math.max(0,e-n);if(i<D)return"Just now";if(i<V)return`${Math.floor(i/D)} min ago`;let o=new Date(n),r=new Date(e),c=new Date(r.getFullYear(),r.getMonth(),r.getDate()).getTime(),s=new Date(r.getFullYear(),r.getMonth(),r.getDate()-1).getTime();if(n>=c)return`${Math.floor(i/V)} hr ago`;if(n>=s)return"Yesterday";let u=o.getFullYear()===r.getFullYear()?{month:"short",day:"numeric"}:{month:"short",day:"numeric",year:"numeric"};return o.toLocaleDateString(void 0,u)}var Yt=33554432,ht=new Set(["pagechanging","scalechanging","pagerendered","textlayerrendered"]),gt=new Set(["page-width","page-fit","page-height","page-actual","auto"]),mt=150,C="--page-align-x",B=.01;function G(t,e){let n=Number(e)>0?Number(e):1,i=Number(t)*n;if(!Number.isFinite(i))return 0;let o=Math.ceil(i)-i;return o<B||1-o<B?0:o/n}function I(){let t=new Error("The viewer document was closed before it finished opening.");return t.name="AbortError",t}function pt(){let t=globalThis.pdfjsLib,e=globalThis.pdfjsViewer;if(!t||!e?.PDFViewer)throw new Error("The built-in PDF viewer could not start.");return{lib:t,web:e}}function dt({container:t,viewer:e,maxCanvasPixels:n}){let{lib:i,web:o}=pt(),r=new o.EventBus,c=new o.PDFLinkService({eventBus:r,externalLinkTarget:o.LinkTarget?.BLANK}),s=new o.PDFViewer({container:t,viewer:e,eventBus:r,linkService:c,textLayerMode:1,removePageBorders:!1,maxCanvasPixels:n,annotationEditorMode:i.AnnotationEditorType?.DISABLE??-1});c.setViewer(s);let u=null,h=null,f=0,m=null,l=0;function y(){l=0;let a=s.pdfDocument?s.getPageView(s.currentPageNumber-1)?.div:null;if(!a||typeof a.getBoundingClientRect!="function"||!e?.style?.setProperty)return;let g=parseFloat(e.style.getPropertyValue(C))||0,S=parseFloat(globalThis.getComputedStyle?.(a)?.borderLeftWidth)||0,d=a.getBoundingClientRect().left+S-g,p=G(d,globalThis.devicePixelRatio);Math.abs(p-g)>1e-4&&e.style.setProperty(C,`${p}px`)}function N(){if(l)return;l=(typeof globalThis.requestAnimationFrame=="function"?globalThis.requestAnimationFrame:g=>setTimeout(g,0))(y)||1}for(let a of["pagesinit","scalechanging","pagechanging"])r.on(a,N);globalThis.addEventListener?.("resize",N),(typeof ResizeObserver=="function"?new ResizeObserver(()=>{if(!s.pdfDocument)return;let a=s.currentScaleValue;gt.has(a)&&(s.currentScaleValue=a),s.update(),N()}):null)?.observe(t);function P(a,g){return new Promise((S,d)=>{let p=E=>{r.off("pagesinit",x),m===A&&(m=null),E?d(E):S()},x=()=>p(g()?null:I()),A=()=>p(I());m=A,r.on("pagesinit",x),s.setDocument(a),c.setDocument(a,null),s.pagesPromise?.catch(E=>p(E))})}function w(){for(let a=0;a<s.pagesCount;a++)s.getPageView(a)?.destroy()}async function T(){f++;let a=m;m=null,a?.();let g=u;u=null,h=null;try{w(),s.setDocument(null),c.setDocument(null,null)}finally{g&&await g.destroy()}}async function _(a,g={}){if(!(a instanceof Uint8Array))throw new TypeError("ViewerHost.open expects a Uint8Array.");(u||s.pdfDocument)&&await T();let S=++f,d=()=>S===f,p=i.getDocument({data:a,isEvalSupported:!1,useSystemFonts:!0});u=p;let x;try{x=await p.promise}catch(E){throw u===p&&(u=null),await Promise.resolve(p.destroy()).catch(()=>{}),d()?E:I()}if(!d())throw I();h=x,await P(x,d),s.currentScaleValue=g.scale??"page-width";let A=g.page;return Number.isInteger(A)&&A>=1&&A<=x.numPages&&(s.currentPageNumber=A),{numPages:x.numPages}}function M(a){return!h||!Number.isInteger(a)||a<0?null:s.getPageView(a)||null}return{open:_,close:T,get pdfDocument(){return h},get numPages(){return h?h.numPages:0},get currentPage(){return h?s.currentPageNumber:0},set currentPage(a){!h||!Number.isInteger(a)||a<1||a>h.numPages||(s.currentPageNumber=a)},get scale(){return s.currentScale},setScale(a,g){if(h){if(Array.isArray(g)&&typeof a=="number"&&a>0){let S=t.getBoundingClientRect(),[d,p]=s.containerTopLeft;s.updateScale({scaleFactor:a/s.currentScale,origin:[g[0]-S.left+p,g[1]-S.top+d],drawingDelay:mt});return}s.currentScaleValue=a}},pageElement(a){return M(a)?.div||null},pageTextLayer(a){return M(a)?.textLayer?.div||null},pageViewport(a){return M(a)?.viewport||null},on(a,g){if(!ht.has(a))throw new Error(`Unsupported viewer event: ${a}`);return r.on(a,g),()=>r.off(a,g)}}}function k(t){let e=Number(t?.ascent),n=Number(t?.descent),i=e>0&&e<1.5,o=n<0&&n>-1,r=i?e:o?1+n:.8,c=o?n:r-1;return r-c>=.5?{ascent:r,descent:c}:{ascent:.8,descent:.8-1}}function z(t,e,n,i,o){let r=t?.transform;if(!Array.isArray(r)||r.length<6||!r.every(Number.isFinite))return null;let c=String(t.str??""),s=Math.max(0,Math.min(c.length,Math.floor(e))),u=Math.max(s,Math.min(c.length,Math.floor(n)));if(!c.length||u<=s)return null;let[h,f,m,l,y,N]=r,b=Math.hypot(m,l)||Number(t.height)||0;if(!(b>0))return null;let P=Number(t.width)>0?Number(t.width):b*c.length*.5,[w,T]=yt(c,s,u,i?.fontFamily,o),_=Math.hypot(h,f)||1,M=[h/_,f/_],a=Math.hypot(m,l)?[m/b,l/b]:[-M[1],M[0]],{ascent:g,descent:S}=k(i),d=[],p=[];for(let E of[P*w,P*T])for(let j of[S*b,g*b])d.push(y+M[0]*E+a[0]*j),p.push(N+M[1]*E+a[1]*j);let x=Math.min(...d),A=Math.min(...p);return{x,y:A,width:Math.max(...d)-x,height:Math.max(...p)-A}}function yt(t,e,n,i,o){if(typeof o=="function"){let r=Number(o(t,i));if(r>0){let c=e?Number(o(t.slice(0,e),i)):0,s=n===t.length?r:Number(o(t.slice(0,n),i));if(Number.isFinite(c)&&Number.isFinite(s)&&s>c)return[c/r,s/r]}}return[e/t.length,n/t.length]}function xt(t,e,n,i,o){let r=[];for(let c of t||[]){if(c.end<=e)continue;if(c.start>=n)break;let s=z(c.item,Math.max(e,c.start)-c.start,Math.min(n,c.end)-c.start,i?.[c.item?.fontName],o);s&&s.width>0&&s.height>0&&r.push(s)}return r}var qt=.25,Wt=8,Jt=.001;function bt(t,e,n=.001){let i=e===1?16:e===2?800:1;return Math.exp(-t*i*n)}function X(t){return Math.min(8,Math.max(.25,t))}function St(t,e){let n=t/.25,i=e>0?Math.floor(n+1e-6)+1:Math.ceil(n-1e-6)-1;return X(i*.25)}var Y=Object.freeze({yellow:"#FFE45C",green:"#8BE38B",blue:"#8CC8FF",pink:"#FF9BC8"}),Z="yellow",At="spec-navigator-highlights-v2",$=5e3,Et=500,Nt=80,Mt=[["dat","DAT"],["app","APP"],["tbl","TBL"],["hyphen","BLDG"]];function q(t){return typeof t=="string"&&Object.prototype.hasOwnProperty.call(Y,t)}function v(t){let e={x:Number(t?.x)||0,y:Number(t?.y)||0,width:Number(t?.width)||0,height:Number(t?.height)||0};return e.width>0&&e.height>0&&Object.values(e).every(Number.isFinite)?e:null}function R(t){return typeof t=="string"&&t?t:""}function Pt(){return`${Date.now().toString(36)}-${Math.random().toString(36).slice(2,10)}`}function H(t){if(!t||typeof t!="object")return null;let e=R(t.projectId),n=R(t.specNumber);if(!e||!n||!Number.isInteger(t.pageIndex)||t.pageIndex<0||!Array.isArray(t.rects))return null;let i=t.rects.slice(0,Nt).map(v).filter(Boolean);if(!i.length)return null;let o=typeof t.id=="number"||typeof t.id=="string"?String(t.id):"",r=Number(t.createdAt),c={id:o||Pt(),projectId:e,specNumber:n,pageIndex:t.pageIndex,text:String(t.text??"").slice(0,Et),color:q(t.color)?t.color:Z,rects:i,createdAt:Number.isFinite(r)&&r>0?r:Date.now()},s=R(t.fileKey);return s&&(c.fileKey=s),Number.isInteger(t.textStart)&&t.textStart>=0&&(c.textStart=t.textStart),t.unplaced===!0&&(c.unplaced=!0),t.pageFractions===!0&&(c.pageFractions=!0),c}function Tt(t){return Array.isArray(t)?t.map(H).filter(Boolean).slice(-$):[]}function wt(t,e,n){let i=[],o=[];for(let r of Array.isArray(t)?t:[]){if(!r||typeof r.specKey!="string")continue;let c=n?.get?.(r.specKey);if(!c){o.push(r);continue}let s=H({...r,projectId:e,specNumber:c,fileKey:r.specKey,pageFractions:!0});s&&i.push(s)}return{migrated:i,remaining:o}}function Ot(t,e=2){let n=[],i=(Array.isArray(t)?t:[]).map(v).filter(Boolean).sort((o,r)=>r.y-o.y||o.x-r.x);for(let o of i){let r=n.find(u=>Math.abs(u.y-o.y)<=e&&Math.abs(u.height-o.height)<=e&&o.x<=u.x+u.width+Math.max(e,Math.min(u.height,o.height)/2)&&u.x<=o.x+o.width+Math.max(e,Math.min(u.height,o.height)/2));if(!r){n.push({...o});continue}let c=Math.max(r.x+r.width,o.x+o.width),s=Math.max(r.y+r.height,o.y+o.height);r.x=Math.min(r.x,o.x),r.y=Math.min(r.y,o.y),r.width=c-r.x,r.height=s-r.y}return n}function _t(t){return t.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")}function K(t,e){let n=t[0],i=e(n);for(let o of t.slice(1)){let r=e(o);r<i&&(n=o,i=r)}return n}function It(t,e,n=2,i={}){let o=String(t?.text??"").trim().split(/\s+/).filter(Boolean),r=Number(t?.pageIndex);if(!o.length||!Number.isInteger(r)||!Array.isArray(e))return null;let c=new RegExp(o.map(_t).join("\\s+"),"g"),s=[r];for(let u=1;u<=n;u++)s.push(r+u,r-u);for(let u of s){let h=e[u];if(u<0||typeof h!="string")continue;let f=[...h.matchAll(c)].map(l=>({pageIndex:u,start:l.index,end:l.index+l[0].length}));if(!f.length)continue;if(u!==r||f.length===1)return f[0];if(Number.isInteger(t.textStart))return K(f,l=>Math.abs(l.start-t.textStart));let m=Number(t.rects?.[0]?.y);return typeof i.matchY=="function"&&!t.pageFractions&&Number.isFinite(m)?K(f,l=>{let y=Number(i.matchY(u,l.start,l.end));return Number.isFinite(y)?Math.abs(y-m):1/0}):f[0]}return null}function Lt(t){if(!t)return"";let e=new Set(Array.isArray(t.pdf?.optionalFlags)?t.pdf.optionalFlags:[]),n=Mt.filter(([o])=>e.has(o)).map(([,o])=>`:${o}`).join("");if(t.specCode)return`${t.specCode}${n}`;let i=String(t.pdf?.path||"");return i?`file:${i}${n}`:""}function Ft(t,e){let n=Number(e?.width),i=Number(e?.height),o=e?.transform;if(!(n>0)||!(i>0)||!Array.isArray(o)||o.length<6)return null;let[r,c,s,u,h,f]=o,m=r*u-c*s;if(!m)return null;let l=(w,T)=>[(u*(w-h)-s*(T-f))/m,(r*(T-f)-c*(w-h))/m],[y,N]=l(Number(t?.x)*n,Number(t?.y)*i),[b,P]=l((Number(t?.x)+Number(t?.width))*n,(Number(t?.y)+Number(t?.height))*i);return v({x:Math.min(y,b),y:Math.min(N,P),width:Math.abs(b-y),height:Math.abs(P-N)})}function Dt(t,e){let n=t?.[e?.index];if(!n)return null;let i=n.end-n.start,o=e.length===i?e.offset:Math.round(e.offset*i/(e.length||1));return n.start+Math.max(0,Math.min(i,o))}function Ct(t){return[...t.querySelectorAll("span")].filter(e=>!e.classList.contains("markedContent")&&e.getAttribute("role")!=="img"&&e.textContent!==""&&(e.parentElement===t||e.parentElement?.classList.contains("markedContent")))}function O(t,e,n){return{index:e,offset:n,length:t.textContent.length}}function U(t,e,n,i){let r=(e.nodeType===1?e:e.parentElement)?.closest("span"),c=r?t.indexOf(r):-1;if(c>=0){let f=e.ownerDocument.createRange();return f.setStart(r,0),f.setEnd(e,n),O(r,c,f.toString().length)}let s=e.ownerDocument.createRange(),u=0,h=t.length;for(;u<h;){let f=u+h>>1;s.setStart(t[f],0),s.collapse(!0),s.comparePoint(e,n)<=0?h=f:u=f+1}return i==="start"?u<t.length?O(t[u],u,0):null:u>0?O(t[u-1],u-1,t[u-1].textContent.length):null}function Rt(t,e){if(!t||!e||!t.intersectsNode(e))return null;let n=Ct(e);if(!n.length)return null;let i=n.length-1,o=e.contains(t.startContainer)?U(n,t.startContainer,t.startOffset,"start"):O(n[0],0,0),r=e.contains(t.endContainer)?U(n,t.endContainer,t.endOffset,"end"):O(n[i],i,n[i].textContent.length);return!o||!r||o.index>r.index||o.index===r.index&&o.offset>=r.offset?null:{start:o,end:r,spanCount:n.length}}function vt(t){let e={};for(let n of Array.isArray(t)?t:[])!n||!n.specNumber||(e[String(n.specNumber)]={filename:String(n.filename??""),size:Number(n.size)||0,mtime:Number(n.mtime)||0,rev:String(n.rev??"")});return e}function Ht(t,e){return!!t&&typeof t=="object"&&t.filename===e.filename&&t.size===e.size&&t.mtime===e.mtime}function jt(t,e){if(!t||typeof t!="object")return{updated:[],removed:[]};let n=e&&typeof e=="object"?e:{},i=Object.keys(n).filter(r=>!Ht(t[r],n[r])),o=Object.keys(t).filter(r=>!Object.hasOwn(n,r));return{updated:i,removed:o}}function Vt(t,e,n){let i=Array.isArray(t)?t.filter(c=>typeof c=="string"&&c):[];if(!n?.flag)return[...i];let o=new Set(Array.isArray(e?.removed)?e.removed:[]),r=Array.isArray(e?.updated)?e.updated:[];return[...new Set([...i.filter(c=>!o.has(c)),...r])]}function Bt({debounceMs:t,run:e}){let n=Math.max(0,Number(t)||0),i=null,o=!1,r=!1,c=!1,s=!1;function u(){i!==null&&clearTimeout(i),i=null}function h(){if(o=!1,s||!r)return;let l=c;r=!1,c=!1,u(),l?f():i=setTimeout(()=>m(!1),n)}function f(){o=!0,r=!1,c=!1;let l;try{l=Promise.resolve(e())}catch(y){l=Promise.reject(y)}l.then(h,h)}function m(l=!1){if(i=null,!s){if(o){r=!0,c=c||l;return}f()}}return{request(l={}){s||(u(),l.immediate?m(!0):i=setTimeout(()=>m(!1),n))},get running(){return o},dispose(){s=!0,r=!1,c=!1,u()}}}return nt(Gt);})();
+  <script>var SpecNav=(()=>{var D=Object.defineProperty;var rt=Object.getOwnPropertyDescriptor;var ot=Object.getOwnPropertyNames;var it=Object.prototype.hasOwnProperty;var st=(t,e)=>{for(var n in e)D(t,n,{get:e[n],enumerable:!0})},ct=(t,e,n,i)=>{if(e&&typeof e=="object"||typeof e=="function")for(let o of ot(e))!it.call(t,o)&&o!==n&&D(t,o,{get:()=>e[o],enumerable:!(i=rt(e,o))||i.enumerable});return t};var at=t=>ct(D({},"__esModule",{value:!0}),t);var Zt={};st(Zt,{DEFAULT_HIGHLIGHT_COLOR:()=>tt,HIGHLIGHTS_STORAGE_KEY:()=>wt,HIGHLIGHT_COLORS:()=>Q,MAX_HIGHLIGHTS:()=>et,MAX_RECENT_PROJECTS:()=>Wt,PAGE_ALIGN_PROPERTY:()=>v,VIEWER_MAX_CANVAS_PIXELS:()=>Qt,WHEEL_ZOOM_K:()=>oe,ZOOM_MAX:()=>re,ZOOM_MIN:()=>ne,anchorScrollCorrection:()=>H,buildSnapshot:()=>kt,clampZoom:()=>q,createProjectId:()=>ht,createScanScheduler:()=>Ut,createViewerHost:()=>At,deviceAlignOffset:()=>Z,diffSnapshots:()=>Xt,findRecentByPath:()=>dt,fontExtents:()=>$,formatLastOpened:()=>yt,formatSpecNumber:()=>ut,highlightSpecKey:()=>Ht,isHighlightColor:()=>nt,mergeLineRects:()=>Ct,migrateLegacyHighlights:()=>Dt,migrateTheme:()=>ft,nextUnseen:()=>Kt,normalizeHighlight:()=>j,normalizeHighlights:()=>Ft,occurrenceRects:()=>Mt,pageFractionRectToPdf:()=>Vt,pageTextOffset:()=>Bt,reanchorHighlight:()=>vt,removeRecentProject:()=>mt,resolveTheme:()=>gt,specMatchesQuery:()=>lt,specNumberDigits:()=>C,stepZoom:()=>Tt,textLayerSelectionBounds:()=>Gt,textRangeRect:()=>Y,upsertRecentProject:()=>pt,wheelZoomFactor:()=>Pt});function ut(t){return t==null?"":String(t).replace(/_/g," ").trim()}function C(t){return String(t).replace(/\D/g,"")}function lt(t,e){let n=C(e);return n.length<2?!1:C(t).startsWith(n)}function ft(t){return t.themeMigratedV2===!0?{...t}:{...t,theme:"dark",themeMigratedV2:!0}}function gt(t,e){return t==="system"?e?"dark":"light":t==="light"?"light":"dark"}var Wt=10;function ht(){return globalThis.crypto.randomUUID()}function pt(t,e){let n=(Array.isArray(t)?t:[]).filter(i=>i&&i.projectId!==e.projectId);return[e,...n].slice(0,10)}function mt(t,e){return(Array.isArray(t)?t:[]).filter(n=>n&&n.projectId!==e)}function dt(t,e){return!e||!Array.isArray(t)?null:t.find(n=>n&&n.path===e)||null}var R=6e4,X=60*R;function yt(t,e=Date.now()){let n=Number(t);if(!Number.isFinite(n)||n<=0)return"";let i=Math.max(0,e-n);if(i<R)return"Just now";if(i<X)return`${Math.floor(i/R)} min ago`;let o=new Date(n),r=new Date(e),c=new Date(r.getFullYear(),r.getMonth(),r.getDate()).getTime(),s=new Date(r.getFullYear(),r.getMonth(),r.getDate()-1).getTime();if(n>=c)return`${Math.floor(i/X)} hr ago`;if(n>=s)return"Yesterday";let u=o.getFullYear()===r.getFullYear()?{month:"short",day:"numeric"}:{month:"short",day:"numeric",year:"numeric"};return o.toLocaleDateString(void 0,u)}var Qt=33554432,xt=new Set(["pagechanging","scalechanging","pagerender","pagerendered","textlayerrendered"]),bt=new Set(["page-width","page-fit","page-height","page-actual","auto"]),St=150,v="--page-align-x",K=.01;function Z(t,e){let n=Number(e)>0?Number(e):1,i=Number(t)*n;if(!Number.isFinite(i))return 0;let o=Math.ceil(i)-i;return o<K||1-o<K?0:o/n}function H(t,e,n,i){if(![t,e,n,i].every(Number.isFinite)||i<=0)return 0;let o=t-(t-e)*i;return n-o}function U(t){if(typeof t?.getBoundingClientRect!="function")return null;let e=t.getBoundingClientRect();return{left:e.left+(Number(t.clientLeft)||0),top:e.top+(Number(t.clientTop)||0)}}function L(){let t=new Error("The viewer document was closed before it finished opening.");return t.name="AbortError",t}function Nt(){let t=globalThis.pdfjsLib,e=globalThis.pdfjsViewer;if(!t||!e?.PDFViewer)throw new Error("The built-in PDF viewer could not start.");return{lib:t,web:e}}function At({container:t,viewer:e,maxCanvasPixels:n}){let{lib:i,web:o}=Nt(),r=new o.EventBus,c=new o.PDFLinkService({eventBus:r,externalLinkTarget:o.LinkTarget?.BLANK}),s=new o.PDFViewer({container:t,viewer:e,eventBus:r,linkService:c,textLayerMode:1,removePageBorders:!1,maxCanvasPixels:n,annotationEditorMode:i.AnnotationEditorType?.DISABLE??-1});c.setViewer(s);let u=null,h=null,g=0,p=null,l=0;function N(){l=0;let a=s.pdfDocument?s.getPageView(s.currentPageNumber-1)?.div:null;if(!a||typeof a.getBoundingClientRect!="function"||!e?.style?.setProperty)return;let f=parseFloat(e.style.getPropertyValue(v))||0,x=parseFloat(globalThis.getComputedStyle?.(a)?.borderLeftWidth)||0,d=a.getBoundingClientRect().left+x-f,m=Z(d,globalThis.devicePixelRatio);Math.abs(m-f)>1e-4&&e.style.setProperty(v,`${m}px`)}function E(){if(l)return;l=(typeof globalThis.requestAnimationFrame=="function"?globalThis.requestAnimationFrame:f=>setTimeout(f,0))(N)||1}for(let a of["pagesinit","scalechanging","pagechanging"])r.on(a,E);globalThis.addEventListener?.("resize",E),(typeof ResizeObserver=="function"?new ResizeObserver(()=>{if(!s.pdfDocument)return;let a=s.currentScaleValue;bt.has(a)&&(s.currentScaleValue=a),s.update(),E()}):null)?.observe(t);function M(a,f){return new Promise((x,d)=>{let m=S=>{r.off("pagesinit",y),p===b&&(p=null),S?d(S):x()},y=()=>m(f()?null:L()),b=()=>m(L());p=b,r.on("pagesinit",y),s.setDocument(a),c.setDocument(a,null),s.pagesPromise?.catch(S=>m(S))})}function T(){for(let a=0;a<s.pagesCount;a++)s.getPageView(a)?.destroy()}async function P(){g++;let a=p;p=null,a?.();let f=u;u=null,h=null;try{T(),s.setDocument(null),c.setDocument(null,null)}finally{f&&await f.destroy()}}async function I(a,f={}){if(!(a instanceof Uint8Array))throw new TypeError("ViewerHost.open expects a Uint8Array.");(u||s.pdfDocument)&&await P();let x=++g,d=()=>x===g,m=i.getDocument({data:a,isEvalSupported:!1,useSystemFonts:!0});u=m;let y;try{y=await m.promise}catch(S){throw u===m&&(u=null),await Promise.resolve(m.destroy()).catch(()=>{}),d()?S:L()}if(!d())throw L();h=y,await M(y,d),s.currentScaleValue=f.scale??"page-width";let b=f.page;return Number.isInteger(b)&&b>1&&b<=y.numPages?s.currentPageNumber=b:(t.scrollTop=0,s.update()),{numPages:y.numPages}}function w(a){let f=s.currentPageNumber-1,x=Math.min(s.pagesCount-1,f+3);for(let d=Math.max(0,f-1);d<=x;d++){let m=s.getPageView(d)?.div;if(typeof m?.getBoundingClientRect!="function")continue;let y=m.getBoundingClientRect();if(a>=y.top&&a<=y.bottom)return m}return s.getPageView(f)?.div||null}function O(a){return!h||!Number.isInteger(a)||a<0?null:s.getPageView(a)||null}return{open:I,close:P,get pdfDocument(){return h},get numPages(){return h?h.numPages:0},get currentPage(){return h?s.currentPageNumber:0},set currentPage(a){!h||!Number.isInteger(a)||a<1||a>h.numPages||(s.currentPageNumber=a)},get scale(){return s.currentScale},setScale(a,f){if(h){if(Array.isArray(f)&&typeof a=="number"&&a>0){let x=t.getBoundingClientRect(),[d,m]=s.containerTopLeft,y=w(f[1]),b=U(y),S=s.currentScale;s.updateScale({scaleFactor:a/S,origin:[f[0]-x.left+m,f[1]-x.top+d],drawingDelay:St});let F=b?U(y):null;if(F){let G=s.currentScale/S,k=H(f[0],b.left,F.left,G),z=H(f[1],b.top,F.top,G);Math.abs(k)>=.5&&(t.scrollLeft+=k),Math.abs(z)>=.5&&(t.scrollTop+=z)}return}s.currentScaleValue=a}},pageElement(a){return O(a)?.div||null},pageTextLayer(a){return O(a)?.textLayer?.div||null},pageViewport(a){return O(a)?.viewport||null},on(a,f){if(!xt.has(a))throw new Error(`Unsupported viewer event: ${a}`);return r.on(a,f),()=>r.off(a,f)}}}function $(t){let e=Number(t?.ascent),n=Number(t?.descent),i=e>0&&e<1.5,o=n<0&&n>-1,r=i?e:o?1+n:.8,c=o?n:r-1;return r-c>=.5?{ascent:r,descent:c}:{ascent:.8,descent:.8-1}}function Y(t,e,n,i,o){let r=t?.transform;if(!Array.isArray(r)||r.length<6||!r.every(Number.isFinite))return null;let c=String(t.str??""),s=Math.max(0,Math.min(c.length,Math.floor(e))),u=Math.max(s,Math.min(c.length,Math.floor(n)));if(!c.length||u<=s)return null;let[h,g,p,l,N,E]=r,A=Math.hypot(p,l)||Number(t.height)||0;if(!(A>0))return null;let M=Number(t.width)>0?Number(t.width):A*c.length*.5,[T,P]=Et(c,s,u,i?.fontFamily,o),I=Math.hypot(h,g)||1,w=[h/I,g/I],O=Math.hypot(p,l)?[p/A,l/A]:[-w[1],w[0]],{ascent:a,descent:f}=$(i),x=[],d=[];for(let b of[M*T,M*P])for(let S of[f*A,a*A])x.push(N+w[0]*b+O[0]*S),d.push(E+w[1]*b+O[1]*S);let m=Math.min(...x),y=Math.min(...d);return{x:m,y,width:Math.max(...x)-m,height:Math.max(...d)-y}}function Et(t,e,n,i,o){if(typeof o=="function"){let r=Number(o(t,i));if(r>0){let c=e?Number(o(t.slice(0,e),i)):0,s=n===t.length?r:Number(o(t.slice(0,n),i));if(Number.isFinite(c)&&Number.isFinite(s)&&s>c)return[c/r,s/r]}}return[e/t.length,n/t.length]}function Mt(t,e,n,i,o){let r=[];for(let c of t||[]){if(c.end<=e)continue;if(c.start>=n)break;let s=Y(c.item,Math.max(e,c.start)-c.start,Math.min(n,c.end)-c.start,i?.[c.item?.fontName],o);s&&s.width>0&&s.height>0&&r.push(s)}return r}var ne=.25,re=8,oe=.001;function Pt(t,e,n=.001){let i=e===1?16:e===2?800:1;return Math.exp(-t*i*n)}function q(t){return Math.min(8,Math.max(.25,t))}function Tt(t,e){let n=t/.25,i=e>0?Math.floor(n+1e-6)+1:Math.ceil(n-1e-6)-1;return q(i*.25)}var Q=Object.freeze({yellow:"#FFE45C",green:"#8BE38B",blue:"#8CC8FF",pink:"#FF9BC8"}),tt="yellow",wt="spec-navigator-highlights-v2",et=5e3,Ot=500,_t=80,It=[["dat","DAT"],["app","APP"],["tbl","TBL"],["hyphen","BLDG"]];function nt(t){return typeof t=="string"&&Object.prototype.hasOwnProperty.call(Q,t)}function B(t){let e={x:Number(t?.x)||0,y:Number(t?.y)||0,width:Number(t?.width)||0,height:Number(t?.height)||0};return e.width>0&&e.height>0&&Object.values(e).every(Number.isFinite)?e:null}function V(t){return typeof t=="string"&&t?t:""}function Lt(){return`${Date.now().toString(36)}-${Math.random().toString(36).slice(2,10)}`}function j(t){if(!t||typeof t!="object")return null;let e=V(t.projectId),n=V(t.specNumber);if(!e||!n||!Number.isInteger(t.pageIndex)||t.pageIndex<0||!Array.isArray(t.rects))return null;let i=t.rects.slice(0,_t).map(B).filter(Boolean);if(!i.length)return null;let o=typeof t.id=="number"||typeof t.id=="string"?String(t.id):"",r=Number(t.createdAt),c={id:o||Lt(),projectId:e,specNumber:n,pageIndex:t.pageIndex,text:String(t.text??"").slice(0,Ot),color:nt(t.color)?t.color:tt,rects:i,createdAt:Number.isFinite(r)&&r>0?r:Date.now()},s=V(t.fileKey);return s&&(c.fileKey=s),Number.isInteger(t.textStart)&&t.textStart>=0&&(c.textStart=t.textStart),t.unplaced===!0&&(c.unplaced=!0),t.pageFractions===!0&&(c.pageFractions=!0),c}function Ft(t){return Array.isArray(t)?t.map(j).filter(Boolean).slice(-et):[]}function Dt(t,e,n){let i=[],o=[];for(let r of Array.isArray(t)?t:[]){if(!r||typeof r.specKey!="string")continue;let c=n?.get?.(r.specKey);if(!c){o.push(r);continue}let s=j({...r,projectId:e,specNumber:c,fileKey:r.specKey,pageFractions:!0});s&&i.push(s)}return{migrated:i,remaining:o}}function Ct(t,e=2){let n=[],i=(Array.isArray(t)?t:[]).map(B).filter(Boolean).sort((o,r)=>r.y-o.y||o.x-r.x);for(let o of i){let r=n.find(u=>Math.abs(u.y-o.y)<=e&&Math.abs(u.height-o.height)<=e&&o.x<=u.x+u.width+Math.max(e,Math.min(u.height,o.height)/2)&&u.x<=o.x+o.width+Math.max(e,Math.min(u.height,o.height)/2));if(!r){n.push({...o});continue}let c=Math.max(r.x+r.width,o.x+o.width),s=Math.max(r.y+r.height,o.y+o.height);r.x=Math.min(r.x,o.x),r.y=Math.min(r.y,o.y),r.width=c-r.x,r.height=s-r.y}return n}function Rt(t){return t.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")}function W(t,e){let n=t[0],i=e(n);for(let o of t.slice(1)){let r=e(o);r<i&&(n=o,i=r)}return n}function vt(t,e,n=2,i={}){let o=String(t?.text??"").trim().split(/\s+/).filter(Boolean),r=Number(t?.pageIndex);if(!o.length||!Number.isInteger(r)||!Array.isArray(e))return null;let c=new RegExp(o.map(Rt).join("\\s+"),"g"),s=[r];for(let u=1;u<=n;u++)s.push(r+u,r-u);for(let u of s){let h=e[u];if(u<0||typeof h!="string")continue;let g=[...h.matchAll(c)].map(l=>({pageIndex:u,start:l.index,end:l.index+l[0].length}));if(!g.length)continue;if(u!==r||g.length===1)return g[0];if(Number.isInteger(t.textStart))return W(g,l=>Math.abs(l.start-t.textStart));let p=Number(t.rects?.[0]?.y);return typeof i.matchY=="function"&&!t.pageFractions&&Number.isFinite(p)?W(g,l=>{let N=Number(i.matchY(u,l.start,l.end));return Number.isFinite(N)?Math.abs(N-p):1/0}):g[0]}return null}function Ht(t){if(!t)return"";let e=new Set(Array.isArray(t.pdf?.optionalFlags)?t.pdf.optionalFlags:[]),n=It.filter(([o])=>e.has(o)).map(([,o])=>`:${o}`).join("");if(t.specCode)return`${t.specCode}${n}`;let i=String(t.pdf?.path||"");return i?`file:${i}${n}`:""}function Vt(t,e){let n=Number(e?.width),i=Number(e?.height),o=e?.transform;if(!(n>0)||!(i>0)||!Array.isArray(o)||o.length<6)return null;let[r,c,s,u,h,g]=o,p=r*u-c*s;if(!p)return null;let l=(T,P)=>[(u*(T-h)-s*(P-g))/p,(r*(P-g)-c*(T-h))/p],[N,E]=l(Number(t?.x)*n,Number(t?.y)*i),[A,M]=l((Number(t?.x)+Number(t?.width))*n,(Number(t?.y)+Number(t?.height))*i);return B({x:Math.min(N,A),y:Math.min(E,M),width:Math.abs(A-N),height:Math.abs(M-E)})}function Bt(t,e){let n=t?.[e?.index];if(!n)return null;let i=n.end-n.start,o=e.length===i?e.offset:Math.round(e.offset*i/(e.length||1));return n.start+Math.max(0,Math.min(i,o))}function jt(t){return[...t.querySelectorAll("span")].filter(e=>!e.classList.contains("markedContent")&&e.getAttribute("role")!=="img"&&e.textContent!==""&&(e.parentElement===t||e.parentElement?.classList.contains("markedContent")))}function _(t,e,n){return{index:e,offset:n,length:t.textContent.length}}function J(t,e,n,i){let r=(e.nodeType===1?e:e.parentElement)?.closest("span"),c=r?t.indexOf(r):-1;if(c>=0){let g=e.ownerDocument.createRange();return g.setStart(r,0),g.setEnd(e,n),_(r,c,g.toString().length)}let s=e.ownerDocument.createRange(),u=0,h=t.length;for(;u<h;){let g=u+h>>1;s.setStart(t[g],0),s.collapse(!0),s.comparePoint(e,n)<=0?h=g:u=g+1}return i==="start"?u<t.length?_(t[u],u,0):null:u>0?_(t[u-1],u-1,t[u-1].textContent.length):null}function Gt(t,e){if(!t||!e||!t.intersectsNode(e))return null;let n=jt(e);if(!n.length)return null;let i=n.length-1,o=e.contains(t.startContainer)?J(n,t.startContainer,t.startOffset,"start"):_(n[0],0,0),r=e.contains(t.endContainer)?J(n,t.endContainer,t.endOffset,"end"):_(n[i],i,n[i].textContent.length);return!o||!r||o.index>r.index||o.index===r.index&&o.offset>=r.offset?null:{start:o,end:r,spanCount:n.length}}function kt(t){let e={};for(let n of Array.isArray(t)?t:[])!n||!n.specNumber||(e[String(n.specNumber)]={filename:String(n.filename??""),size:Number(n.size)||0,mtime:Number(n.mtime)||0,rev:String(n.rev??"")});return e}function zt(t,e){return!!t&&typeof t=="object"&&t.filename===e.filename&&t.size===e.size&&t.mtime===e.mtime}function Xt(t,e){if(!t||typeof t!="object")return{updated:[],removed:[]};let n=e&&typeof e=="object"?e:{},i=Object.keys(n).filter(r=>!zt(t[r],n[r])),o=Object.keys(t).filter(r=>!Object.hasOwn(n,r));return{updated:i,removed:o}}function Kt(t,e,n){let i=Array.isArray(t)?t.filter(c=>typeof c=="string"&&c):[];if(!n?.flag)return[...i];let o=new Set(Array.isArray(e?.removed)?e.removed:[]),r=Array.isArray(e?.updated)?e.updated:[];return[...new Set([...i.filter(c=>!o.has(c)),...r])]}function Ut({debounceMs:t,run:e}){let n=Math.max(0,Number(t)||0),i=null,o=!1,r=!1,c=!1,s=!1;function u(){i!==null&&clearTimeout(i),i=null}function h(){if(o=!1,s||!r)return;let l=c;r=!1,c=!1,u(),l?g():i=setTimeout(()=>p(!1),n)}function g(){o=!0,r=!1,c=!1;let l;try{l=Promise.resolve(e())}catch(N){l=Promise.reject(N)}l.then(h,h)}function p(l=!1){if(i=null,!s){if(o){r=!0,c=c||l;return}g()}}return{request(l={}){s||(u(),l.immediate?p(!0):i=setTimeout(()=>p(!1),n))},get running(){return o},dispose(){s=!0,r=!1,c=!1,u()}}}return at(Zt);})();
 </script>
   <script>
   (() => {
@@ -4217,6 +4293,12 @@ startxref
     const RESCAN_DEBOUNCE_MS = 2000;
     const SLOW_READ_NOTICE_MS = 1000;
     const FOCUS_RESCAN_INTERVAL_MS = 10000;
+    // §5.8 polish. The fallback ends a one-shot animation that never runs (hidden element or tab, no CSS animations).
+    const MOTION_FALLBACK_MS = 260;
+    const TOOLTIP_DELAY_MS = 400;
+    const TOOLTIP_DISMISS_EVENTS = Object.freeze(['pointerdown','keydown','wheel','scroll']);
+    const HIT_PULSE_SCROLL_WAIT_MS = 700;
+    const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)';
     const DEFAULT_INCLUSION_RULES = Object.freeze({hyphen:false,dat:false,app:false,tbl:false});
     const LOCAL_CHANGELOG = [{"version":"1.0.4","date":"2026-08-13","type":"feature","title":"Installable desktop application","notes":["Adds the installable Tauri 2 desktop application with native recursive folder access and automatic folder reopening","Adds signed Windows NSIS and MSI release automation through Azure Artifact Signing and GitHub OIDC","Adds cryptographically verified in-app desktop updates with a dedicated offline updater key","Updates SheetJS and PDF.js to maintained releases and clears the production dependency audit"]},{"version":"1.0.3","date":"2026-08-13","type":"feature","title":"Persistent workspace and viewer tools","notes":["Search Filters now combines all-spec search, AND or OR scope facets, and standalone-word matching","Search summaries export to Word, Excel, or PDF, and selectable PDF text supports non-destructive in-app highlights","DAT, APP, hyphenated building, and TBL files can be included on demand while preserving duplicate spec numbers","A visible document scroll rail, stronger sharp rendering, aligned controls, Full Page view, and dark mode polish the viewer","Folder handles, viewer position, filters, theme, and highlights persist locally when browser permissions allow"]},{"version":"1.0.2","date":"2026-08-12","type":"fix","title":"Smooth zoom and smarter search scope","notes":["Ctrl or Cmd wheel zoom now crosses fit width without flashing or snapping the page","AND scope mode dynamically hides filter choices that cannot match the current selections","OR scope mode searches the union of any selected divisions, sections, disciplines, or sources"]},{"version":"1.0.1","date":"2026-08-12","type":"fix","title":"Zoom control improvements","notes":["Zoom buttons and keyboard shortcuts now move in 25% steps","Ctrl or Cmd plus the mouse wheel zooms in smooth 5% steps","Mouse-wheel zoom stays anchored beneath the cursor"]},{"version":"1.0.0","date":"2026-08-12","type":"feature","title":"First public release","notes":["Virtualized specification viewer with sharp, bounded PDF rendering","Excel index reconciliation with folder-only and rule-excluded audits","Division, section, discipline, and source-scoped text search","Occurrence highlighting, sentence summaries, and smooth keyboard zoom","Optional lossless combined PDF with contents links and exact return links","Built-in changelog and full-application update downloads","Versioned application filenames for every downloaded release"]}];
     const preferences = loadPreferences();
@@ -4234,6 +4316,10 @@ startxref
     };
     const viewerWheelZoom = { factor:1, origin:null, frame:0 };
     let viewerZoomHudTimer = 0;
+    // The one-shot animation running on each element: {className, finish}.
+    const runningMotion = new WeakMap();
+    const tooltipState = { target:null, timer:0 };
+    let sidebarMotionToken = 0;
     const VIEWER_ZOOM_PRESETS = new Set(['page-width','page-fit']);
     const SIDEBAR_WIDTH = Object.freeze({min:240, max:420, initial:322, keyStep:16});
     const SIDEBAR_OVERLAY_QUERY = '(max-width: 899px)';
@@ -4243,11 +4329,12 @@ startxref
       discipline:{group:'disciplines', name:'Discipline'},
       division:{group:'divisions', name:'Division'},
       source:{group:'sources', name:'Source'},
-      section:{group:'sections', name:'Section (XX XX)', chipName:'Section'}
+      // chipShort: the visible label, so four chips and the count fit one row at the default 322 px.
+      section:{group:'sections', name:'Section (XX XX)', chipName:'Section', chipShort:'Sect.'}
     });
     const viewer = {
       items: [], selectedIndex: -1, navRows: [], navTotalHeight: 0,
-      host: null, pageCount: 0, loadToken: 0, currentPage: 0, zoom: 1, zoomPreset: 'page-width',
+      host: null, pageCount: 0, loadToken: 0, slideCloseToken: 0, currentPage: 0, zoom: 1, zoomPreset: 'page-width',
       navRaf: 0, workerUrl: '', resizeObserver: null,
       pageText: new Map(), textMatches: [], textMatchIndex: -1, textSearchToken: 0, lastTextQuery: '',
       searchingAll: false, searchLoadingTask: null, activeHighlight: null, searchTerms: [],
@@ -4282,6 +4369,133 @@ startxref
 
     const welcomeScreen = el('welcomeScreen');
 
+    // ---- Motion (spec §5.8) ----
+    // <html>.reduce-motion mirrors prefers-reduced-motion: reduce; the stylesheet turns every animation and
+    // transition off under it, and JS skips its one-shot animations.
+    function watchReducedMotion() {
+      const query = window.matchMedia?.(REDUCED_MOTION_QUERY);
+      const apply = matches => document.documentElement.classList.toggle('reduce-motion',Boolean(matches));
+      apply(query?.matches);
+      query?.addEventListener?.('change',event => apply(event.matches));
+    }
+
+    function prefersReducedMotion() {
+      return document.documentElement.classList.contains('reduce-motion');
+    }
+
+    // Plays a one-shot animation by adding `className` and removing it on animationend/animationcancel (never
+    // fill-mode forwards: no transform outlives the animation). The end event must come from the element itself,
+    // or, when the class animates a descendant, carry `animationName`. Resolves when it ends; at once under
+    // reduced motion. Starting another on the same element first finishes the running one.
+    function playOnce(element, className, animationName = '') {
+      return new Promise(resolve => {
+        if (!element) return resolve();
+        runningMotion.get(element)?.finish();
+        if (prefersReducedMotion()) return resolve();
+        let timer = 0;
+        const finish = event => {
+          if (event && (animationName ? event.animationName !== animationName : event.target !== element)) return;
+          clearTimeout(timer);
+          element.removeEventListener('animationend',finish);
+          element.removeEventListener('animationcancel',finish);
+          element.classList.remove(className);
+          if (runningMotion.get(element)?.finish === finish) runningMotion.delete(element);
+          resolve();
+        };
+        element.addEventListener('animationend',finish);
+        element.addEventListener('animationcancel',finish);
+        element.classList.add(className);
+        runningMotion.set(element,{className,finish});
+        timer = setTimeout(finish,MOTION_FALLBACK_MS);
+      });
+    }
+
+    function stopMotion(element, className) {
+      const running = runningMotion.get(element);
+      if (running && running.className === className) running.finish();
+    }
+
+    // ---- Tooltips (spec §5.8) ----
+    // Any element with a title gets the shared tooltip 400 ms after the pointer arrives. The title moves to
+    // data-tooltip while the pointer is over it so the browser's own tooltip doesn't show as well. A button
+    // with data-shortcut has a title ending in " · <shortcut>", which the tooltip shows as a key. The dismiss
+    // listeners exist only while a tooltip is pending or shown, so nothing runs per scroll event otherwise.
+    function setupTooltips() {
+      document.addEventListener('pointerover',handleTooltipPointerOver);
+      document.addEventListener('pointerout',handleTooltipPointerOut);
+      window.addEventListener('blur',hideTooltip);
+    }
+
+    function handleTooltipPointerOver(event) {
+      const target = event.target?.closest?.('[title], [data-tooltip]');
+      if (target === tooltipState.target) return;
+      hideTooltip();
+      if (!target || event.pointerType === 'touch') return;
+      const text = target.getAttribute('title') || target.dataset.tooltip || '';
+      if (!text.trim()) return;
+      target.dataset.tooltip = text;
+      target.removeAttribute('title');
+      tooltipState.target = target;
+      tooltipState.timer = setTimeout(showTooltip,TOOLTIP_DELAY_MS);
+      for (const type of TOOLTIP_DISMISS_EVENTS) document.addEventListener(type,hideTooltip,{capture:true,passive:true});
+    }
+
+    function handleTooltipPointerOut(event) {
+      const target = tooltipState.target;
+      if (!target || (event.relatedTarget && target.contains(event.relatedTarget))) return;
+      if (event.target !== target && !target.contains(event.target)) return;
+      hideTooltip();
+    }
+
+    function showTooltip() {
+      const target = tooltipState.target;
+      tooltipState.timer = 0;
+      if (!target?.isConnected) return hideTooltip();
+      const tip = el('tooltip');
+      const text = target.dataset.tooltip || '';
+      const shortcut = target.dataset.shortcut || '';
+      const suffix = ` · ${shortcut}`;
+      tip.replaceChildren();
+      if (shortcut && text.endsWith(suffix)) {
+        const key = document.createElement('kbd');
+        key.textContent = shortcut;
+        tip.append(document.createTextNode(text.slice(0,-suffix.length)),key);
+      } else tip.textContent = text;
+      tip.hidden = false;
+      const rect = target.getBoundingClientRect();
+      const width = tip.offsetWidth;
+      const height = tip.offsetHeight;
+      const below = rect.bottom + 6;
+      const top = below + height > window.innerHeight - 8 ? rect.top - height - 6 : below;
+      const left = Math.max(8,Math.min(rect.left + rect.width / 2 - width / 2,window.innerWidth - width - 8));
+      tip.style.left = `${Math.round(left)}px`;
+      tip.style.top = `${Math.round(Math.max(8,top))}px`;
+    }
+
+    // Puts the title back unless code gave the element a new one while the pointer was over it.
+    function hideTooltip() {
+      const target = tooltipState.target;
+      if (!target) return;
+      clearTimeout(tooltipState.timer);
+      tooltipState.timer = 0;
+      tooltipState.target = null;
+      for (const type of TOOLTIP_DISMISS_EVENTS) document.removeEventListener(type,hideTooltip,{capture:true});
+      el('tooltip').hidden = true;
+      if (!target.hasAttribute('title') && target.dataset.tooltip) target.setAttribute('title',target.dataset.tooltip);
+      delete target.dataset.tooltip;
+    }
+
+    // Keeps Tab and Shift+Tab inside `container` (a modal overlay).
+    function trapTabKey(event, container) {
+      if (event.key !== 'Tab') return;
+      const focusable = [...container.querySelectorAll('button:not(:disabled), [href], input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])')].filter(node => !node.closest('[hidden]'));
+      event.preventDefault();
+      if (!focusable.length) return;
+      const index = focusable.indexOf(document.activeElement);
+      const next = event.shiftKey ? (index <= 0 ? focusable.length - 1 : index - 1) : (index + 1) % focusable.length;
+      focusable[next].focus();
+    }
+
     function setAppTitle(projectName) {
       document.title = projectName ? `${projectName} \u2014 Spec Navigator` : 'Spec Navigator';
       el('projectSwitcherName').textContent = projectName || '';
@@ -4310,6 +4524,8 @@ startxref
     const updateDialog = el('updateDialog');
 
     applyTheme(preferences.theme,false);
+    watchReducedMotion();
+    setupTooltips();
     syncInclusionRuleControls();
     el('reopenOnLaunch').checked = preferences.reopenOnLaunch !== false;
     renderRecentProjects();
@@ -5111,16 +5327,41 @@ startxref
     }
 
     function setViewerSidebarCollapsed(collapsed) {
+      const changed = viewerApp.classList.contains('sidebar-collapsed') !== collapsed;
       viewerApp.classList.toggle('sidebar-collapsed',collapsed);
+      if (changed) slideViewerSidebar(!collapsed);
       updateViewerNavToggleUi();
       if (!collapsed) buildViewerNav();
       savePreferences();
     }
 
     function setSidebarOverlayOpen(open) {
+      const changed = viewerApp.classList.contains('sidebar-open') !== open;
       viewerApp.classList.toggle('sidebar-open',open);
+      if (changed) slideViewerSidebar(open);
       updateViewerNavToggleUi();
       if (open) buildViewerNav();
+    }
+
+    // The layout change is immediate (one document refit); the slide is drawing only. A hidden sidebar stays
+    // drawn (.sidebar-leaving) until its slide-out ends; the token stops an older slide from clearing a newer one.
+    function slideViewerSidebar(entering) {
+      const sidebar = el('viewerSidebar');
+      const token = ++sidebarMotionToken;
+      if (document.body.dataset.view !== 'viewer' || prefersReducedMotion()) {
+        stopMotion(sidebar,'is-entering');
+        stopMotion(sidebar,'is-leaving');
+        viewerApp.classList.remove('sidebar-leaving');
+        return;
+      }
+      if (entering) {
+        stopMotion(sidebar,'is-leaving');
+        viewerApp.classList.remove('sidebar-leaving');
+        playOnce(sidebar,'is-entering');
+        return;
+      }
+      viewerApp.classList.add('sidebar-leaving');
+      playOnce(sidebar,'is-leaving').then(() => { if (token === sidebarMotionToken) viewerApp.classList.remove('sidebar-leaving'); });
     }
 
     function updateViewerNavToggleUi() {
@@ -5804,6 +6045,7 @@ startxref
     function handleShortcutOverlayKeys(event) {
       if (!el('shortcutOverlay').hidden) {
         if (event.key === 'Escape' || event.key === '?') { event.preventDefault(); toggleShortcutOverlay(false); }
+        else trapTabKey(event,el('shortcutOverlay'));
         event.stopImmediatePropagation();
         return;
       }
@@ -6523,7 +6765,7 @@ startxref
       stopProjectSync();
       viewer.openItem = null;
       document.body.dataset.view = 'welcome';
-      viewerApp.classList.remove('sidebar-open','sidebar-collapsed','highlight-mode');
+      viewerApp.classList.remove('sidebar-open','sidebar-collapsed','sidebar-leaving','highlight-mode');
       viewer.highlightMode = false;
       el('viewerHighlightTool').setAttribute('aria-pressed','false');
       hideFindBar();
@@ -6613,13 +6855,20 @@ startxref
         const facet = FILTER_FACETS[chip.dataset.facet];
         const selected = viewer.searchScope[facet.group];
         const chipName = facet.chipName || facet.name;
-        let label = chipName;
+        const shortName = facet.chipShort || chipName;
+        let label = shortName;
+        let spoken = chipName;
         if (selected.size === 1) {
           const [key] = selected;
           const option = viewer.scopeOptions[facet.group].find(value => value.key === key);
-          label = option ? facetOptionLabel(facet.group,option) : chipName;
-        } else if (selected.size > 1) label = `${chipName} · ${selected.size}`;
+          label = option ? facetOptionLabel(facet.group,option) : shortName;
+          spoken = `${chipName}: ${option ? label : chipName}`;
+        } else if (selected.size > 1) {
+          label = `${shortName} · ${selected.size}`;
+          spoken = `${chipName}: ${selected.size} selected`;
+        }
         chip.classList.toggle('on',selected.size > 0);
+        chip.setAttribute('aria-label',spoken);
         chip.title = selected.size ? `${facet.name}: ${label}` : `Filter by ${facet.name.toLowerCase()}`;
         chip.innerHTML = `<span class="filter-chip-label">${escapeHtml(label)}</span>${selected.size
           ? `<span class="filter-chip-clear" data-facet-clear title="Clear ${escapeHtml(chipName.toLowerCase())} filter"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="m3 3 6 6M9 3 3 9"/></svg></span>`
@@ -6924,7 +7173,7 @@ startxref
 
     function stepViewerSpec(direction) {
       const index = viewerAdjacentSpecIndex(direction);
-      if (index >= 0) selectViewerSpec(index);
+      if (index >= 0) selectViewerSpec(index,{slide:direction > 0 ? 'next' : 'prev'});
     }
 
     function updateViewerSpecStepButtons() {
@@ -6968,6 +7217,7 @@ startxref
       const host = factory({container:el('viewerViewport'), viewer:el('viewerPages'), maxCanvasPixels:SpecNav.VIEWER_MAX_CANVAS_PIXELS});
       host.on('pagechanging', handleViewerPageChanging);
       host.on('scalechanging', handleViewerScaleChanging);
+      host.on('pagerender', handleViewerPageRender);
       host.on('pagerendered', handleViewerPageRendered);
       host.on('textlayerrendered', handleViewerTextLayerRendered);
       viewer.host = host;
@@ -6984,7 +7234,9 @@ startxref
       const targetPage = Number.isInteger(options.targetPage) ? options.targetPage : 0;
       const targetZoom = normalizeViewerZoom(options.targetZoom ?? viewer.zoomPreset ?? viewer.zoom);
       const token = ++viewer.loadToken;
-      const closing = destroyViewerDocument();
+      // ‹ › slide the open pages out while the incoming skeleton slides in (spec §5.8).
+      const slide = (options.slide === 'next' || options.slide === 'prev') && viewer.pageCount && !prefersReducedMotion() ? options.slide : '';
+      const closing = destroyViewerDocument(slide);
       viewer.selectedIndex = index;
       viewer.currentPage = 0;
       if (!preserveSearch) clearViewerTextSearch(true);
@@ -7005,6 +7257,8 @@ startxref
       const loading = el('viewerLoading');
       loading.hidden = false;
       showViewerSkeleton(`Opening ${displaySpec(item)}`);
+      for (const name of ['slide-next','slide-prev']) stopMotion(loading,name);
+      if (slide) playOnce(loading,`slide-${slide}`);
       let slowReadTimer = 0;
       try {
         await closing;
@@ -7022,7 +7276,7 @@ startxref
         viewer.pageCount = numPages;
         el('viewerPageInput').max = String(numPages);
         el('viewerPageCount').textContent = numPages.toLocaleString();
-        loading.hidden = true;
+        hideViewerLoading();
         viewer.openFileKey = viewerFileKey(item);
         refreshSpecHighlights();
         drawAllViewerUserHighlights();
@@ -7033,9 +7287,15 @@ startxref
         clearTimeout(slowReadTimer);
         if (token !== viewer.loadToken) return;
         if (DEBUG) console.warn('[viewer] open failed', error);
-        loading.hidden = true;
+        hideViewerLoading();
         showSpecOpenError(item, error);
       }
+    }
+
+    function hideViewerLoading() {
+      const loading = el('viewerLoading');
+      for (const name of ['slide-next','slide-prev']) stopMotion(loading,name);
+      loading.hidden = true;
     }
 
     // A page-shaped placeholder while a spec loads; the caption says what is happening.
@@ -7066,7 +7326,8 @@ startxref
 
     // Releases the open document (and any all-spec search task). Resolves once the host has
     // torn down; a teardown failure is contained so the viewer can always open the next spec.
-    function destroyViewerDocument() {
+    // `slide` ('next' | 'prev') lets the pages slide out first; a newer call closes at once instead.
+    function destroyViewerDocument(slide = '') {
       if (viewer.searchingAll) {
         viewer.textSearchToken++;
         if (viewer.searchLoadingTask?.destroy) Promise.resolve(viewer.searchLoadingTask.destroy()).catch(() => {});
@@ -7077,14 +7338,22 @@ startxref
       viewer.pageText.clear();
       viewer.textSearchToken++;
       resetViewerSpecHighlights();
+      const pages = el('viewerPages');
+      for (const name of ['slide-next','slide-prev']) stopMotion(pages,name);
       if (!viewer.host) return Promise.resolve();
       const reportCloseFailure = error => { if (DEBUG) console.warn('[viewer] close failed', error); };
-      try {
-        return Promise.resolve(viewer.host.close()).catch(reportCloseFailure);
-      } catch (error) {
-        reportCloseFailure(error);
-        return Promise.resolve();
-      }
+      const closeHost = () => {
+        try {
+          return Promise.resolve(viewer.host.close()).catch(reportCloseFailure);
+        } catch (error) {
+          reportCloseFailure(error);
+          return Promise.resolve();
+        }
+      };
+      const closeToken = ++viewer.slideCloseToken;
+      if (!slide) return closeHost();
+      // The close runs in the animationend task, before the next paint, so the pages never snap back.
+      return playOnce(pages,`slide-${slide}`).then(() => closeToken === viewer.slideCloseToken ? closeHost() : undefined);
     }
 
     function handleViewerPageChanging(event) {
@@ -7111,13 +7380,30 @@ startxref
       scheduleViewerRailTicks();
     }
 
+    // A page drawing with no canvas yet (first draw, or after pdf.js evicted it) keeps its skeleton and hides the
+    // partly drawn canvas (.is-pending) until pagerendered; a re-render at a new zoom keeps its old canvas.
+    function handleViewerPageRender(event) {
+      const slot = viewer.host?.pageElement(Number(event?.pageNumber) - 1);
+      if (!slot || slot.querySelector('.canvasWrapper canvas')) return;
+      stopMotion(slot,'is-entering');
+      slot.classList.add('is-pending');
+    }
+
     // pdf.js rebuilds a page's children when it re-renders, so page overlays are redrawn here.
     function handleViewerPageRendered(event) {
       if (event?.cssTransform) return;
       const pageIndex = Number(event?.pageNumber) - 1;
       if (!Number.isInteger(pageIndex) || pageIndex < 0) return;
+      fadeInViewerPage(viewer.host?.pageElement(pageIndex));
       drawViewerUserHighlights(pageIndex);
       refreshViewerHighlights(pageIndex);
+    }
+
+    // The fade runs on the page's .canvasWrapper; its animationend bubbles to the page, so it is matched by name.
+    function fadeInViewerPage(slot) {
+      if (!slot?.classList.contains('is-pending')) return;
+      slot.classList.remove('is-pending');
+      playOnce(slot,'is-entering','page-fade-in');
     }
 
     function viewerPageIndexOf(pageElement) {
@@ -7209,7 +7495,7 @@ startxref
       viewer.highlightTextAvailable = available;
       const button = el('viewerHighlightTool');
       if (available) button.removeAttribute('aria-disabled'); else button.setAttribute('aria-disabled','true');
-      button.title = available ? 'Highlighter (H)' : 'No selectable text in this spec';
+      button.title = available ? 'Highlighter · H' : 'No selectable text in this spec';
       button.setAttribute('aria-label',available ? 'Highlighter' : 'Highlighter: no selectable text in this spec');
       if (!available && viewer.highlightMode) toggleViewerHighlightTool(false);
     }
@@ -7777,18 +8063,42 @@ startxref
     }
 
     // Scrolls only when the hit is outside the middle of the view, placing it about a quarter down.
+    // Returns true when a smooth scroll was started.
     function scrollViewerHitIntoView(match) {
       const box = viewerHitBox(match);
-      if (!box) return;
+      if (!box) return false;
       const viewportElement = el('viewerViewport');
       const {scrollTop, scrollLeft, clientHeight, clientWidth} = viewportElement;
       const margin = clientHeight * .1;
       const top = box.top >= scrollTop + margin && box.bottom <= scrollTop + clientHeight - margin ? scrollTop : Math.max(0, box.top - clientHeight * .28);
       const left = box.left >= scrollLeft && box.right <= scrollLeft + clientWidth ? scrollLeft : Math.max(0, box.left - clientWidth * .3);
-      if (top === scrollTop && left === scrollLeft) return;
-      const reduceMotion = Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches);
-      if (typeof viewportElement.scrollTo === 'function') viewportElement.scrollTo({top, left, behavior:reduceMotion ? 'auto' : 'smooth'});
-      else { viewportElement.scrollTop = top; viewportElement.scrollLeft = left; }
+      if (top === scrollTop && left === scrollLeft) return false;
+      if (typeof viewportElement.scrollTo !== 'function' || prefersReducedMotion()) {
+        viewportElement.scrollTop = top;
+        viewportElement.scrollLeft = left;
+        return false;
+      }
+      viewportElement.scrollTo({top, left, behavior:'smooth'});
+      return true;
+    }
+
+    // Pulses the current hit once (spec §5.8), after a smooth scroll settles so the pulse is seen.
+    function pulseViewerHit(match, afterScroll) {
+      if (prefersReducedMotion()) return;
+      const pulse = () => {
+        if (viewer.activeHighlight !== match) return;
+        for (const node of el('viewerPages').querySelectorAll('.find-hit.current')) playOnce(node,'pulse');
+      };
+      if (!afterScroll) return pulse();
+      const viewportElement = el('viewerViewport');
+      let timer = 0;
+      const settled = () => {
+        clearTimeout(timer);
+        viewportElement.removeEventListener('scrollend',settled);
+        pulse();
+      };
+      viewportElement.addEventListener('scrollend',settled);
+      timer = setTimeout(settled,HIT_PULSE_SCROLL_WAIT_MS);
     }
 
     // Text widths at the font family pdf.js's text layer uses, so hits sit where selection does.
@@ -7915,6 +8225,7 @@ startxref
     }
 
     function showFindBar(focusField = true) {
+      if (el('findBar').hidden) playOnce(el('findBar'),'is-entering');
       el('findBar').hidden = false;
       viewerApp.classList.remove('find-closed');
       el('findToggle').setAttribute('aria-expanded','true');
@@ -7923,10 +8234,13 @@ startxref
       el('viewerDocSearch').select();
     }
 
-    // Closing stops a running All specs search; finished results stay (hidden) for F3 or reopening.
+    // Closing stops a running search (All specs, or This spec before it has results) so nothing scrolls behind
+    // the hidden bar; finished results stay (hidden) for F3 or reopening.
     function hideFindBar(restoreFocus = false) {
       if (barPopover?.popover === el('findOptions')) closeBarPopover();
       if (viewer.searchingAll) cancelViewerSearch();
+      else if (viewer.lastTextQuery && !viewer.textMatches.length) clearViewerTextSearch(false);
+      stopMotion(el('findBar'),'is-entering');
       const hadFocus = el('findBar').contains(document.activeElement);
       el('findBar').hidden = true;
       viewerApp.classList.add('find-closed');
@@ -8158,7 +8472,7 @@ startxref
           refreshViewerHighlights(previous.pageIndex);
           if (previous.pageIndex !== match.pageIndex) refreshViewerHighlights(match.pageIndex);
         }
-        scrollViewerHitIntoView(match);
+        pulseViewerHit(match,scrollViewerHitIntoView(match));
       }
       scheduleViewerRailTicks();
       if (!el('viewerSearchSummaryModal').hidden) renderViewerSearchSummary();
@@ -8827,7 +9141,8 @@ startxref
             lastSearchSpecCount:viewer.lastSearchSpecCount,
             zoom:viewer.zoom,
             zoomPreset:viewer.zoomPreset,
-            searchingAll:viewer.searchingAll
+            searchingAll:viewer.searchingAll,
+            textSearchToken:viewer.textSearchToken
           };
         },
         reconcileEntries(entries, rows, packageName = 'QA Package') {
