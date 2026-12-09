@@ -6,6 +6,7 @@ Approved mockups (open in a browser; they are self-contained HTML fragments):
 
 - `2026-12-09-ui-overhaul-mockups/start-screen.html`: the approved start screen (dark). The logo row at the top was the picker; the **compass** (option 3) won, not the index-tab mark the window happens to show.
 - `2026-12-09-ui-overhaul-mockups/viewer.html`: the viewer layout and its four annotation cards.
+- `2026-12-09-ui-overhaul-mockups/viewer-window.html`: **supersedes the top bar of `viewer.html`**, with the merged title/toolbar bar, page shadows, zoom readout, search progress line and tooltip.
 - `2026-12-09-ui-overhaul-mockups/start-screen-light-reference.html`: reference for **light-mode tokens only** (its chips are superseded by the checkbox list).
 
 ## 1. Intent
@@ -174,9 +175,16 @@ Build it as in `start-screen.html`, with these behaviors:
 
 Build it as in `viewer.html`. Details:
 
-- **Title bar** (*builder-check call*): keep the **native Windows title bar**, themed dark/light to match through Tauri's window theme. Its text is "Project name — Spec Navigator".
-  - The custom bar in the mockups was illustrative only. Do not set `decorations:false`; Snap Layouts and native behavior stay intact.
-  - The browser edition sets `document.title` the same way.
+- **Window frame: one merged bar** (*owner approved, replaces the earlier native-bar call*; mockup `viewer-window.html`):
+  - The Windows title bar and the toolbar are a single 44 px bar.
+  - Layout, left to right: the compass logo (22 px tile), sidebar toggle, project switcher, current spec with ‹ ›, tools, ⋯, then the window controls ─ ☐ ✕ (46 px wide each; ✕ turns `#C42B1C` on hover).
+  - Empty bar space drags the window, and double-clicking it toggles maximize.
+  - The same merged bar is used on the start screen, with only the logo, "Spec Navigator" and the window controls.
+  - **Desktop:** set `decorations:false` in `src-tauri/tauri.conf.json`, and add `core:window:allow-close`, `core:window:allow-minimize`, `core:window:allow-toggle-maximize` and `core:window:allow-start-dragging` to `src-tauri/capabilities/default.json`.
+  - **Window controls** use `getCurrentWindow()` from `@tauri-apps/api/window`, exposed through the desktop bridge. Dragging uses the `data-tauri-drag-region` attribute or `startDragging()`.
+  - **Snapping:** confirm drag-to-edge snapping and Win+arrow keep working. The Windows 11 snap-layout flyout over maximize is expected to be lost; that is accepted.
+  - **Browser edition:** the same bar without the window controls and without dragging.
+  - The window title (taskbar / Alt+Tab) and `document.title` read "Project name — Spec Navigator".
 - **Project switcher** (toolbar left): opens a menu with the recent projects, "Open folder…", "Open ZIP…", and "Project details…", which opens the Project panel.
 - **Spec navigation:**
   - ‹ › and the existing `[` and `]` shortcuts move between specs in the **filtered** list order.
@@ -285,7 +293,28 @@ The **manifest table** (`#divisionList`) is not carried over; the sidebar list r
   - The scroll-rail ticks come from our own match positions.
 - **Session restore:** keep the current spec, page and zoom per project (existing preferences).
 
-### 5.8 Edge cases the builder must handle
+### 5.8 Polish (owner approved)
+
+All motion is 120–220 ms with ease-out curves, and is disabled under `prefers-reduced-motion: reduce`. None of it may run on the scroll or render path.
+
+- **Pages:**
+  - Pages fade in (opacity 0→1, 160 ms) once drawn.
+  - Before drawing, a page shows a skeleton outline with a soft shimmer.
+  - Pages have layered shadows (`0 1px 1px rgba(0,0,0,.35), 0 6px 14px rgba(0,0,0,.35), 0 22px 48px rgba(0,0,0,.35)`), 2 px radius and 22 px vertical gaps.
+- **Panels:**
+  - The sidebar slides on collapse/expand.
+  - The find bar drops in from the top (translateY −6 px plus fade).
+  - The Project panel slides in from the right.
+- **Zoom readout:** during Ctrl/Cmd+wheel or Ctrl/Cmd ±, a centered pill (`rgba(18,20,24,.78)` with backdrop blur) shows the zoom percentage in monospace. It fades out 600 ms after the last change.
+- **Search feedback:**
+  - Jumping to a search hit pulses the hit once (scale 1→1.15→1 with an orange glow).
+  - While an All-specs search runs, a 2 px accent progress line under the bar shows progress, and the find bar count shows "214 / 1,184" in accent until it finishes.
+- **Spec switching:** with ‹ ›, the old page fades and slides 12 px out in the direction of travel while the new one comes in.
+- **Controls:** every control has hover and pressed states and a visible 2 px accent focus ring (`:focus-visible` only). Every icon button has a tooltip naming the action and its shortcut, for example "Highlighter · H", shown after 400 ms.
+- **Shortcut overlay:** the `?` key (or ⋯ → Keyboard shortcuts) opens it. It lists Ctrl+O, Ctrl+Shift+O, Ctrl+P, Ctrl+F, Enter/Shift+Enter, `[`/`]`, H, Ctrl/Cmd ± and 0, Esc and `?`.
+- **Breadcrumb:** dropped. The toolbar already shows the spec and page, and a breadcrumb collided with the find bar.
+
+### 5.9 Edge cases the builder must handle
 
 - PDFs with rotated or mixed-size pages; scanned PDFs with no text layer (highlighter disabled, with a tooltip saying so).
 - A spec number appearing twice when optional files are included (already allowed).
