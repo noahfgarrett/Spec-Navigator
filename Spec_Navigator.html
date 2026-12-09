@@ -2782,7 +2782,6 @@
       --red: #F08B82;
       --red-soft: #4C2929;
       --shadow: 0 18px 60px rgba(0,0,0,.34);
-      --control-height: 36px;
     }
 
     :root[data-theme="light"] {
@@ -2820,7 +2819,6 @@
 
     button, input { font: inherit; }
     button { cursor: pointer; }
-    .shell { width: min(1180px, calc(100% - 36px)); margin: 0 auto; }
 
     .mark {
       width: 43px; height: 43px; border-radius: 13px;
@@ -3020,126 +3018,145 @@
     .recent-menu button { width:100%; height:30px; padding:0 10px; border:0; border-radius:5px; background:transparent; color:var(--ink); font-size:12.5px; text-align:left; }
     .recent-menu button:hover, .recent-menu button:focus-visible { background:var(--hover); outline:none; }
 
-    .btn {
-      border: 1px solid var(--line); border-radius: 11px; padding: 11px 16px;
-      background: var(--side); color: var(--ink); font-weight: 720;
-      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
-      transition: .16s ease; height: 42px; min-height:42px; line-height:1;
-    }
-    .btn:hover { border-color: var(--tint-line); }
-    .btn.primary { color: #fff; border-color: var(--accent-fill); background: var(--accent-fill); }
-    .btn.primary:hover { filter: brightness(1.1); }
-    .btn.dark { color: #fff; border-color: var(--accent-fill); background: var(--accent-fill); }
-    .btn.ghost { background: transparent; }
-    .btn:disabled { cursor: not-allowed; opacity: .5; }
+    .btn { height:30px; padding:0 12px; border:1px solid var(--line); border-radius:7px; background:var(--ctl); color:var(--ink); font-size:12.5px; font-weight:500; line-height:1; display:inline-flex; align-items:center; justify-content:center; gap:7px; white-space:nowrap; }
+    .btn:hover:not(:disabled) { background:var(--hover); }
+    .btn:active:not(:disabled) { background:var(--line); }
+    .btn.primary { color:#fff; border-color:var(--accent-fill); background:var(--accent-fill); }
+    .btn.primary:hover:not(:disabled) { background:var(--accent-fill); filter:brightness(1.08); }
+    .btn.ghost { background:transparent; }
+    .btn:disabled { cursor:default; opacity:.45; }
+    .btn:focus-visible { outline:2px solid var(--accent); outline-offset:1px; }
     .hidden-input { display: none; }
+    .mono { font-family:var(--font-mono); font-size:.96em; }
+    .empty { padding:36px 16px; text-align:center; color:var(--faint); font-size:12.5px; }
+    .search, .field { height:30px; padding:0 10px; border:1px solid var(--line); border-radius:7px; background:var(--bg); color:var(--ink); font-size:12.5px; outline:none; }
+    .search { min-width:240px; }
+    .field { width:100%; }
+    .search:focus, .field:focus { border-color:var(--accent); }
+    .search::placeholder, .field::placeholder { color:var(--faint); }
 
+    /* Project panel: a right sheet under the app bar that stops above the status bar. */
+    .project-panel { position:fixed; z-index:40; top:44px; right:0; bottom:26px; width:min(380px, 100vw); display:flex; flex-direction:column; background:var(--side); border-left:1px solid var(--line); box-shadow:-16px 0 40px rgba(0,0,0,.28); color:var(--ink); font-size:12.5px; outline:none; animation:project-panel-in .2s ease-out; }
+    .project-panel[hidden] { display:none; }
+    :root[data-theme="light"] .project-panel { box-shadow:-16px 0 40px rgba(20,24,32,.08); }
+    @keyframes project-panel-in { from { transform:translateX(100%); } to { transform:translateX(0); } }
+    .pp-head { flex:none; height:44px; display:flex; align-items:center; gap:10px; padding:0 7px 0 16px; border-bottom:1px solid var(--line); }
+    .pp-title { flex:1; min-width:0; margin:0; font-size:13.5px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .pp-head .bar-icon:focus-visible { outline:2px solid var(--accent); outline-offset:-2px; }
+    .pp-body { flex:1; min-height:0; overflow:auto; padding:0 16px 16px; scrollbar-width:thin; scrollbar-color:var(--line) transparent; }
+    .pp-section { padding:14px 0; border-bottom:1px solid var(--line); }
+    .pp-label { margin:0 0 8px; color:var(--muted); font-size:11px; font-weight:600; letter-spacing:.08em; text-transform:uppercase; }
+    .pp-path { display:block; padding:7px 9px; border:1px solid var(--line); border-radius:6px; background:var(--bg); color:var(--ink); font:11.5px/1.45 var(--font-mono); overflow-wrap:anywhere; user-select:text; }
+    .pp-rows { margin:10px 0 0; display:flex; flex-direction:column; gap:5px; }
+    .pp-row { display:flex; align-items:baseline; justify-content:space-between; gap:14px; }
+    .pp-row dt { color:var(--muted); }
+    .pp-row dd { margin:0; text-align:right; }
+    .pp-counts { margin:0; }
+    .pp-counts dd { font-family:var(--font-mono); font-size:12px; }
+    .pp-buttons { display:flex; gap:6px; margin-top:12px; }
+    .pp-removed { margin:8px 0 0; color:var(--warn); }
+    .pp-removed[hidden] { display:none; }
+    .pp-actions { display:flex; flex-direction:column; gap:1px; padding:8px 0; }
+    .pp-action { width:calc(100% + 16px); min-height:30px; margin:0 -8px; padding:0 8px; border:0; border-radius:6px; background:transparent; color:var(--ink); font-size:12.5px; text-align:left; }
+    .pp-action:hover:not(:disabled) { background:var(--hover); }
+    .pp-action:focus-visible { outline:2px solid var(--accent); outline-offset:-2px; }
+    .pp-action:disabled { color:var(--faint); cursor:default; }
+    .pp-note { margin:14px 0 0; color:var(--faint); font-size:11.5px; line-height:1.5; }
+    .pp-note em { color:var(--muted); font-style:normal; }
 
-    #workspace { display: none; }
-    #workspace.visible { display: block; padding: 28px 0 80px; }
-    .summary-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; margin: 0 0 18px; }
-    .stat { background: var(--side); border: 1px solid var(--line); border-radius: 16px; padding: 18px;  }
-    .stat-label { color: var(--muted); font-size: 12px; font-weight: 680; }
-    .stat-value { margin-top: 6px; font-size: 27px; line-height: 1; letter-spacing: -.04em; font-weight: 820; }
-    .stat-value.good { color: var(--accent); }
-    .stat-value.warn { color: var(--warn); }
+    /* Shortcut overlay */
+    .shortcut-overlay { position:fixed; inset:0; z-index:70; display:grid; place-items:center; padding:20px; background:rgba(8,10,13,.55); }
+    :root[data-theme="light"] .shortcut-overlay { background:rgba(20,24,32,.28); }
+    .shortcut-overlay[hidden] { display:none; }
+    .shortcut-card { width:min(420px, 100%); max-height:100%; overflow:auto; border:1px solid var(--line); border-radius:10px; background:var(--side); box-shadow:var(--shadow); color:var(--ink); font-size:12.5px; }
+    .shortcut-head { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:12px 10px 10px 18px; border-bottom:1px solid var(--line); }
+    .shortcut-title { margin:0; font-size:14px; font-weight:600; }
+    .shortcut-list { margin:0; padding:8px 18px 14px; }
+    .shortcut-row { display:flex; align-items:center; justify-content:space-between; gap:16px; min-height:30px; }
+    .shortcut-row + .shortcut-row { border-top:1px solid var(--line); }
+    .shortcut-row dt { color:var(--muted); }
+    .shortcut-row dd { margin:0; flex:none; }
+    .shortcut-row kbd { display:inline-block; padding:2px 7px; border:1px solid var(--line); border-radius:5px; background:var(--ctl); color:var(--ink); font:11.5px var(--font-mono); white-space:nowrap; }
 
-    .panel { border: 1px solid var(--line); background: var(--side); border-radius: 18px;  overflow: hidden; }
-    .panel + .panel { margin-top: 16px; }
-    .panel-head { padding: 18px 20px; border-bottom: 1px solid var(--line); display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; }
-    .panel-title { font-size: 16px; font-weight: 780; letter-spacing: -.02em; }
-    .panel-sub { color: var(--muted); font-size: 12px; margin-top: 3px; }
-    .toolbar { display: flex; gap: 9px; align-items: center; flex-wrap: wrap; }
-    .search { min-width: 250px; border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; background: var(--ctl); color: var(--ink); outline: none; }
-    .search:focus, .field:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--tint); }
+    /* Dialogs: audit, build and updates */
+    dialog { width:min(880px, calc(100% - 28px)); max-height:86vh; padding:0; border:1px solid var(--line); border-radius:10px; background:var(--side); color:var(--ink); box-shadow:var(--shadow); font-size:12.5px; }
+    dialog[open] { display:flex; flex-direction:column; }
+    dialog::backdrop { background:rgba(8,10,13,.55); }
+    :root[data-theme="light"] dialog::backdrop { background:rgba(20,24,32,.28); }
+    .dialog-head { flex:none; padding:14px 10px 12px 18px; display:flex; justify-content:space-between; gap:16px; align-items:flex-start; border-bottom:1px solid var(--line); }
+    .dialog-title { font-size:15px; font-weight:600; }
+    .dialog-sub { margin-top:3px; color:var(--muted); font-size:12px; line-height:1.45; }
+    .close { flex:none; width:28px; height:28px; padding:0; border:0; border-radius:6px; background:transparent; color:var(--muted); display:inline-grid; place-items:center; }
+    .close svg { width:15px; height:15px; }
+    .close:hover { background:var(--hover); color:var(--ink); }
+    .close:focus-visible { outline:2px solid var(--accent); outline-offset:-2px; }
+    .tabs { flex:none; display:flex; gap:4px; padding:10px 18px 0; }
+    .tab { height:28px; padding:0 10px; border:0; border-radius:6px; background:transparent; color:var(--muted); font-size:12.5px; display:inline-flex; align-items:center; gap:6px; }
+    .tab:hover { background:var(--hover); color:var(--ink); }
+    .tab.active { background:var(--tint); color:var(--ink); box-shadow:inset 0 0 0 1px var(--tint-line); }
+    .tab:focus-visible { outline:2px solid var(--accent); outline-offset:-2px; }
+    .badge { min-width:18px; padding:0 5px; border-radius:4px; background:var(--hover); color:var(--muted); font:11px/17px var(--font-mono); text-align:center; }
+    .tab.active .badge { background:var(--bg); color:var(--accent); }
+    .dialog-tools { flex:none; padding:10px 18px; display:flex; gap:8px; justify-content:space-between; flex-wrap:wrap; }
+    .dialog-body { flex:1; min-height:0; padding:0 18px 14px; max-height:56vh; overflow:auto; }
+    .exception-row { display:grid; grid-template-columns:140px 1fr auto; gap:12px; align-items:start; padding:10px 2px; border-bottom:1px solid var(--line); font-size:12px; line-height:1.45; }
+    .exception-row strong { font-weight:600; }
+    .reason { color:var(--red); }
+    .exception-path { margin-top:2px; color:var(--faint); font-family:var(--font-mono); font-size:11px; word-break:break-all; }
+    .status-pill { justify-self:start; padding:1px 6px; border:1px solid var(--red-soft); border-radius:4px; color:var(--red); font-size:11px; white-space:nowrap; }
+    .status-pill.extra { border-color:var(--warn-line); color:var(--warn); }
+    .dialog-foot { flex:none; display:flex; justify-content:flex-end; gap:8px; padding:12px 18px; border-top:1px solid var(--line); }
 
-    .package-info { padding: 16px 20px; display: grid; gap: 12px; grid-template-columns: 1.2fr 1fr; }
-    .info-box { border-radius: 13px; padding: 13px 14px; background: var(--hover); }
-    .info-label { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: .08em; font-weight: 750; }
-    .info-value { font-weight: 700; margin-top: 4px; word-break: break-word; }
+    #buildPdfDialog { width:min(460px, calc(100% - 28px)); }
+    .build-fields { display:grid; gap:12px; padding:16px 18px 0; }
+    .field-wrap label { display:block; margin:0 0 5px; color:var(--muted); font-size:12px; }
+    .build-note { padding:12px 18px 0; color:var(--faint); font-size:11.5px; line-height:1.5; }
+    .build-progress { padding:12px 18px 0; }
+    .build-progress[hidden] { display:none; }
+    .build-progress-copy { display:flex; justify-content:space-between; gap:12px; margin-bottom:6px; color:var(--muted); font-size:12px; }
+    .build-progress-copy span:last-child { font-family:var(--font-mono); }
+    .build-track { height:4px; border-radius:2px; overflow:hidden; background:var(--line); }
+    .build-track-fill { width:0; height:100%; background:var(--accent); transition:width .16s ease-out; }
+    .build-status { padding:12px 18px 0; color:var(--muted); font-size:12px; line-height:1.5; }
+    .build-status:empty { display:none; }
+    #buildPdfDialog .dialog-foot { margin-top:16px; }
 
-    .progress-wrap { display: none; padding: 15px 20px; border-top: 1px solid var(--line); background: var(--hover); }
-    .progress-wrap.visible { display: block; }
-    .progress-copy { display: flex; justify-content: space-between; color: var(--muted); font-size: 12px; margin-bottom: 8px; }
-    .track { height: 8px; border-radius: 999px; overflow: hidden; background: var(--hover); }
-    .bar { height: 100%; width: 0%; background: linear-gradient(90deg, var(--accent), #3da988); border-radius: inherit; transition: width .16s ease; }
-
-    .division-list { padding: 8px 14px 16px; max-height: 610px; overflow: auto; }
-    details.division { border: 1px solid var(--line); border-radius: 13px; margin-top: 9px; overflow: hidden; background:var(--ctl); }
-    details.division summary { list-style: none; padding: 13px 15px; display: flex; justify-content: space-between; gap: 15px; align-items: center; cursor: pointer; font-weight: 740; background: var(--hover); }
-    details.division summary::-webkit-details-marker { display:none; }
-    .division-count { color: var(--muted); font-size: 12px; font-weight: 650; }
-    .spec-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
-    .spec-table th { text-align: left; color: var(--muted); font-size: 10px; text-transform: uppercase; letter-spacing: .07em; padding: 10px 12px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); background: var(--hover); }
-    .spec-table td { padding: 11px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
-    .spec-table tr:last-child td { border-bottom: 0; }
-    .mono { font-family: var(--font-mono); font-size: .96em; font-weight: 690; }
-    .path { color: var(--muted); font-size: 10px; margin-top: 4px; max-width: 420px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .empty { padding: 50px 20px; text-align: center; color: var(--muted); }
-
-    .output-grid { padding: 18px 20px 20px; display: grid; grid-template-columns: 1fr 1fr auto; align-items: end; gap: 11px; }
-    .field-wrap label { display:block; color:var(--muted); font-size:11px; font-weight:700; margin:0 0 6px 2px; }
-    .field { width: 100%; border: 1px solid var(--line); border-radius: 10px; padding: 11px 12px; outline: none; background:var(--ctl); }
-    .build-note { padding: 0 20px 18px; color: var(--muted); font-size: 11px; line-height: 1.55; }
-    .viewer-launch { padding: 20px; display:grid; grid-template-columns:1fr auto; gap:18px; align-items:center; background:var(--tint); }
-    .viewer-launch-title { font-size:20px; font-weight:810; letter-spacing:-.03em; }
-    .viewer-launch-copy { color:var(--muted); font-size:13px; line-height:1.55; margin-top:5px; max-width:760px; }
-    .viewer-proof { display:flex; gap:7px; flex-wrap:wrap; margin-top:12px; }
-    .viewer-proof span { background:var(--side); border:1px solid var(--line); border-radius:999px; padding:6px 9px; color:var(--accent); font-size:10px; font-weight:750; }
-
-    dialog { width: min(980px, calc(100% - 28px)); max-height: 86vh; padding: 0; border: 0; border-radius: 20px; background: var(--side); color: var(--ink); box-shadow: 0 30px 120px rgba(14,28,27,.34); }
-    dialog::backdrop { background: rgba(20,30,30,.48); backdrop-filter: blur(4px); }
-    .dialog-head { padding: 20px 22px 14px; display: flex; justify-content: space-between; gap: 16px; align-items: start; border-bottom: 1px solid var(--line); }
-    .dialog-title { font-size: 21px; font-weight: 800; letter-spacing: -.03em; }
-    .close { width:36px; min-width:36px; height:36px; min-height:36px; padding:0; border-radius:10px; border:1px solid var(--line); background:var(--ctl); color:var(--ink); font-size:20px; line-height:1; display:inline-flex; align-items:center; justify-content:center; }
-    .tabs { display: flex; gap: 6px; padding: 12px 22px 0; }
-    .tab { height:38px; border:0; padding:0 12px; border-radius:10px; background:transparent; color:var(--muted); font-weight:730; display:inline-flex; align-items:center; justify-content:center; }
-    .tab.active { background: var(--tint); color: var(--accent); }
-    .badge { display:inline-grid; place-items:center; min-width:22px; padding:2px 6px; border-radius:999px; margin-left:5px; font-size:10px; background:var(--hover); }
-    .dialog-tools { padding: 12px 22px; display:flex; gap:9px; justify-content:space-between; flex-wrap:wrap; }
-    .dialog-body { padding: 0 22px 22px; max-height: 56vh; overflow: auto; }
-    .exception-row { display:grid; grid-template-columns: 140px 1fr 150px; gap:12px; align-items:start; padding:13px 4px; border-bottom:1px solid var(--line); font-size:12px; }
-    .reason { color: var(--red); font-weight: 680; }
-    .exception-path { color:var(--muted); word-break:break-all; }
-    .status-pill { justify-self:start; border-radius:999px; padding:4px 7px; background:var(--red-soft); color:var(--red); font-size:10px; font-weight:760; white-space:nowrap; }
-    .status-pill.matched { background:var(--tint); color:var(--accent); }
-    .status-pill.extra { background:var(--warn-line); color:var(--warn); }
-    .dialog-foot { display:flex; justify-content:flex-end; padding: 13px 22px; border-top:1px solid var(--line); background:var(--hover); }
-
-    #updateDialog { width:min(760px,calc(100% - 28px)); }
-    .update-body { padding:18px 22px 22px; max-height:60vh; overflow:auto; }
+    #updateDialog { width:min(680px, calc(100% - 28px)); }
+    .update-body { flex:1; min-height:0; padding:14px 18px 18px; max-height:60vh; overflow:auto; }
     .update-pane[hidden] { display:none; }
-    .update-state { border:1px solid var(--line); border-radius:15px; padding:18px; background:var(--hover); }
+    .update-state { padding:14px 16px; border:1px solid var(--line); border-radius:8px; background:var(--bg); }
     .update-state.available { border-color:var(--tint-line); background:var(--tint); }
-    .update-state.error { border-color:var(--red-soft); background:var(--red-soft); }
-    .update-kicker { color:var(--accent); font-size:10px; font-weight:820; letter-spacing:.09em; text-transform:uppercase; }
-    .update-title { margin-top:6px; font-size:20px; font-weight:820; letter-spacing:-.025em; }
-    .update-copy { margin-top:6px; color:var(--muted); font-size:12px; line-height:1.55; }
-    .update-version-row { display:flex; align-items:center; gap:9px; margin:15px 0; }
-    .update-version-pill { padding:6px 9px; border:1px solid var(--line); border-radius:999px; background:var(--ctl); font-size:11px; font-weight:780; }
-    .update-version-pill.new { color:var(--accent); border-color:var(--tint-line); background:var(--tint); }
-    .update-notes { margin:13px 0 0; padding:0; list-style:none; }
-    .update-notes li { position:relative; margin-top:7px; padding-left:16px; color:var(--muted); font-size:12px; line-height:1.45; }
-    .update-notes li::before { content:""; position:absolute; left:2px; top:.55em; width:5px; height:5px; border-radius:50%; background:var(--accent); }
-    .update-actions { display:flex; justify-content:flex-end; gap:8px; margin-top:17px; flex-wrap:wrap; }
-    .update-progress { margin-top:12px; color:var(--muted); font-size:11px; font-weight:680; }
-    .release-card { margin-top:10px; border:1px solid var(--line); border-radius:13px; overflow:hidden; background:var(--ctl); }
-    .release-head { display:flex; align-items:center; gap:8px; padding:11px 13px; background:var(--hover); }
-    .release-version { color:var(--accent); font-weight:810; }
-    .release-date { margin-left:auto; color:var(--muted); font-size:10px; }
-    .release-label { padding:3px 6px; border-radius:999px; background:var(--tint); color:var(--accent); font-size:9px; font-weight:790; text-transform:uppercase; letter-spacing:.05em; }
-    .release-notes { padding:10px 13px 13px; }
-    .release-notes ul { margin:0; padding-left:18px; color:var(--muted); font-size:12px; line-height:1.55; }
-    .update-privacy { margin-top:13px; padding:10px 12px; border:1px solid var(--line); border-radius:10px; background:var(--ctl); color:var(--muted); font-size:10px; line-height:1.45; }
+    .update-state.error { border-color:var(--red-soft); }
+    .update-kicker { color:var(--accent); font-size:12px; font-weight:600; }
+    .update-title { margin-top:4px; font-size:15px; font-weight:600; }
+    .update-copy { margin-top:5px; color:var(--muted); font-size:12px; line-height:1.55; }
+    .update-version-row { display:flex; align-items:center; gap:8px; margin:12px 0; color:var(--faint); }
+    .update-version-pill { padding:2px 7px; border:1px solid var(--line); border-radius:5px; background:var(--ctl); color:var(--ink); font:11.5px var(--font-mono); }
+    .update-version-pill.new { color:var(--accent); border-color:var(--tint-line); }
+    .update-notes { margin:10px 0 0; padding:0; list-style:none; }
+    .update-notes li { position:relative; margin-top:6px; padding-left:14px; color:var(--muted); font-size:12px; line-height:1.45; }
+    .update-notes li::before { content:""; position:absolute; left:2px; top:.55em; width:4px; height:4px; border-radius:50%; background:var(--accent); }
+    .update-actions { display:flex; justify-content:flex-end; gap:8px; margin-top:14px; flex-wrap:wrap; }
+    .update-progress { margin-top:10px; color:var(--muted); font-size:12px; }
+    .release-card { margin-top:8px; border:1px solid var(--line); border-radius:8px; overflow:hidden; background:var(--bg); }
+    .release-head { display:flex; align-items:center; gap:8px; padding:8px 12px; border-bottom:1px solid var(--line); }
+    .release-version { color:var(--accent); font:600 12px var(--font-mono); }
+    .release-date { margin-left:auto; color:var(--faint); font-size:11.5px; }
+    .release-label { padding:0 5px; border:1px solid var(--line); border-radius:4px; color:var(--muted); font-size:11px; }
+    .release-notes { padding:8px 12px 10px; }
+    .release-notes strong { font-weight:600; }
+    .release-notes ul { margin:4px 0 0; padding-left:18px; color:var(--muted); font-size:12px; line-height:1.55; }
+    .update-privacy { margin-top:12px; padding:8px 10px; border:1px solid var(--line); border-radius:6px; background:var(--ctl); color:var(--muted); font-size:11.5px; line-height:1.45; }
 
     #viewerApp { --sidebar-width:322px; display:none; height:calc(100vh - 44px); height:calc(100dvh - 44px); overflow:hidden; background:var(--doc); }
     body[data-view="viewer"] { overflow:hidden; }
     body[data-view="viewer"] #viewerApp { display:block; }
-    body[data-view="viewer"] #welcomeScreen, body[data-view="viewer"] .shell { display:none; }
+    body[data-view="viewer"] #welcomeScreen { display:none; }
     .viewer-app { height:100%; display:flex; flex-direction:column; min-width:0; }
-    .viewer-tool { height:var(--control-height); min-height:var(--control-height); border:1px solid var(--line); border-radius:9px; background:var(--ctl); color:var(--ink); padding:0 10px; font-weight:720; line-height:1; display:inline-flex; align-items:center; justify-content:center; }
-    .viewer-tool:hover { border-color:var(--tint-line); }
-    .viewer-tool:disabled { opacity:.42; cursor:not-allowed; }
+    .viewer-tool { height:28px; border:1px solid var(--line); border-radius:7px; background:var(--ctl); color:var(--ink); padding:0 10px; font-size:12.5px; font-weight:500; line-height:1; display:inline-flex; align-items:center; justify-content:center; }
+    .viewer-tool:hover:not(:disabled), .viewer-tool[aria-expanded="true"] { background:var(--hover); }
+    .viewer-tool:focus-visible { outline:2px solid var(--accent); outline-offset:1px; }
+    .viewer-tool:disabled { opacity:.42; cursor:default; }
     .viewer-body { flex:1; min-height:0; display:flex; position:relative; }
     .viewer-sidebar { flex:none; width:var(--sidebar-width); min-height:0; display:flex; flex-direction:column; background:var(--side); border-right:1px solid var(--line); z-index:3; }
     .sidebar-top { flex:none; display:flex; flex-direction:column; gap:8px; padding:10px 10px 8px; border-bottom:1px solid var(--line); }
@@ -3231,7 +3248,10 @@
     .status-bar { flex:none; height:26px; display:flex; align-items:center; gap:16px; padding:0 12px; background:var(--chrome); border-top:1px solid var(--line); color:var(--faint); font-size:11.5px; white-space:nowrap; overflow:hidden; }
     .status-sync { flex:none; color:var(--muted); }
     .status-sync:empty, .status-notice:empty { display:none; }
-    .status-path { flex:0 1 auto; min-width:0; display:flex; font-family:var(--font-mono); font-size:11px; }
+    .status-path { flex:0 1 auto; min-width:0; height:20px; display:flex; align-items:center; margin:0 -6px; padding:0 6px; border:0; border-radius:5px; background:transparent; color:inherit; font-family:var(--font-mono); font-size:11px; }
+    .status-path:empty { display:none; }
+    .status-path:hover, .status-path[aria-expanded="true"] { background:var(--hover); color:var(--muted); }
+    .status-path:focus-visible { outline:2px solid var(--accent); outline-offset:-2px; }
     .status-path-head { flex:0 1 auto; min-width:2ch; overflow:hidden; text-overflow:ellipsis; }
     .status-path-tail { flex:none; max-width:420px; overflow:hidden; text-overflow:ellipsis; }
     .status-count { flex:none; }
@@ -3286,31 +3306,34 @@
     .spec-open-error-reason { font-size:11px; }
     .viewer-performance { display:inline-flex; align-items:center; gap:6px; }
     .viewer-performance::before { content:""; width:7px; height:7px; border-radius:50%; background:var(--ok); }
-    .search-summary-modal { position:absolute; inset:0; z-index:10; display:grid; place-items:center; padding:22px; background:rgba(16,28,26,.58); backdrop-filter:blur(4px); }
+    .search-summary-modal { position:absolute; inset:0; z-index:10; display:grid; place-items:center; padding:22px; background:rgba(8,10,13,.55); }
+    :root[data-theme="light"] .search-summary-modal { background:rgba(20,24,32,.28); }
     .search-summary-modal[hidden] { display:none; }
-    .search-summary-card { width:min(920px, 100%); max-height:min(82vh, 900px); display:flex; flex-direction:column; border:1px solid var(--line); border-radius:18px; background:var(--side); box-shadow:0 28px 90px rgba(7,20,17,.35); overflow:hidden; }
-    .search-summary-head { display:flex; align-items:flex-start; justify-content:space-between; gap:18px; padding:18px 20px 14px; border-bottom:1px solid var(--line); }
-    .search-summary-actions { display:flex; align-items:center; gap:7px; }
+    .search-summary-card { width:min(880px, 100%); max-height:min(82vh, 900px); display:flex; flex-direction:column; border:1px solid var(--line); border-radius:10px; background:var(--side); box-shadow:var(--shadow); color:var(--ink); font-size:12.5px; overflow:hidden; }
+    .search-summary-head { flex:none; display:flex; align-items:flex-start; justify-content:space-between; gap:16px; padding:14px 10px 12px 18px; border-bottom:1px solid var(--line); }
+    .search-summary-actions { display:flex; align-items:center; gap:6px; }
     .summary-export { position:relative; }
-    .summary-export-menu { position:absolute; z-index:3; top:calc(100% + 6px); right:0; width:150px; padding:5px; border:1px solid var(--line); border-radius:10px; background:var(--side); box-shadow:0 14px 38px rgba(0,0,0,.22); }
+    .summary-export-menu { position:absolute; z-index:3; top:calc(100% + 4px); right:0; width:150px; padding:4px; border:1px solid var(--line); border-radius:9px; background:var(--bg); box-shadow:0 10px 28px rgba(0,0,0,.28); }
     .summary-export-menu[hidden] { display:none; }
-    .summary-export-menu button { width:100%; height:34px; padding:0 9px; border:0; border-radius:7px; background:transparent; color:var(--ink); text-align:left; }
-    .summary-export-menu button:hover { background:var(--tint); color:var(--accent); }
-    .search-summary-title { font-size:20px; font-weight:820; letter-spacing:-.025em; }
-    .search-summary-sub { margin-top:4px; color:var(--muted); font-size:11px; }
-    .search-summary-body { overflow:auto; padding:10px 18px 22px; scrollbar-gutter:stable; }
-    .search-summary-spec { margin-top:10px; border:1px solid var(--line); border-radius:13px; overflow:hidden; }
-    .search-summary-spec-head { position:sticky; top:0; z-index:1; padding:11px 13px; background:var(--hover); color:var(--accent); font-weight:790; }
-    .search-summary-spec-head small { color:var(--muted); font-weight:650; margin-left:8px; }
-    .search-result-row { width:100%; display:grid; grid-template-columns:70px minmax(0,1fr); gap:10px; padding:12px 13px; text-align:left; border:0; border-top:1px solid var(--line); background:var(--side); color:var(--ink); cursor:pointer; }
+    .summary-export-menu button { width:100%; height:30px; padding:0 10px; border:0; border-radius:6px; background:transparent; color:var(--ink); font-size:12.5px; text-align:left; }
+    .summary-export-menu button:hover, .summary-export-menu button:focus-visible { background:var(--hover); outline:none; }
+    .search-summary-title { font-size:15px; font-weight:600; }
+    .search-summary-sub { margin-top:3px; color:var(--muted); font-size:12px; line-height:1.45; }
+    .search-summary-body { overflow:auto; padding:4px 18px 18px; scrollbar-gutter:stable; }
+    .search-summary-spec { margin-top:10px; border:1px solid var(--line); border-radius:8px; overflow:hidden; background:var(--bg); }
+    .search-summary-spec-head { position:sticky; top:0; z-index:1; padding:8px 12px; border-bottom:1px solid var(--line); background:var(--side); color:var(--ink); font-weight:600; }
+    .search-summary-spec-head small { margin-left:8px; color:var(--faint); font-size:11.5px; font-weight:400; }
+    .search-result-row { width:100%; display:grid; grid-template-columns:64px minmax(0,1fr); gap:10px; padding:9px 12px; border:0; border-top:1px solid var(--line); background:transparent; color:var(--ink); font-size:12.5px; text-align:left; cursor:pointer; }
+    .search-summary-spec-head + .search-result-row { border-top:0; }
     .search-result-row:hover { background:var(--hover); }
-    .search-result-row.active { background:var(--tint); box-shadow:inset 4px 0 0 var(--accent); }
-    .search-result-number { color:var(--muted); font-size:10px; font-weight:760; }
-    .search-result-context { font-size:12px; line-height:1.55; }
-    .search-result-context mark { background:var(--hit); color:inherit; border-radius:2px; padding:0 1px; }
-    .search-result-meta { margin-bottom:4px; color:var(--accent); font-size:10px; font-weight:760; }
+    .search-result-row:focus-visible { outline:2px solid var(--accent); outline-offset:-2px; }
+    .search-result-row.active { background:var(--tint); box-shadow:inset 2px 0 0 var(--accent); }
+    .search-result-number { color:var(--faint); font:11px/1.5 var(--font-mono); }
+    .search-result-context { font-size:12.5px; line-height:1.55; }
+    .search-result-context mark { padding:0 1px; border-radius:2px; background:var(--hit); color:inherit; }
+    .search-result-meta { margin-bottom:3px; color:var(--muted); font-size:11.5px; }
 
-    .toast { position: fixed; left: 50%; bottom: 24px; transform: translate(-50%, 20px); opacity: 0; pointer-events:none; z-index: 20; background:var(--ink); color:var(--bg); border-radius:11px; padding:12px 16px; box-shadow:0 12px 40px rgba(0,0,0,.25); font-size:13px; transition:.22s ease; max-width:min(560px, calc(100% - 28px)); text-align:center; }
+    .toast { position: fixed; left: 50%; bottom: 24px; transform: translate(-50%, 20px); opacity: 0; pointer-events:none; z-index: 80; background:var(--ink); color:var(--bg); border-radius:11px; padding:12px 16px; box-shadow:0 12px 40px rgba(0,0,0,.25); font-size:13px; transition:.22s ease; max-width:min(560px, calc(100% - 28px)); text-align:center; }
     .toast.show { opacity:1; transform:translate(-50%, 0); }
 
 
@@ -3318,14 +3341,9 @@
     @media (max-width: 820px) {
       #welcomeScreen { grid-template-columns:1fr; }
       .welcome-right { min-height:320px; border-left:0; border-top:1px solid var(--line); }
-      .summary-grid { grid-template-columns: repeat(2, 1fr); }
-      .package-info, .output-grid { grid-template-columns: 1fr; }
-      .viewer-launch { grid-template-columns:1fr; }
-      .search { min-width: 0; width:100%; }
-      .toolbar { width:100%; }
-      .exception-row { grid-template-columns: 110px 1fr; }
-      .status-pill { grid-column: 2; }
-      .spec-table th:nth-child(4), .spec-table td:nth-child(4), .spec-table th:nth-child(6), .spec-table td:nth-child(6) { display:none; }
+      .search { min-width:0; width:100%; }
+      .exception-row { grid-template-columns:110px 1fr; }
+      .status-pill { grid-column:2; }
     }
     @media (max-width: 899px) {
       .viewer-sidebar, #viewerApp.sidebar-collapsed .viewer-sidebar { display:none; position:absolute; top:0; bottom:0; left:0; width:min(var(--sidebar-width), 88vw); box-shadow:12px 0 40px rgba(0,0,0,.32); z-index:7; }
@@ -3333,12 +3351,11 @@
       .sidebar-resizer { display:none; }
     }
     @media (max-width: 540px) {
-      .shell { width:min(100% - 22px, 1180px); }
       .welcome-left { padding:24px 20px 16px; }
-      .summary-grid { gap:8px; }
-      .stat { padding:14px; }
-      .stat-value { font-size:23px; }
-      .dialog-tools .search { width:100%; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .project-panel { animation:none; }
+      .build-track-fill { transition:none; }
     }
   </style>
 </head>
@@ -3387,7 +3404,7 @@
     <button class="bar-menu-item" type="button" role="menuitem" data-project-action="folder">Open folder…</button>
     <button class="bar-menu-item" type="button" role="menuitem" data-project-action="zip">Open ZIP…</button>
     <div class="bar-menu-sep" role="separator"></div>
-    <button class="bar-menu-item" type="button" role="menuitem" data-project-action="details" aria-disabled="true">Project details…</button>
+    <button class="bar-menu-item" type="button" role="menuitem" data-project-action="details" aria-controls="projectPanel">Project details…</button>
     <div class="bar-menu-sep" role="separator"></div>
     <button class="bar-menu-item" type="button" role="menuitem" data-project-action="close">Close project</button>
   </div>
@@ -3396,9 +3413,9 @@
     <div class="bar-menu-sep" role="separator"></div>
     <button class="bar-menu-item" type="button" role="menuitem" data-more-action="reconciliation">Review reconciliation…</button>
     <button class="bar-menu-item" type="button" role="menuitem" data-more-action="audit">Export audit CSV</button>
-    <button class="bar-menu-item" type="button" role="menuitem" data-more-action="build" aria-disabled="true">Build combined PDF…</button>
+    <button class="bar-menu-item" type="button" role="menuitem" data-more-action="build">Build combined PDF…</button>
     <div class="bar-menu-sep" role="separator"></div>
-    <button class="bar-menu-item" type="button" role="menuitem" data-more-action="shortcuts" aria-disabled="true">Keyboard shortcuts</button>
+    <button class="bar-menu-item" type="button" role="menuitem" data-more-action="shortcuts">Keyboard shortcuts</button>
     <button class="bar-menu-item" type="button" role="menuitem" data-more-action="about">About &amp; updates</button>
   </div>
   <div id="facetPopover" class="bar-menu facet-popover" role="dialog" aria-labelledby="facetTitle" hidden>
@@ -3482,74 +3499,10 @@
     <div id="recentMenu" class="recent-menu" role="menu" hidden><button type="button" role="menuitem" data-recent-action="remove">Remove from list</button></div>
   </section>
 
-  <div class="shell">
-    <div class="shell-main">
-      <section id="workspace" aria-live="polite">
-        <div class="summary-grid">
-          <div class="stat"><div class="stat-label">XLSX index rows</div><div id="statIndex" class="stat-value">0</div></div>
-          <div class="stat"><div class="stat-label">Matched + included</div><div id="statMatched" class="stat-value good">0</div></div>
-          <div class="stat"><div class="stat-label">Folder-only + included</div><div id="statExtra" class="stat-value good">0</div></div>
-          <div class="stat"><div class="stat-label">Index rows not found</div><div id="statMissing" class="stat-value warn">0</div></div>
-          <div class="stat"><div class="stat-label">Rule-excluded PDFs</div><div id="statSkipped" class="stat-value warn">0</div></div>
-        </div>
-
-        <section class="panel">
-          <div class="panel-head">
-            <div><div class="panel-title">Package check</div><div id="packageStatus" class="panel-sub">Waiting for a package.</div></div>
-            <div class="toolbar">
-              <button id="exportManifestButton" class="btn" type="button" disabled>Export audit CSV</button>
-              <button id="exceptionsButton" class="btn" type="button" disabled>Review reconciliation</button>
-              <button id="newPackageButton" class="btn ghost" type="button">Change folder or ZIP</button>
-            </div>
-          </div>
-          <div class="package-info">
-            <div class="info-box"><div class="info-label">Excel index</div><div id="indexFileName" class="info-value">—</div></div>
-            <div class="info-box"><div class="info-label">Detected divisions</div><div id="divisionSummary" class="info-value">—</div></div>
-          </div>
-          <div id="progressWrap" class="progress-wrap">
-            <div class="progress-copy"><span id="progressLabel">Reading package…</span><span id="progressPercent">0%</span></div>
-            <div class="track"><div id="progressBar" class="bar"></div></div>
-          </div>
-        </section>
-
-        <section class="panel">
-          <div class="panel-head">
-            <div><div class="panel-title">Compilation manifest</div><div id="matchSubtitle" class="panel-sub">Every non-hyphen PDF that will be included, grouped by division.</div></div>
-            <div class="toolbar"><input id="matchSearch" class="search" type="search" placeholder="Search number, filename, status…" aria-label="Search compilation manifest"></div>
-          </div>
-          <div id="divisionList" class="division-list"></div>
-        </section>
-
-        <section class="panel">
-          <div class="viewer-launch">
-            <div>
-              <div class="viewer-launch-title">Browse the complete spec set here</div>
-              <div class="viewer-launch-copy">Use a clickable, searchable table of contents without first creating one enormous combined PDF. The viewer loads one source spec at a time, renders only the current page and a two-page buffer on each side, and can optionally search the text of every included spec.</div>
-              <div class="viewer-proof"><span>Same filtered manifest</span><span>Virtualized spec list</span><span>Optional all-spec search</span><span>Sharp page rendering</span><span>Bounded PDF loading</span></div>
-            </div>
-            <button id="openViewerButton" class="btn primary" type="button" disabled>Open Spec Viewer</button>
-          </div>
-        </section>
-
-        <section class="panel">
-          <div class="panel-head">
-            <div><div class="panel-title">Optional: export a combined PDF</div><div class="panel-sub">Use this only when a single handoff file is required. Daily browsing will be much faster in the Spec Viewer above.</div></div>
-          </div>
-          <div class="output-grid">
-            <div class="field-wrap"><label for="projectTitle">PDF title</label><input id="projectTitle" class="field" value="Project Specifications" maxlength="120"></div>
-            <div class="field-wrap"><label for="outputName">Download filename</label><input id="outputName" class="field" value="Project_Specifications.pdf" maxlength="120"></div>
-            <button id="buildButton" class="btn dark" type="button" disabled>Build optimized PDF</button>
-          </div>
-          <div class="build-note">Optional DAT, APP, hyphenated building, and TBL files follow the choices made above and are deselected by default. Selected optional files may keep duplicate spec numbers; standard specifications keep only the highest filename r#. Index matches receive the XLSX description, discipline, revision, and date; remaining included files are labeled “Folder only.” The lossless optimizer does not rasterize pages or lower image quality.</div>
-        </section>
-      </section>
-    </div>
-  </div>
-
   <dialog id="updateDialog" aria-labelledby="updateDialogTitle">
     <div class="dialog-head">
-      <div><div id="updateDialogTitle" class="dialog-title">Spec Navigator updates</div><div id="updateDialogSub" class="panel-sub">Current version v1.0.0</div></div>
-      <button id="updateDialogClose" class="close" type="button" aria-label="Close update window">×</button>
+      <div><div id="updateDialogTitle" class="dialog-title">Spec Navigator updates</div><div id="updateDialogSub" class="dialog-sub">Current version v1.0.0</div></div>
+      <button id="updateDialogClose" class="close" type="button" aria-label="Close update window" title="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m7 7 10 10M17 7 7 17"/></svg></button>
     </div>
     <div class="tabs" role="tablist" aria-label="Version information">
       <button id="updateTab" class="tab" type="button" role="tab" aria-selected="false">Update</button>
@@ -3563,8 +3516,8 @@
 
   <dialog id="exceptionsDialog" aria-labelledby="exceptionsTitle">
     <div class="dialog-head">
-      <div><div id="exceptionsTitle" class="dialog-title">File audit</div><div class="panel-sub">See exactly what is included, missing from the folder, or deliberately excluded.</div></div>
-      <button id="closeDialog" class="close" type="button" aria-label="Close">×</button>
+      <div><div id="exceptionsTitle" class="dialog-title">File audit</div><div class="dialog-sub">See exactly what is included, missing from the folder, or deliberately excluded.</div></div>
+      <button id="closeDialog" class="close" type="button" aria-label="Close" title="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m7 7 10 10M17 7 7 17"/></svg></button>
     </div>
     <div class="tabs" role="tablist">
       <button id="missingTab" class="tab active" type="button" role="tab" aria-selected="true">Index not found <span id="missingBadge" class="badge">0</span></button>
@@ -3578,6 +3531,91 @@
     <div id="exceptionBody" class="dialog-body"></div>
     <div class="dialog-foot"><button id="doneDialog" class="btn primary" type="button">Done</button></div>
   </dialog>
+
+  <dialog id="buildPdfDialog" aria-labelledby="buildPdfTitle">
+    <div class="dialog-head">
+      <div><div id="buildPdfTitle" class="dialog-title">Build combined PDF</div><div class="dialog-sub">One handoff file with a clickable table of contents. Daily browsing is faster in the viewer.</div></div>
+      <button id="buildPdfClose" class="close" type="button" aria-label="Close" title="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m7 7 10 10M17 7 7 17"/></svg></button>
+    </div>
+    <div class="build-fields">
+      <div class="field-wrap"><label for="projectTitle">PDF title</label><input id="projectTitle" class="field" value="Project Specifications" maxlength="120"></div>
+      <div class="field-wrap"><label for="outputName">File name</label><input id="outputName" class="field" value="Project_Specifications.pdf" maxlength="120" spellcheck="false"></div>
+    </div>
+    <div class="build-note">Optional files follow the choices in the Project panel and may repeat spec numbers. Standard specifications keep only the highest filename r#. The lossless optimizer never rasterizes pages or lowers image quality.</div>
+    <div id="buildProgress" class="build-progress" hidden>
+      <div class="build-progress-copy"><span id="buildProgressLabel"></span><span id="buildProgressPercent">0%</span></div>
+      <div class="build-track"><div id="buildProgressBar" class="build-track-fill"></div></div>
+    </div>
+    <div id="buildStatus" class="build-status" role="status" aria-live="polite"></div>
+    <div class="dialog-foot"><button id="buildPdfCancel" class="btn" type="button">Close</button><button id="buildButton" class="btn primary" type="button">Build PDF</button></div>
+  </dialog>
+
+  <aside id="projectPanel" class="project-panel" role="dialog" aria-labelledby="projectPanelTitle" tabindex="-1" hidden>
+    <div class="pp-head">
+      <h2 id="projectPanelTitle" class="pp-title">Project</h2>
+      <button id="projectPanelClose" class="bar-icon" type="button" aria-label="Close project details" title="Close (Esc)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m7 7 10 10M17 7 7 17"/></svg></button>
+    </div>
+    <div class="pp-body">
+      <section class="pp-section" aria-labelledby="ppSourceTitle">
+        <h3 id="ppSourceTitle" class="pp-label">Source</h3>
+        <code id="projectSource" class="pp-path"></code>
+        <dl class="pp-rows">
+          <div class="pp-row"><dt>Sync</dt><dd id="projectSyncState"></dd></div>
+          <div class="pp-row"><dt>Last scanned</dt><dd id="projectLastScanned"></dd></div>
+        </dl>
+        <div class="pp-buttons"><button id="rescanNow" class="btn" type="button">Rescan now</button></div>
+      </section>
+      <section class="pp-section" aria-labelledby="ppCountsTitle">
+        <h3 id="ppCountsTitle" class="pp-label">Reconciliation</h3>
+        <dl id="projectCounts" class="pp-rows pp-counts">
+          <div class="pp-row"><dt>Index rows</dt><dd data-count="index">0</dd></div>
+          <div class="pp-row"><dt>Matched</dt><dd data-count="matched">0</dd></div>
+          <div class="pp-row"><dt>Folder only</dt><dd data-count="folder">0</dd></div>
+          <div class="pp-row"><dt>Index rows not found</dt><dd data-count="missing">0</dd></div>
+          <div class="pp-row"><dt>Rule-excluded</dt><dd data-count="excluded">0</dd></div>
+        </dl>
+        <p id="projectRemoved" class="pp-removed" hidden></p>
+      </section>
+      <section class="pp-section" aria-labelledby="ppOptionalTitle">
+        <h3 id="ppOptionalTitle" class="pp-label">Include optional files</h3>
+        <div class="welcome-options" role="group" aria-labelledby="ppOptionalTitle">
+          <label class="welcome-option"><input id="panelRuleDat" class="welcome-check" type="checkbox" data-inclusion-rule="dat"><span>Data sheets</span><span class="welcome-option-code">DAT</span></label>
+          <label class="welcome-option"><input id="panelRuleApp" class="welcome-check" type="checkbox" data-inclusion-rule="app"><span>Appendices</span><span class="welcome-option-code">APP</span></label>
+          <label class="welcome-option"><input id="panelRuleHyphen" class="welcome-check" type="checkbox" data-inclusion-rule="hyphen"><span>Building files</span><span class="welcome-option-code">X-##</span></label>
+          <label class="welcome-option"><input id="panelRuleTbl" class="welcome-check" type="checkbox" data-inclusion-rule="tbl"><span>Tables</span><span class="welcome-option-code">TBL</span></label>
+        </div>
+      </section>
+      <section class="pp-section pp-actions" aria-label="Project actions">
+        <button id="reviewReconciliation" class="pp-action" type="button">Review reconciliation…</button>
+        <button id="exportManifestButton" class="pp-action" type="button">Export audit CSV</button>
+        <button id="openBuildPdf" class="pp-action" type="button">Build combined PDF…</button>
+        <button id="changeSource" class="pp-action" type="button">Change source…</button>
+      </section>
+      <p class="pp-note">For a OneDrive or SharePoint folder, right-click it in File Explorer and choose <em>Always keep on this device</em>.</p>
+    </div>
+  </aside>
+
+  <div id="shortcutOverlay" class="shortcut-overlay" hidden>
+    <div class="shortcut-card" role="dialog" aria-modal="true" aria-labelledby="shortcutTitle">
+      <div class="shortcut-head">
+        <h2 id="shortcutTitle" class="shortcut-title">Keyboard shortcuts</h2>
+        <button id="shortcutOverlayClose" class="close" type="button" aria-label="Close keyboard shortcuts" title="Close (Esc)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m7 7 10 10M17 7 7 17"/></svg></button>
+      </div>
+      <dl class="shortcut-list">
+        <div class="shortcut-row"><dt>Open project folder</dt><dd><kbd>Ctrl+O</kbd></dd></div>
+        <div class="shortcut-row"><dt>Open ZIP archive</dt><dd><kbd>Ctrl+Shift+O</kbd></dd></div>
+        <div class="shortcut-row"><dt>Go to spec number or title</dt><dd><kbd>Ctrl+P</kbd></dd></div>
+        <div class="shortcut-row"><dt>Find in specs</dt><dd><kbd>Ctrl+F</kbd></dd></div>
+        <div class="shortcut-row"><dt>Next / previous match</dt><dd><kbd>Enter / Shift+Enter</kbd></dd></div>
+        <div class="shortcut-row"><dt>Previous / next spec</dt><dd><kbd>[ / ]</kbd></dd></div>
+        <div class="shortcut-row"><dt>Highlighter</dt><dd><kbd>H</kbd></dd></div>
+        <div class="shortcut-row"><dt>Zoom in / out</dt><dd><kbd>Ctrl/Cmd + / −</kbd></dd></div>
+        <div class="shortcut-row"><dt>Fit width</dt><dd><kbd>Ctrl/Cmd 0</kbd></dd></div>
+        <div class="shortcut-row"><dt>Close a menu, panel or the find bar</dt><dd><kbd>Esc</kbd></dd></div>
+        <div class="shortcut-row"><dt>Show keyboard shortcuts</dt><dd><kbd>?</kbd></dd></div>
+      </dl>
+    </div>
+  </div>
 
   <main id="viewerApp" class="find-closed" aria-labelledby="viewerCurrentTitle">
     <div class="viewer-app">
@@ -3633,7 +3671,7 @@
               <div><div id="viewerSearchSummaryTitle" class="search-summary-title">Search summary</div><div id="viewerSearchSummarySub" class="search-summary-sub">Every occurrence, grouped by specification.</div></div>
               <div class="search-summary-actions">
                 <div class="summary-export"><button id="viewerSearchSummaryExport" class="viewer-tool" type="button" aria-expanded="false" aria-controls="viewerSearchSummaryExportMenu">Export as…</button><div id="viewerSearchSummaryExportMenu" class="summary-export-menu" hidden><button type="button" data-summary-export="docx">Word (.docx)</button><button type="button" data-summary-export="xlsx">Excel (.xlsx)</button><button type="button" data-summary-export="pdf">PDF (.pdf)</button></div></div>
-                <button id="viewerSearchSummaryClose" class="close" type="button" aria-label="Close search summary">×</button>
+                <button id="viewerSearchSummaryClose" class="close" type="button" aria-label="Close search summary" title="Close (Esc)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m7 7 10 10M17 7 7 17"/></svg></button>
               </div>
             </div>
             <div id="viewerSearchSummaryBody" class="search-summary-body"></div>
@@ -3642,7 +3680,7 @@
       </div>
       <div id="statusBar" class="status-bar">
         <span id="statusSync" class="status-sync"></span>
-        <span id="statusPath" class="status-path"></span>
+        <button id="statusPath" class="status-path" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="projectPanel"></button>
         <span id="statusCount" class="status-count"></span>
         <span id="statusNotice" class="status-notice"></span>
       </div>
@@ -4148,7 +4186,7 @@ startxref
     };
     const state = {
       entries: [], indexEntry: null, rows: [], matches: [], missing: [], extras: [],
-      divisions: new Map(), excludedFiles: [], lastOptimization: null, exceptionTab: 'missing', busy: false, packageName: '',
+      excludedFiles: [], lastOptimization: null, exceptionTab: 'missing', busy: false, packageName: '', scannedAt: 0,
       inclusionRules:{...DEFAULT_INCLUSION_RULES,...(preferences.inclusionRules || {})}, project:null
     };
     const viewerWheelZoom = { factor:1, origin:null, frame:0 };
@@ -4186,6 +4224,9 @@ startxref
     };
     // The one open bar popover (project switcher, ⋯ menu or facet popover) and its trigger.
     let barPopover = null;
+    // Where focus returns when the Project panel or the shortcut overlay closes.
+    let projectPanelReturnFocus = null;
+    let shortcutOverlayReturnFocus = null;
 
     const welcomeScreen = el('welcomeScreen');
 
@@ -4210,8 +4251,9 @@ startxref
     setupWindowControls();
     const zipInput = el('zipInput');
     const folderInput = el('folderInput');
-    const workspace = el('workspace');
     const dialog = el('exceptionsDialog');
+    const buildDialog = el('buildPdfDialog');
+    const projectPanel = el('projectPanel');
     const viewerApp = el('viewerApp');
     const updateDialog = el('updateDialog');
 
@@ -4250,7 +4292,9 @@ startxref
     el('recentMenu').addEventListener('click', handleRecentMenuClick);
     document.addEventListener('pointerdown', event => { if (!el('recentMenu').hidden && !el('recentMenu').contains(event.target)) closeRecentMenu(); });
     window.addEventListener('blur', closeRecentMenu);
-    document.addEventListener('keydown', handleWelcomeShortcuts);
+    // Registered first: while the shortcut overlay is open it is modal, so no later key handler runs.
+    document.addEventListener('keydown', handleShortcutOverlayKeys);
+    document.addEventListener('keydown', handleOpenShortcuts);
     ['dragenter','dragover'].forEach(type => welcomeScreen.addEventListener(type, event => { event.preventDefault(); welcomeScreen.classList.add('dragover'); }));
     welcomeScreen.addEventListener('dragleave', event => { if (!welcomeScreen.contains(event.relatedTarget)) welcomeScreen.classList.remove('dragover'); });
     welcomeScreen.addEventListener('drop', event => {
@@ -4270,19 +4314,30 @@ startxref
     });
     zipInput.addEventListener('cancel', takePendingPickerProjectId);
     folderInput.addEventListener('cancel', takePendingPickerProjectId);
-    el('newPackageButton').addEventListener('click', resetApp);
-    el('exceptionsButton').addEventListener('click', openExceptions);
-    el('closeDialog').addEventListener('click', () => dialog.close());
-    el('doneDialog').addEventListener('click', () => dialog.close());
+    el('closeDialog').addEventListener('click', () => closeModalDialog(dialog));
+    el('doneDialog').addEventListener('click', () => closeModalDialog(dialog));
     el('missingTab').addEventListener('click', () => setExceptionTab('missing'));
     el('extraTab').addEventListener('click', () => setExceptionTab('extra'));
     el('skippedTab').addEventListener('click', () => setExceptionTab('skipped'));
     el('exceptionSearch').addEventListener('input', renderExceptions);
-    el('matchSearch').addEventListener('input', renderMatches);
     el('exportCsv').addEventListener('click', exportExceptionCsv);
     el('exportManifestButton').addEventListener('click', exportManifestCsv);
     el('buildButton').addEventListener('click', buildPdf);
-    el('openViewerButton').addEventListener('click', openViewer);
+    el('buildPdfClose').addEventListener('click', () => closeModalDialog(buildDialog));
+    el('buildPdfCancel').addEventListener('click', () => closeModalDialog(buildDialog));
+    el('openBuildPdf').addEventListener('click', openBuildPdfDialog);
+    el('reviewReconciliation').addEventListener('click', openExceptions);
+    el('rescanNow').addEventListener('click', rescanProject);
+    el('changeSource').addEventListener('click', changeProjectSource);
+    el('projectPanelClose').addEventListener('click', () => closeProjectPanel(true));
+    el('statusPath').addEventListener('click', () => { if (projectPanel.hidden) openProjectPanel(el('statusPath')); else closeProjectPanel(true); });
+    // Dialogs opened from the panel sit above it, so working in them keeps the panel open.
+    document.addEventListener('pointerdown', event => {
+      if (projectPanel.hidden || projectPanel.contains(event.target) || el('statusPath').contains(event.target) || event.target.closest?.('dialog, #shortcutOverlay')) return;
+      closeProjectPanel(false);
+    });
+    el('shortcutOverlayClose').addEventListener('click', () => toggleShortcutOverlay(false));
+    el('shortcutOverlay').addEventListener('click', event => { if (event.target === el('shortcutOverlay')) toggleShortcutOverlay(false); });
     el('specOpenErrorCopy').addEventListener('click', copySpecOpenErrorPath);
     el('sidebarToggle').addEventListener('click', toggleViewerSidebar);
     el('projectSwitcher').addEventListener('click', () => toggleBarPopover(el('projectMenu'),el('projectSwitcher'),renderProjectMenu));
@@ -4462,25 +4517,43 @@ startxref
       applyTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
     }
 
+    // The welcome window and the Project panel each carry a copy of every checkbox; both follow state.
     function syncInclusionRuleControls() {
       for (const [rule,enabled] of Object.entries(state.inclusionRules)) {
-        const input = document.querySelector(`[data-inclusion-rule="${rule}"]`);
-        if (input) input.checked = Boolean(enabled);
+        for (const input of document.querySelectorAll(`[data-inclusion-rule="${rule}"]`)) input.checked = Boolean(enabled);
       }
     }
 
+    // Re-reconciles the loaded project. From the viewer this is the panel's rescan: the viewer reopens on
+    // the same spec and page with the new list, and the panel stays open.
     function changeInclusionRules(event) {
       const rule = event.target?.dataset?.inclusionRule;
       if (!Object.hasOwn(DEFAULT_INCLUSION_RULES,rule)) return;
       state.inclusionRules[rule] = Boolean(event.target.checked);
+      syncInclusionRuleControls();
       savePreferences();
       if (!state.rows.length || state.busy) return;
-      if (document.body.dataset.view === 'viewer') closeViewer();
+      const inViewer = document.body.dataset.view === 'viewer';
+      const panelOpen = !projectPanel.hidden;
+      const panelReturnFocus = projectPanelReturnFocus;
+      if (inViewer) closeViewer();
       reconcile();
       renderAll();
       if (state.project) {
         const specCount = getCompilationItems().length;
         saveRecentProjects(recentProjects().map(entry => entry.projectId === state.project.projectId ? {...entry, specCount} : entry));
+      }
+      if (inViewer && !getCompilationItems().length) {
+        showWelcomeError('No specification PDFs are included with these optional file choices. Tick a file type below, then open the project again.');
+        return;
+      }
+      if (inViewer) {
+        openViewer();
+        if (panelOpen && document.body.dataset.view === 'viewer') {
+          projectPanelReturnFocus = panelReturnFocus;
+          showProjectPanel();
+          if (projectPanel.contains(event.target)) event.target.focus();
+        }
       }
       toast('Optional file choices updated.');
     }
@@ -4835,16 +4908,18 @@ startxref
       if (action === 'remove' && projectId) removeRecentProject(projectId);
     }
 
-    function handleWelcomeShortcuts(event) {
+    // Ctrl+O / Ctrl+Shift+O open the pickers from the welcome window and from the viewer.
+    function handleOpenShortcuts(event) {
       if (event.key === 'Escape' && !el('recentMenu').hidden) { closeRecentMenu(); return; }
-      if (document.body.dataset.view !== 'welcome' || document.querySelector('dialog[open]')) return;
+      if (document.querySelector('dialog[open]')) return;
       if (!(event.ctrlKey || event.metaKey) || event.altKey || event.key.toLowerCase() !== 'o') return;
       event.preventDefault();
       if (event.shiftKey) chooseZip(); else chooseFolder();
     }
 
+    // A modal dialog owns the keyboard (the browser closes it on Escape), so nothing here acts behind it.
     function handleViewerShortcuts(event) {
-      if (document.body.dataset.view !== 'viewer') return;
+      if (document.body.dataset.view !== 'viewer' || document.querySelector('dialog[open]')) return;
       const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(event.target?.tagName) || event.target?.isContentEditable;
       const command = event.ctrlKey || event.metaKey;
       if (command && event.key.toLowerCase() === 'f') {
@@ -4865,6 +4940,8 @@ startxref
         event.preventDefault(); closeViewerZoomMenu(); el('viewerZoomMenu').focus();
       } else if (event.key === 'Escape' && barPopover) {
         event.preventDefault(); closeBarPopover(true);
+      } else if (event.key === 'Escape' && !projectPanel.hidden) {
+        event.preventDefault(); closeProjectPanel(true);
       } else if (event.key === 'Escape' && viewerApp.classList.contains('sidebar-open')) {
         event.preventDefault(); setSidebarOverlayOpen(false); el('sidebarToggle').focus();
       } else if (!typing && !command && !event.altKey && event.key.toLowerCase() === 'h') {
@@ -5044,6 +5121,7 @@ startxref
       }
       if (item.dataset.projectAction === 'folder') chooseFolder();
       else if (item.dataset.projectAction === 'zip') chooseZip();
+      else if (item.dataset.projectAction === 'details') openProjectPanel(el('projectSwitcher'));
       else if (item.dataset.projectAction === 'close') closeProject();
     }
 
@@ -5062,7 +5140,134 @@ startxref
       const action = item.dataset.moreAction;
       if (action === 'reconciliation') openExceptions();
       else if (action === 'audit') exportManifestCsv();
+      else if (action === 'build') openBuildPdfDialog();
+      else if (action === 'shortcuts') toggleShortcutOverlay(true);
       else if (action === 'about') openUpdateDialog(updater.info ? 'update' : 'changelog',true);
+    }
+
+    // The Project panel (§5.4): a right sheet over the viewer. Focus moves in on open and back on close.
+    function openProjectPanel(trigger) {
+      if (!state.project || document.body.dataset.view !== 'viewer') return;
+      closeBarPopover();
+      projectPanelReturnFocus = trigger || document.activeElement;
+      showProjectPanel();
+      projectPanel.focus();
+    }
+
+    function showProjectPanel() {
+      renderProjectPanel();
+      projectPanel.hidden = false;
+      el('statusPath').setAttribute('aria-expanded','true');
+    }
+
+    function closeProjectPanel(restoreFocus = false) {
+      if (projectPanel.hidden) return;
+      projectPanel.hidden = true;
+      el('statusPath').setAttribute('aria-expanded','false');
+      const target = projectPanelReturnFocus;
+      projectPanelReturnFocus = null;
+      if (restoreFocus && target?.isConnected) target.focus();
+    }
+
+    function renderProjectPanel() {
+      const project = state.project;
+      el('projectPanelTitle').textContent = project?.name || 'Project';
+      el('projectSource').textContent = project?.path || '';
+      el('projectSource').title = project?.path || '';
+      el('projectSyncState').textContent = projectSyncLabel();
+      el('projectLastScanned').textContent = projectLastScannedLabel();
+      el('rescanNow').disabled = !canRescanProject();
+      el('changeSource').disabled = !project;
+      const compilationCount = getCompilationItems().length;
+      const counts = {index:state.rows.length, matched:state.matches.length, folder:state.extras.length, missing:state.missing.length, excluded:state.excludedFiles.length};
+      for (const node of el('projectCounts').querySelectorAll('[data-count]')) node.textContent = (counts[node.dataset.count] ?? 0).toLocaleString();
+      renderProjectRemoved();
+      el('reviewReconciliation').disabled = !(state.missing.length || state.extras.length || state.excludedFiles.length);
+      el('exportManifestButton').disabled = !(state.rows.length || compilationCount || state.excludedFiles.length);
+      el('openBuildPdf').disabled = !compilationCount;
+    }
+
+    // Source state for the panel. Synced folders (Task 11) replace these four with live sync data.
+    function projectSyncLabel() {
+      if (!state.project) return '';
+      return state.project.sourceType === 'zip' ? 'Snapshot (ZIP)' : 'Folder';
+    }
+
+    function projectLastScannedLabel() {
+      return state.scannedAt ? SpecNav.formatLastOpened(state.scannedAt) : '';
+    }
+
+    function canRescanProject() {
+      return state.project?.sourceType === 'folder';
+    }
+
+    // Specs that disappeared since the last scan; nothing reports them until synced folders exist.
+    function renderProjectRemoved() {
+      el('projectRemoved').textContent = '';
+      el('projectRemoved').hidden = true;
+    }
+
+    // Re-reads the folder through the same path as reopening it from the recent list.
+    function rescanProject() {
+      if (!canRescanProject()) return;
+      if (state.busy) return toast('Please wait for the current task to finish.');
+      const projectId = state.project.projectId;
+      closeProjectPanel(false);
+      if (recentProjects().some(entry => entry.projectId === projectId)) openRecentProject(projectId);
+      else chooseFolder({projectId});
+    }
+
+    // Same picker as Locate… on a moved project: the new source keeps this projectId, so highlights follow.
+    function changeProjectSource() {
+      if (!state.project) return;
+      if (state.busy) return toast('Please wait for the current task to finish.');
+      const {projectId, sourceType} = state.project;
+      closeProjectPanel(false);
+      if (sourceType === 'zip') chooseZip({projectId});
+      else chooseFolder({projectId});
+    }
+
+    function toggleShortcutOverlay(open) {
+      const overlay = el('shortcutOverlay');
+      const show = typeof open === 'boolean' ? open : overlay.hidden;
+      if (show === !overlay.hidden) return;
+      if (show) {
+        closeBarPopover();
+        shortcutOverlayReturnFocus = document.activeElement;
+        overlay.hidden = false;
+        el('shortcutOverlayClose').focus();
+        return;
+      }
+      overlay.hidden = true;
+      const target = shortcutOverlayReturnFocus;
+      shortcutOverlayReturnFocus = null;
+      if (target?.isConnected) target.focus();
+    }
+
+    // ? opens the overlay anywhere outside a text field. While it is open it is modal: Esc or ? closes it,
+    // and no other key handler runs.
+    function handleShortcutOverlayKeys(event) {
+      if (!el('shortcutOverlay').hidden) {
+        if (event.key === 'Escape' || event.key === '?') { event.preventDefault(); toggleShortcutOverlay(false); }
+        event.stopImmediatePropagation();
+        return;
+      }
+      if (event.key !== '?' || event.ctrlKey || event.metaKey || event.altKey) return;
+      const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(event.target?.tagName) || event.target?.isContentEditable;
+      if (typing || document.querySelector('dialog[open]')) return;
+      event.preventDefault();
+      toggleShortcutOverlay(true);
+    }
+
+    function showModalDialog(dialogElement) {
+      if (dialogElement.open) return;
+      if (typeof dialogElement.showModal === 'function') dialogElement.showModal();
+      else dialogElement.setAttribute('open','');
+    }
+
+    function closeModalDialog(dialogElement) {
+      if (typeof dialogElement.close === 'function') dialogElement.close();
+      else dialogElement.removeAttribute('open');
     }
 
     function compareVersions(remote, local) {
@@ -5165,15 +5370,12 @@ startxref
 
     async function openUpdateDialog(tab = 'changelog', checkIfNeeded = false) {
       setUpdateDialogTab(tab);
-      if (typeof updateDialog.showModal === 'function') {
-        if (!updateDialog.open) updateDialog.showModal();
-      } else updateDialog.setAttribute('open','');
+      showModalDialog(updateDialog);
       if (checkIfNeeded && updater.status === 'idle') await checkForAppUpdate();
     }
 
     function closeUpdateDialog() {
-      if (typeof updateDialog.close === 'function') updateDialog.close();
-      else updateDialog.removeAttribute('open');
+      closeModalDialog(updateDialog);
     }
 
     function setUpdateDialogTab(tab) {
@@ -5342,22 +5544,20 @@ startxref
       clearTimeout(toast.timer); toast.timer = setTimeout(() => t.classList.remove('show'), ms);
     }
 
-    function setProgress(percent, label) {
-      const value = Math.max(0, Math.min(100, Math.round(percent)));
-      el('progressWrap').classList.add('visible');
-      el('progressBar').style.width = value + '%';
-      el('progressPercent').textContent = value + '%';
-      if (label) {
-        el('progressLabel').textContent = label;
-        setWelcomeStatus(label);
-      }
+    function clearWelcomeStatusLater(delay = 700) {
+      setTimeout(() => { if (!state.busy) setWelcomeStatus(''); }, delay);
     }
 
-    function hideProgress(delay = 700) {
-      setTimeout(() => {
-        el('progressWrap').classList.remove('visible');
-        if (!state.busy) setWelcomeStatus('');
-      }, delay);
+    function setBuildProgress(percent, label) {
+      const value = Math.max(0, Math.min(100, Math.round(percent)));
+      el('buildProgress').hidden = false;
+      el('buildProgressBar').style.width = `${value}%`;
+      el('buildProgressPercent').textContent = `${value}%`;
+      if (label) el('buildProgressLabel').textContent = label;
+    }
+
+    function hideBuildProgress(delay = 700) {
+      setTimeout(() => { if (!state.busy) el('buildProgress').hidden = true; }, delay);
     }
 
     async function handleDrop(event) {
@@ -5415,8 +5615,8 @@ startxref
       state.busy = true;
       clearWelcomeError();
       resetData();
-      workspace.classList.add('visible');
-      setProgress(4, 'Opening ZIP package…');
+      setWelcomeStatus('Opening ZIP package…');
+      let loaded = false;
       try {
         const packageName = file.name.replace(/\.zip$/i, '');
         state.project = await resolveProject({sourceType:'zip', name:packageName, path:source.path || file.name, projectId:source.projectId});
@@ -5428,12 +5628,14 @@ startxref
           getBytes: () => z.async('arraybuffer')
         }));
         state.packageName = packageName;
-        setProgress(20, `Indexed ${state.entries.length.toLocaleString()} files…`);
+        setWelcomeStatus(`Indexed ${state.entries.length.toLocaleString()} files…`);
         await analyzePackage();
         rememberProject(null);
+        loaded = true;
       } catch (error) {
         failLoad(error, 'That ZIP could not be opened');
       } finally { state.busy = false; }
+      if (loaded) openViewer();
     }
 
     async function loadFiles(files, packageName, source = {}) {
@@ -5441,8 +5643,8 @@ startxref
       state.busy = true;
       clearWelcomeError();
       resetData();
-      workspace.classList.add('visible');
-      setProgress(6, 'Reading project folder…');
+      setWelcomeStatus('Reading project folder…');
+      let loaded = false;
       try {
         state.project = await resolveProject({sourceType:'folder', name:packageName, path:source.path || packageName, handle:source.handle || null, projectId:source.projectId});
         setAppTitle(state.project.name);
@@ -5450,12 +5652,14 @@ startxref
           name: f.name, path: normalizePath(filePath(f)), size: f.size, getBytes: () => f.arrayBuffer()
         }));
         state.packageName = packageName;
-        setProgress(20, `Indexed ${state.entries.length.toLocaleString()} files…`);
+        setWelcomeStatus(`Indexed ${state.entries.length.toLocaleString()} files…`);
         await analyzePackage();
         rememberProject(source.handle || null);
+        loaded = true;
       } catch (error) {
         failLoad(error, 'That folder could not be read');
       } finally { state.busy = false; }
+      if (loaded) openViewer();
     }
 
     function filePath(file) { return file.webkitRelativePath || file.__relativePath || file.name; }
@@ -5467,22 +5671,17 @@ startxref
       const workbookCandidates = state.entries.filter(e => /\.xlsx?$/i.test(e.name) && !/^~\$/i.test(e.name));
       if (!workbookCandidates.length) throw new Error('No specifications index was found. The project needs “Current Project Specifications Index.xlsx” (or another .xlsx or .xls index) in its folder.');
       state.indexEntry = workbookCandidates.sort((a,b) => indexScore(b) - indexScore(a) || a.path.length - b.path.length)[0];
-      el('indexFileName').textContent = state.indexEntry.path;
-      setProgress(32, 'Reading the specification index…');
+      setWelcomeStatus('Reading the specification index…');
       const bytes = await state.indexEntry.getBytes();
       state.rows = parseWorkbook(bytes, state.indexEntry.name);
-      setProgress(54, `Found ${state.rows.length.toLocaleString()} index rows…`);
+      setWelcomeStatus(`Found ${state.rows.length.toLocaleString()} index rows…`);
       reconcile();
-      setProgress(90, 'Preparing division summary…');
+      state.scannedAt = Date.now();
       renderAll();
       if (!getCompilationItems().length) throw new Error('No specification PDFs could be included. Check this is the project root, or include optional file types, then open the project again.');
-      setProgress(100, 'Package reconciliation complete');
-      hideProgress();
+      setWelcomeStatus('Package reconciliation complete');
+      clearWelcomeStatusLater();
       toast(`Ready: ${state.matches.length} specifications matched.`);
-      const completedPackage = state.packageName;
-      if (location.hash !== '#qa') setTimeout(() => {
-        if (!state.busy && state.packageName === completedPackage && getCompilationItems().length && document.body.dataset.view !== 'viewer') openViewer();
-      }, 100);
     }
 
     function indexScore(entry) {
@@ -5672,7 +5871,6 @@ startxref
       }
       state.extras = pdfs.filter(p => !p.used).sort(sortPdfs);
       state.matches.sort(sortMatches);
-      state.divisions = groupMatches(getCompilationItems());
     }
 
     function hasHyphenBelowDivision(path) {
@@ -5708,58 +5906,17 @@ startxref
       return [...state.matches, ...state.extras.map(folderOnlyItem)].sort(sortMatches);
     }
 
-    function groupMatches(matches) {
-      const map = new Map();
-      for (const match of matches) {
-        const key = `${String(match.division.number).padStart(3,'0')}|${match.division.label}`;
-        if (!map.has(key)) map.set(key, { ...match.division, matches: [] });
-        map.get(key).matches.push(match);
-      }
-      return map;
-    }
-
     function renderAll() {
-      el('statIndex').textContent = state.rows.length.toLocaleString();
-      el('statMatched').textContent = state.matches.length.toLocaleString();
-      el('statMissing').textContent = state.missing.length.toLocaleString();
-      el('statExtra').textContent = state.extras.length.toLocaleString();
-      el('statSkipped').textContent = state.excludedFiles.length.toLocaleString();
       el('missingBadge').textContent = state.missing.length.toLocaleString();
       el('extraBadge').textContent = state.extras.length.toLocaleString();
       el('skippedBadge').textContent = state.excludedFiles.length.toLocaleString();
-      const compilationItems = getCompilationItems();
-      const exclusionCounts = state.excludedFiles.reduce((counts,item) => { counts[item.exclusionType]=(counts[item.exclusionType]||0)+1; return counts; }, {});
-      const includedOptional = compilationItems.filter(item => item.pdf.optional).length;
-      const excludedSummary = Object.entries(exclusionCounts).map(([label,count]) => `${count.toLocaleString()} ${label}`).join(', ');
-      el('packageStatus').textContent = `${compilationItems.length.toLocaleString()} PDFs are available in the Spec Viewer and optional PDF export: ${state.matches.length.toLocaleString()} matched to the XLSX and ${state.extras.length.toLocaleString()} included from the folder only${includedOptional ? `, including ${includedOptional.toLocaleString()} selected optional file${includedOptional === 1 ? '' : 's'}` : ''}. ${state.excludedFiles.length.toLocaleString()} excluded${excludedSummary ? ` (${excludedSummary})` : ''}.`;
-      const divisionValues = [...state.divisions.values()];
-      el('divisionSummary').textContent = divisionValues.length ? `${divisionValues.length} included · ${divisionValues.map(d => String(d.number).padStart(2,'0')).join(', ')}` : 'No included divisions';
-      el('exceptionsButton').disabled = !(state.missing.length || state.extras.length || state.excludedFiles.length);
-      el('exportManifestButton').disabled = !(state.rows.length || compilationItems.length || state.excludedFiles.length);
-      el('buildButton').disabled = !compilationItems.length;
-      el('openViewerButton').disabled = !compilationItems.length;
-      el('matchSubtitle').textContent = `${compilationItems.length.toLocaleString()} PDFs will be included: ${state.matches.length.toLocaleString()} index matched and ${state.extras.length.toLocaleString()} folder only${includedOptional ? ` · ${includedOptional.toLocaleString()} selected optional` : ''}.`;
       if (state.packageName) {
         el('projectTitle').value = `${state.packageName} Project Specifications`;
         el('outputName').value = sanitizeFilename(`${state.packageName}_Project_Specifications.pdf`);
       }
-      renderMatches();
+      el('buildButton').disabled = !getCompilationItems().length;
+      renderProjectPanel();
       renderExceptions();
-    }
-
-    function renderMatches() {
-      const q = el('matchSearch').value.trim().toLowerCase();
-      const compilationItems = getCompilationItems();
-      const filtered = compilationItems.filter(m => !q || [m.specCode,m.rawSpec,m.specification,m.discipline,m.rev,m.date,m.pdf.path,m.division.label,m.source === 'index' ? 'index matched' : 'folder only'].join(' ').toLowerCase().includes(q));
-      const groups = groupMatches(filtered);
-      if (!filtered.length) { el('divisionList').innerHTML = `<div class="empty">${compilationItems.length ? 'No included specifications fit that search.' : 'No eligible PDFs were found.'}</div>`; return; }
-      el('divisionList').innerHTML = [...groups.values()].map((division, i) => `
-        <details class="division" ${i < 2 ? 'open' : ''}>
-          <summary><span>${escapeHtml(division.label)}</span><span class="division-count">${division.matches.length} spec${division.matches.length === 1 ? '' : 's'}</span></summary>
-          <table class="spec-table"><thead><tr><th>Spec number</th><th>Specification</th><th>Status</th><th>Discipline</th><th>Rev</th><th>Date</th></tr></thead><tbody>
-          ${division.matches.map(m => `<tr><td><div class="mono">${escapeHtml(displaySpec(m))}</div><div class="path" title="${escapeHtml(m.pdf.path)}">${escapeHtml(m.pdf.path)}</div></td><td>${escapeHtml(m.specification || '—')}</td><td><span class="status-pill ${m.source === 'index' ? 'matched' : 'extra'}">${m.source === 'index' ? 'Index matched' : m.pdf.optional ? `Optional · ${m.pdf.optionalLabels.join(' + ')}` : 'Folder only · included'} · file ${escapeHtml(fileRevisionLabel(m))}</span></td><td>${escapeHtml(m.discipline || '—')}</td><td>${escapeHtml(m.rev || '—')}</td><td>${escapeHtml(m.date || '—')}</td></tr>`).join('')}
-          </tbody></table>
-        </details>`).join('');
     }
 
     function displaySpec(item) { return item.specCode ? item.specCode + (item.suffix ? ` (${item.suffix})` : '') : 'No spec number'; }
@@ -5794,6 +5951,7 @@ startxref
     function closeViewer() {
       closeViewerZoomMenu();
       closeBarPopover();
+      closeProjectPanel(false);
       savePreferences();
       document.body.dataset.view = 'welcome';
       viewerApp.classList.remove('sidebar-open','sidebar-collapsed','highlight-mode');
@@ -7582,7 +7740,7 @@ startxref
 
     function openExceptions() {
       setExceptionTab(state.missing.length ? 'missing' : state.extras.length ? 'extra' : 'skipped');
-      if (typeof dialog.showModal === 'function') dialog.showModal(); else dialog.setAttribute('open','');
+      showModalDialog(dialog);
     }
 
     function setExceptionTab(tab) {
@@ -7634,13 +7792,22 @@ startxref
 
     function csvCell(value) { const s = String(value ?? ''); return `"${s.replace(/"/g,'""')}"`; }
 
+    function openBuildPdfDialog() {
+      if (!getCompilationItems().length) return toast('Load a package with eligible specifications first.');
+      if (!state.busy) {
+        el('buildStatus').textContent = '';
+        el('buildProgress').hidden = true;
+      }
+      showModalDialog(buildDialog);
+    }
+
     async function buildPdf() {
       const compilationItems = getCompilationItems();
       if (state.busy || !compilationItems.length) return;
       state.busy = true;
       el('buildButton').disabled = true;
-      el('exceptionsButton').disabled = true;
-      setProgress(2, 'Laying out the clickable table of contents…');
+      el('buildStatus').textContent = '';
+      setBuildProgress(2, 'Laying out the clickable table of contents…');
       try {
         const { PDFDocument, StandardFonts, rgb } = PDFLib;
         const doc = await PDFDocument.create();
@@ -7657,7 +7824,7 @@ startxref
 
         for (let i = 0; i < compilationItems.length; i++) {
           const match = compilationItems[i];
-          setProgress(8 + (i / compilationItems.length) * 72, `Adding ${displaySpec(match)} · ${i + 1} of ${compilationItems.length}`);
+          setBuildProgress(8 + (i / compilationItems.length) * 72, `Adding ${displaySpec(match)} · ${i + 1} of ${compilationItems.length}`);
           await nextFrame();
           try {
             const bytes = await match.pdf.getBytes();
@@ -7673,37 +7840,37 @@ startxref
           }
         }
 
-        setProgress(83, 'Drawing links and finalizing the contents…');
+        setBuildProgress(83, 'Drawing links and finalizing the contents…');
         drawToc(doc, tocPages, layout, results, regular, bold, title);
         addBacklinks(doc, results, tocTargets, regular, bold);
-        setProgress(87, 'Losslessly compressing and removing duplicate resources…');
-        state.lastOptimization = await losslessOptimizeDocument(doc, progress => setProgress(87 + progress * 8, 'Losslessly compressing and removing duplicate resources…'));
-        setProgress(96, 'Serializing the optimized PDF…');
+        setBuildProgress(87, 'Losslessly compressing and removing duplicate resources…');
+        state.lastOptimization = await losslessOptimizeDocument(doc, progress => setBuildProgress(87 + progress * 8, 'Losslessly compressing and removing duplicate resources…'));
+        setBuildProgress(96, 'Serializing the optimized PDF…');
         const saved = await doc.save({ useObjectStreams: true, addDefaultPage: false, objectsPerTick: 35 });
-        setProgress(98, 'Preparing your download…');
+        setBuildProgress(98, 'Preparing your download…');
         const filename = sanitizeFilename(el('outputName').value.trim() || 'Project_Specifications.pdf');
         downloadBlob(new Blob([saved], {type:'application/pdf'}), filename);
-        setProgress(100, 'PDF complete');
-        hideProgress(1100);
+        setBuildProgress(100, 'PDF complete');
+        hideBuildProgress(1100);
         const inputBytes = compilationItems.reduce((sum, item) => sum + (Number(item.pdf.size) || 0), 0);
         const outputSize = formatBytes(saved.byteLength);
         const inputSize = inputBytes ? formatBytes(inputBytes) : 'unknown input size';
         const reclaimed = formatBytes(state.lastOptimization.bytesSaved);
         if (buildFailures.length) {
-          el('packageStatus').textContent = `PDF created at ${outputSize} from ${inputSize}, with ${compilationItems.length - buildFailures.length} of ${compilationItems.length} eligible files. Lossless cleanup removed about ${reclaimed}; ${buildFailures.length} unreadable PDF${buildFailures.length === 1 ? '' : 's'} could not be compiled.`;
+          el('buildStatus').textContent = `PDF created at ${outputSize} from ${inputSize}, with ${compilationItems.length - buildFailures.length} of ${compilationItems.length} eligible files. Lossless cleanup removed about ${reclaimed}; ${buildFailures.length} unreadable PDF${buildFailures.length === 1 ? '' : 's'} could not be compiled.`;
           toast(`PDF downloaded. ${buildFailures.length} unreadable file${buildFailures.length === 1 ? ' was' : 's were'} flagged.`, 5200);
         } else {
-          el('packageStatus').textContent = `Optimized PDF ready: ${outputSize} from ${inputSize}. Lossless cleanup removed about ${reclaimed} across ${state.lastOptimization.compressedStreams.toLocaleString()} compressed and ${state.lastOptimization.deduplicatedStreams.toLocaleString()} duplicate streams.`;
+          el('buildStatus').textContent = `Optimized PDF ready: ${outputSize} from ${inputSize}. Lossless cleanup removed about ${reclaimed} across ${state.lastOptimization.compressedStreams.toLocaleString()} compressed and ${state.lastOptimization.deduplicatedStreams.toLocaleString()} duplicate streams.`;
           toast(`Optimized PDF downloaded with ${compilationItems.length} specs and exact TOC return links.`, 4800);
         }
       } catch (error) {
-        console.error(error);
+        if (DEBUG) console.warn('[build] failed', error);
         toast(`PDF build stopped: ${friendlyError(error)}`, 6500);
-        el('packageStatus').textContent = 'The package remains loaded; you can try the build again.';
+        el('buildStatus').textContent = `The build stopped: ${friendlyError(error)}. The project is still open; you can try again.`;
+        hideBuildProgress(0);
       } finally {
         state.busy = false;
         el('buildButton').disabled = !getCompilationItems().length;
-        el('exceptionsButton').disabled = !(state.missing.length || state.extras.length || state.excludedFiles.length);
       }
     }
 
@@ -7939,35 +8106,24 @@ startxref
       if (DEBUG) console.warn('[load] failed', error);
       const message = `${prefix}: ${friendlyError(error)}`;
       resetData();
-      el('packageStatus').textContent = message;
-      setProgress(100, 'Package could not be loaded'); hideProgress(0);
-      workspace.classList.remove('visible');
       showWelcomeError(message);
     }
 
     function resetData() {
       if (document.body.dataset.view === 'viewer') closeViewer(); else destroyViewerDocument();
       setAppTitle(null);
-      state.project=null; state.entries=[]; state.indexEntry=null; state.rows=[]; state.matches=[]; state.missing=[]; state.extras=[]; state.divisions=new Map(); state.excludedFiles=[]; state.lastOptimization=null; state.packageName='';
+      closeProjectPanel(false);
+      state.project=null; state.entries=[]; state.indexEntry=null; state.rows=[]; state.matches=[]; state.missing=[]; state.extras=[]; state.excludedFiles=[]; state.lastOptimization=null; state.packageName=''; state.scannedAt=0;
       viewer.items=[]; viewer.selectedIndex=-1; viewer.navRows=[]; viewer.navTotalHeight=0;
       viewer.scopeOptions={ divisions:[], sections:[], disciplines:[], sources:[] };
       viewer.lastSearchScopeLabel=''; viewer.lastSearchSpecCount=0;
-      el('matchSearch').value=''; el('exceptionSearch').value=''; el('viewerSearch').value=''; el('viewerDocSearch').value='';
+      el('exceptionSearch').value=''; el('viewerSearch').value=''; el('viewerDocSearch').value='';
       viewer.navOrder=[]; viewer.navDivisions=[]; viewer.stickyDivisionKey=''; viewer.titleWidths.clear();
       syncFindScopeUi(); closeBarPopover(); updateViewerScopeUi(); renderViewerStatusBar();
       el('viewerScopeModeAnd').checked=viewer.scopeMode === 'and'; el('viewerScopeModeOr').checked=viewer.scopeMode === 'or';
       el('viewerWordModeStandalone').checked=viewer.wordMode === 'standalone'; el('viewerWordModeAnywhere').checked=viewer.wordMode !== 'standalone'; el('findOptionsToggle').dataset.wordMode=viewer.wordMode;
-      ['statIndex','statMatched','statMissing','statExtra','statSkipped'].forEach(id => el(id).textContent='0');
-      el('indexFileName').textContent='—'; el('divisionSummary').textContent='—';
-      el('divisionList').innerHTML='<div class="empty">Reading package…</div>';
-      el('exceptionsButton').disabled=true; el('exportManifestButton').disabled=true; el('buildButton').disabled=true; el('openViewerButton').disabled=true;
-    }
-
-    function resetApp() {
-      if (state.busy) { toast('Please wait for the current task to finish.'); return; }
-      resetData(); workspace.classList.remove('visible');
-      zipInput.value=''; folderInput.value='';
-      welcomeScreen.scrollIntoView({behavior:'smooth',block:'start'});
+      renderProjectPanel();
+      el('buildButton').disabled=true;
     }
 
     function sanitizeFilename(value) {
@@ -8073,7 +8229,6 @@ startxref
           state.packageName = packageName;
           reconcile();
           renderAll();
-          workspace.classList.add('visible');
           return { matches: state.matches, missing: state.missing, extras: state.extras };
         }
       };

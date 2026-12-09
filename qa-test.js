@@ -150,117 +150,7 @@ function makeDirectoryHandle(window, entries, rootName = 'Demo') {
   await waitFor(() => shortcutPickerCalls === 1, 'Ctrl+O folder picker');
   if (!shortcutEvent.defaultPrevented) throw new Error('Ctrl+O did not prevent the browser default');
   dom.window.showDirectoryPicker = originalPicker;
-  doc.getElementById('openFolderAction').click();
-  await waitFor(() => doc.getElementById('progressLabel').textContent === 'Package reconciliation complete', 'dedicated folder picker reconciliation');
-  await waitFor(() => doc.querySelectorAll('#recentList [data-project-id]').length === 1, 'recent project row');
-  const recentRow = doc.querySelector('#recentList [data-project-id]');
-  if (!recentRow.textContent.includes('5 specs') || !recentRow.textContent.includes('Demo')) throw new Error(`Recent project row is incomplete: ${recentRow.textContent}`);
-  if (doc.getElementById('windowClose')) throw new Error('Browser build rendered window controls');
-  if (doc.querySelector('[data-tauri-drag-region]')) throw new Error('Browser build set a drag region');
-  if (doc.title !== 'Demo \u2014 Spec Navigator') throw new Error(`Unexpected window title after load: ${doc.title}`);
-  const firstProjectId = recentRow.dataset.projectId;
-  const storedPreferences = JSON.parse(dom.window.localStorage.getItem('spec-navigator-preferences-v1'));
-  if (storedPreferences.recentProjects?.[0]?.projectId !== firstProjectId || storedPreferences.recentProjects[0].sourceType !== 'folder') throw new Error('Recent project was not persisted in preferences');
-  if (!dom.window.SpecNav || typeof dom.window.SpecNav.formatSpecNumber !== 'function') throw new Error('SpecNav modules were not bundled');
-  const qa = dom.window.__SPEC_NAVIGATOR_QA__;
-  if (qa.parseFilenameRevision('Spec R12 final.pdf') !== 12 || qa.parseFilenameRevision('Spec without revision.pdf') !== null) throw new Error('Filename r# parsing failed');
-  if (!qa.hasDatOrApp('SPEC_DAT_R99.PDF') || !qa.hasDatOrApp('spec_app_r100.pdf') || qa.hasDatOrApp('spec update.pdf') || !qa.hasOptionalMarker('23_11 TBL table.pdf','TBL')) throw new Error('Optional filename marker detection failed');
-  const values = ['statIndex', 'statMatched', 'statExtra', 'statMissing', 'statSkipped'].map(id => dom.window.document.getElementById(id).textContent);
-  if (values.join(',') !== '4,2,3,2,6') throw new Error(`Unexpected reconciliation stats: ${values.join(',')}`);
-  const statusText = dom.window.document.getElementById('packageStatus').textContent;
-  for (const expected of ['2 Hyphenated building file', '1 Data sheet (DAT)', '1 Appendix (APP)', '1 Table (TBL)', '1 Superseded revision']) if (!statusText.includes(expected)) throw new Error(`Exclusion summary missing: ${expected}`);
-  const matchedText = dom.window.document.getElementById('divisionList').textContent;
-  if (!matchedText.includes('01_23_45_67') || !matchedText.includes('23_11_13_00')) throw new Error('Matched table did not render expected specs');
-  if (!matchedText.includes('Folder only · included') || !matchedText.includes('Index matched')) throw new Error('Compilation manifest did not clearly label both included groups');
-  if (!matchedText.includes('r3 Fuel Piping') || matchedText.includes('r1 Fuel Piping') || matchedText.includes('DAT r99') || matchedText.includes('app r100') || matchedText.includes('TBL')) throw new Error('Highest-revision selection or optional-file exclusion failed in the compilation manifest');
-
-  for (const id of ['includeRuleDat','includeRuleApp','includeRuleHyphen','includeRuleTbl']) {
-    const input = dom.window.document.getElementById(id);
-    input.checked = true;
-    input.dispatchEvent(new dom.window.Event('change',{bubbles:true}));
-  }
-  const optionalValues = ['statIndex','statMatched','statExtra','statMissing','statSkipped'].map(id => dom.window.document.getElementById(id).textContent);
-  if (optionalValues.join(',') !== '4,2,8,2,1') throw new Error(`Selected optional files were not included with duplicates preserved: ${optionalValues.join(',')}`);
-  const optionalText = dom.window.document.getElementById('divisionList').textContent;
-  for (const expected of ['DAT r99','app r100','TBL (54321)','Package-54321','Optional']) if (!optionalText.includes(expected)) throw new Error(`Selected optional manifest is missing: ${expected}`);
-  if ((optionalText.match(/23_11_13_00/g) || []).length < 5) throw new Error('Selected optional files did not preserve duplicate spec numbers');
-  for (const id of ['includeRuleDat','includeRuleApp','includeRuleHyphen','includeRuleTbl']) {
-    const input = dom.window.document.getElementById(id);
-    input.checked = false;
-    input.dispatchEvent(new dom.window.Event('change',{bubbles:true}));
-  }
-  const restoredValues = ['statIndex','statMatched','statExtra','statMissing','statSkipped'].map(id => dom.window.document.getElementById(id).textContent);
-  if (restoredValues.join(',') !== '4,2,3,2,6') throw new Error(`Default optional exclusions were not restored: ${restoredValues.join(',')}`);
-
-  dom.window.document.getElementById('buildButton').click();
-  await waitFor(() => captured.length === 1, 'PDF download', 30000);
-  const outputBytes = await new Promise((resolve, reject) => {
-    const reader = new dom.window.FileReader();
-    reader.onload = () => resolve(new Uint8Array(reader.result));
-    reader.onerror = () => reject(reader.error);
-    reader.readAsArrayBuffer(captured[0]);
-  });
-  fs.mkdirSync('tmp/pdfs', { recursive: true });
-  fs.writeFileSync('tmp/pdfs/spec-navigator-qa.pdf', outputBytes);
-  const output = await PDFDocument.load(outputBytes);
-  if (output.getPageCount() !== 7) throw new Error(`Expected 7 output pages, got ${output.getPageCount()}`);
-  const annots = output.getPage(0).node.Annots();
-  if (!annots || annots.size() !== 5) throw new Error(`Expected 5 clickable TOC annotations, got ${annots?.size() || 0}`);
-  const { PDFDict, PDFArray, PDFName } = require('pdf-lib');
-  const tocRef = output.getPage(0).ref.tag;
-  const backlinkYs = new Set();
-  for (let pageIndex = 1; pageIndex < output.getPageCount(); pageIndex++) {
-    const pageAnnots = output.getPage(pageIndex).node.Annots();
-    if (!pageAnnots || pageAnnots.size() !== 1) throw new Error(`Expected one TOC backlink on source page ${pageIndex + 1}`);
-    const annotation = output.context.lookup(pageAnnots.get(0), PDFDict);
-    const destination = annotation.lookup(PDFName.of('Dest'), PDFArray);
-    if (destination.get(0).tag !== tocRef || destination.get(1).toString() !== '/XYZ') throw new Error(`Source page ${pageIndex + 1} backlink does not target the exact TOC location`);
-    backlinkYs.add(destination.get(3).toString());
-  }
-  if (backlinkYs.size !== 5) throw new Error(`Expected five distinct TOC row return targets, got ${backlinkYs.size}`);
-
-  await waitFor(() => dom.window.document.getElementById('buildButton').disabled === false, 'PDF build cleanup');
-  dom.window.document.getElementById('exportManifestButton').click();
-  await waitFor(() => captured.length === 2, 'audit CSV download');
-  const auditCsv = await new Promise((resolve, reject) => {
-    const reader = new dom.window.FileReader();
-    reader.onload = () => resolve(String(reader.result));
-    reader.onerror = () => reject(reader.error);
-    reader.readAsText(captured[1]);
-  });
-  for (const status of ['Index matched','Folder only','Index not found','Hyphenated building file','Data sheet (DAT)','Appendix (APP)','Table (TBL)','Superseded revision']) {
-    if (!auditCsv.includes(status)) throw new Error(`Audit CSV is missing status: ${status}`);
-  }
-  if (/0 duplicate streams/.test(dom.window.document.getElementById('packageStatus').textContent)) throw new Error('Lossless duplicate resource removal did not activate');
-
-  if (qa.compareVersions('1.1.0','1.0.9') !== 1 || qa.compareVersions('1.0.0','1.0.0') !== 0 || qa.compareVersions('0.9.9','1.0.0') !== -1) throw new Error('Semantic version comparison failed');
-  let foreignUpdateRejected = false;
-  try { qa.normalizeUpdateManifest({version:'9.0.0',downloadUrl:'https://example.com/Spec_Navigator.html'}); } catch { foreignUpdateRejected = true; }
-  if (!foreignUpdateRejected) throw new Error('Update manifest accepted an untrusted download host');
-  const fakePackagedApp = `<!doctype html><html><head><title>Spec Navigator v1.1.0</title></head><body>${'updated application '.repeat(7000)}</body></html>`;
-  dom.window.fetch = async url => {
-    if (!String(url).startsWith('https://raw.githubusercontent.com/noahfgarrett/Spec-Navigator/')) throw new Error(`Unexpected update URL: ${url}`);
-    return { ok:true, status:200, arrayBuffer:async () => new TextEncoder().encode(fakePackagedApp).buffer };
-  };
-  qa.setUpdateInfoForTest({
-    version:'1.1.0', publishedAt:'2026-08-13T12:00:00Z', filename:'Spec_Navigator_v1.1.0.html',
-    downloadUrl:'https://raw.githubusercontent.com/noahfgarrett/Spec-Navigator/main/Spec_Navigator_v1.1.0.html',
-    notes:['Scoped search polish','Faster update downloads']
-  });
-  await qa.openUpdateDialogForTest('update');
-  if (!dom.window.document.getElementById('versionButton').textContent.includes('Update available') || !dom.window.document.getElementById('updateDialog').open) throw new Error('Available update did not surface on the version line and modal');
-  dom.window.document.getElementById('downloadUpdateButton').click();
-  await waitFor(() => qa.updaterSnapshot().downloaded && captured.length === 3, 'full packaged HTML update download');
-  const downloadedUpdate = await new Promise((resolve, reject) => {
-    const reader = new dom.window.FileReader();
-    reader.onload = () => resolve(String(reader.result));
-    reader.onerror = () => reject(reader.error);
-    reader.readAsText(captured[2]);
-  });
-  if (downloadedUpdate !== fakePackagedApp) throw new Error('Update flow did not download the full packaged HTML bytes');
-  if (downloadNames.at(-1) !== 'Spec_Navigator_v1.1.0.html') throw new Error(`Update download filename was not versioned: ${downloadNames.at(-1)}`);
-  dom.window.document.getElementById('updateDialogClose').click();
-
+  // Opening a project goes straight into the viewer, so the pdf.js stand-ins are installed before the first load.
   let fakeScannedText = false;
   const fakePageText = pageNumber => pageNumber === 3 ? 'Needle is first and needle is second. Banana sits nearby. Rod and pRODuce rod.' : pageNumber === 8 ? 'Needle specification text includes banana.' : `page ${pageNumber} ordinary text`;
   const fakePdfDocument = {
@@ -363,7 +253,26 @@ function makeDirectoryHandle(window, entries, rootName = 'Demo') {
   const clipboardWrites = [];
   Object.defineProperty(dom.window.navigator, 'clipboard', { configurable:true, value:{ writeText:async text => { clipboardWrites.push(text); } } });
   const hostCalls = type => fakeHost.calls.filter(call => call.type === type);
-  dom.window.document.getElementById('openViewerButton').click();
+  const keydown = (target, init) => {
+    const event = new dom.window.KeyboardEvent('keydown', { bubbles:true, cancelable:true, ...init });
+    target.dispatchEvent(event);
+    return event;
+  };
+  doc.getElementById('openFolderAction').click();
+  await waitFor(() => doc.body.dataset.view === 'viewer' && doc.getElementById('viewerPageCount').textContent === '12', 'folder picker opens straight into the viewer');
+  await waitFor(() => doc.querySelectorAll('#recentList [data-project-id]').length === 1, 'recent project row');
+  const recentRow = doc.querySelector('#recentList [data-project-id]');
+  if (!recentRow.textContent.includes('5 specs') || !recentRow.textContent.includes('Demo')) throw new Error(`Recent project row is incomplete: ${recentRow.textContent}`);
+  if (doc.getElementById('windowClose')) throw new Error('Browser build rendered window controls');
+  if (doc.querySelector('[data-tauri-drag-region]')) throw new Error('Browser build set a drag region');
+  if (doc.title !== 'Demo \u2014 Spec Navigator') throw new Error(`Unexpected window title after load: ${doc.title}`);
+  const firstProjectId = recentRow.dataset.projectId;
+  const storedPreferences = JSON.parse(dom.window.localStorage.getItem('spec-navigator-preferences-v1'));
+  if (storedPreferences.recentProjects?.[0]?.projectId !== firstProjectId || storedPreferences.recentProjects[0].sourceType !== 'folder') throw new Error('Recent project was not persisted in preferences');
+  if (!dom.window.SpecNav || typeof dom.window.SpecNav.formatSpecNumber !== 'function') throw new Error('SpecNav modules were not bundled');
+  const qa = dom.window.__SPEC_NAVIGATOR_QA__;
+  if (qa.parseFilenameRevision('Spec R12 final.pdf') !== 12 || qa.parseFilenameRevision('Spec without revision.pdf') !== null) throw new Error('Filename r# parsing failed');
+  if (!qa.hasDatOrApp('SPEC_DAT_R99.PDF') || !qa.hasDatOrApp('spec_app_r100.pdf') || qa.hasDatOrApp('spec update.pdf') || !qa.hasOptionalMarker('23_11 TBL table.pdf','TBL')) throw new Error('Optional filename marker detection failed');
   if (dom.window.document.body.dataset.view !== 'viewer') throw new Error(`Opening the viewer did not switch the view: ${dom.window.document.body.dataset.view}`);
   if (dom.window.document.getElementById('viewerDialog')) throw new Error('The modal viewer dialog shell is still present');
   if (!dom.window.document.querySelector('main#viewerApp')) throw new Error('The viewer is not hosted in main#viewerApp');
@@ -414,6 +323,152 @@ function makeDirectoryHandle(window, entries, rootName = 'Demo') {
   const barIconHeights = [...doc.querySelectorAll('#appBar .bar-icon')].map(button => dom.window.getComputedStyle(button).height);
   if (barIconHeights.length < 6 || new Set(barIconHeights).size !== 1 || barIconHeights[0] !== '30px') throw new Error(`Merged bar icon buttons are not a uniform 30px: ${barIconHeights.join(',')}`);
 
+  // Project panel (§5.4) replaces the post-load dashboard: a right sheet opened from Project details… or the status bar path.
+  for (const removed of ['workspace','statIndex','statMatched','statExtra','statMissing','statSkipped','divisionList','matchSearch','openViewerButton','packageStatus','progressLabel','exceptionsButton','newPackageButton']) if (doc.getElementById(removed)) throw new Error(`Removed dashboard element is still present: ${removed}`);
+  const projectPanel = doc.getElementById('projectPanel');
+  const projectCountValues = () => [...doc.querySelectorAll('#projectCounts [data-count]')].map(node => node.textContent).join(',');
+  const readBlobText = blob => new Promise((resolve, reject) => {
+    const reader = new dom.window.FileReader();
+    reader.onload = () => resolve(String(reader.result));
+    reader.onerror = () => reject(reader.error);
+    reader.readAsText(blob);
+  });
+  if (!projectPanel.hidden) throw new Error('The Project panel should start closed');
+  doc.getElementById('projectSwitcher').click();
+  const detailsItem = doc.querySelector('#projectMenu [data-project-action="details"]');
+  if (detailsItem.hasAttribute('aria-disabled')) throw new Error('Project details… is still disabled');
+  detailsItem.click();
+  if (projectPanel.hidden || !doc.getElementById('projectMenu').hidden || !projectPanel.contains(doc.activeElement)) throw new Error('Project details… did not open the Project panel with focus inside it');
+  for (const id of ['projectSource','projectSyncState','projectLastScanned','rescanNow','projectCounts','projectRemoved','reviewReconciliation','exportManifestButton','openBuildPdf','changeSource']) if (!doc.getElementById(id)?.closest('#projectPanel')) throw new Error(`${id} is not in the Project panel`);
+  if (projectCountValues() !== '4,2,3,2,6') throw new Error(`Unexpected reconciliation counts: ${projectCountValues()}`);
+  for (const label of ['Index rows','Matched','Folder only','Index rows not found','Rule-excluded']) if (!doc.getElementById('projectCounts').textContent.includes(label)) throw new Error(`Project counts are missing ${label}`);
+  if (doc.getElementById('projectSource').textContent !== 'Demo' || doc.getElementById('projectSyncState').textContent !== 'Folder' || doc.getElementById('projectLastScanned').textContent !== 'Just now') throw new Error(`Project source details are wrong: ${doc.getElementById('projectSource').textContent} / ${doc.getElementById('projectSyncState').textContent} / ${doc.getElementById('projectLastScanned').textContent}`);
+  if (doc.getElementById('rescanNow').disabled || doc.getElementById('changeSource').disabled || doc.getElementById('openBuildPdf').disabled || doc.getElementById('exportManifestButton').disabled || doc.getElementById('reviewReconciliation').disabled) throw new Error('A Project panel action is disabled for a loaded folder project');
+  if (!doc.getElementById('projectRemoved').hidden || doc.getElementById('projectRemoved').textContent) throw new Error('The removed-specs line should stay empty until synced folders exist');
+  if (!projectPanel.textContent.includes('For a OneDrive or SharePoint folder, right-click it in File Explorer and choose Always keep on this device.')) throw new Error('The Project panel is missing the OneDrive help note');
+  const welcomeRuleIds = ['includeRuleDat','includeRuleApp','includeRuleHyphen','includeRuleTbl'];
+  const panelRuleIds = ['panelRuleDat','panelRuleApp','panelRuleHyphen','panelRuleTbl'];
+  panelRuleIds.forEach((id, index) => {
+    const input = doc.getElementById(id);
+    if (!input?.closest('#projectPanel') || input.dataset.inclusionRule !== doc.getElementById(welcomeRuleIds[index]).dataset.inclusionRule || input.checked) throw new Error(`${id} is not an unchecked Project panel copy of ${welcomeRuleIds[index]}`);
+  });
+  const setPanelRules = checked => {
+    for (const id of panelRuleIds) {
+      const input = doc.getElementById(id);
+      input.checked = checked;
+      input.dispatchEvent(new dom.window.Event('change',{bubbles:true}));
+    }
+  };
+  setPanelRules(true);
+  if (projectCountValues() !== '4,2,8,2,1') throw new Error(`Selected optional files were not included with duplicates preserved: ${projectCountValues()}`);
+  if (doc.body.dataset.view !== 'viewer' || projectPanel.hidden) throw new Error('An optional-file change in the Project panel left the viewer or closed the panel');
+  if (!welcomeRuleIds.every(id => doc.getElementById(id).checked)) throw new Error('The welcome checkboxes did not follow the Project panel');
+  if (qa.viewerSnapshot().items !== 10 || doc.getElementById('filterCount').textContent !== '10 / 10' || doc.getElementById('statusCount').textContent !== '10 specs') throw new Error(`The rescan did not update the sidebar: ${doc.getElementById('filterCount').textContent}`);
+  setPanelRules(false);
+  if (projectCountValues() !== '4,2,3,2,6') throw new Error(`Default optional exclusions were not restored: ${projectCountValues()}`);
+  if (welcomeRuleIds.some(id => doc.getElementById(id).checked) || doc.getElementById('filterCount').textContent !== '5 / 5') throw new Error('Clearing the panel checkboxes did not restore the welcome checkboxes and the sidebar');
+  await waitFor(() => qa.viewerSnapshot().selectedIndex === 0 && qa.viewerSnapshot().pages === 12, 'the open spec reopens after an optional-file rescan');
+
+  doc.getElementById('openBuildPdf').click();
+  const buildDialog = doc.getElementById('buildPdfDialog');
+  if (!buildDialog.open) throw new Error('Build combined PDF… did not open #buildPdfDialog');
+  for (const id of ['projectTitle','outputName','buildButton']) if (!doc.getElementById(id)?.closest('#buildPdfDialog')) throw new Error(`${id} is not in the build dialog`);
+  if (doc.getElementById('projectTitle').value !== 'Demo Project Specifications' || doc.getElementById('outputName').value !== 'Demo_Project_Specifications.pdf') throw new Error('The build dialog did not prefill the title and filename');
+  const buildDownloadsBefore = captured.length;
+  doc.getElementById('buildButton').click();
+  await waitFor(() => captured.length === buildDownloadsBefore + 1, 'PDF download', 30000);
+  const outputBytes = await blobBytes(dom.window, captured[buildDownloadsBefore]);
+  fs.mkdirSync('tmp/pdfs', { recursive: true });
+  fs.writeFileSync('tmp/pdfs/spec-navigator-qa.pdf', outputBytes);
+  if (downloadNames.at(-1) !== 'Demo_Project_Specifications.pdf') throw new Error(`Combined PDF used the wrong filename: ${downloadNames.at(-1)}`);
+  const output = await PDFDocument.load(outputBytes);
+  if (output.getPageCount() !== 7) throw new Error(`Expected 7 output pages, got ${output.getPageCount()}`);
+  const annots = output.getPage(0).node.Annots();
+  if (!annots || annots.size() !== 5) throw new Error(`Expected 5 clickable TOC annotations, got ${annots?.size() || 0}`);
+  const { PDFDict, PDFArray, PDFName } = require('pdf-lib');
+  const tocRef = output.getPage(0).ref.tag;
+  const backlinkYs = new Set();
+  for (let pageIndex = 1; pageIndex < output.getPageCount(); pageIndex++) {
+    const pageAnnots = output.getPage(pageIndex).node.Annots();
+    if (!pageAnnots || pageAnnots.size() !== 1) throw new Error(`Expected one TOC backlink on source page ${pageIndex + 1}`);
+    const annotation = output.context.lookup(pageAnnots.get(0), PDFDict);
+    const destination = annotation.lookup(PDFName.of('Dest'), PDFArray);
+    if (destination.get(0).tag !== tocRef || destination.get(1).toString() !== '/XYZ') throw new Error(`Source page ${pageIndex + 1} backlink does not target the exact TOC location`);
+    backlinkYs.add(destination.get(3).toString());
+  }
+  if (backlinkYs.size !== 5) throw new Error(`Expected five distinct TOC row return targets, got ${backlinkYs.size}`);
+  await waitFor(() => doc.getElementById('buildButton').disabled === false, 'PDF build cleanup');
+  const buildStatus = doc.getElementById('buildStatus').textContent;
+  if (!buildStatus.includes('duplicate streams') || /\b0 duplicate streams/.test(buildStatus)) throw new Error(`Lossless duplicate resource removal did not activate: ${buildStatus}`);
+  doc.getElementById('buildPdfClose').click();
+  if (buildDialog.open) throw new Error('The build dialog did not close');
+
+  const auditDownloadsBefore = captured.length;
+  doc.getElementById('exportManifestButton').click();
+  await waitFor(() => captured.length === auditDownloadsBefore + 1, 'audit CSV download');
+  const auditCsv = await readBlobText(captured[auditDownloadsBefore]);
+  for (const status of ['Index matched','Folder only','Index not found','Hyphenated building file','Data sheet (DAT)','Appendix (APP)','Table (TBL)','Superseded revision']) {
+    if (!auditCsv.includes(status)) throw new Error(`Audit CSV is missing status: ${status}`);
+  }
+  if (downloadNames.at(-1) !== 'Spec_Navigator_Full_Audit.csv') throw new Error(`Audit export used the wrong filename: ${downloadNames.at(-1)}`);
+  const auditLine = fragment => auditCsv.split('\r\n').find(line => line.includes(fragment)) || '';
+  if (!auditLine('r3 Fuel Piping').startsWith('"Index matched","Yes"') || !auditLine('r1 Fuel Piping').includes('Superseded revision') || !auditLine('DAT r99').includes('"No"')) throw new Error('Highest-revision selection or optional-file exclusion failed in the audit CSV');
+
+  doc.getElementById('reviewReconciliation').click();
+  const auditDialog = doc.getElementById('exceptionsDialog');
+  const auditRows = () => doc.querySelectorAll('#exceptionBody .exception-row').length;
+  if (!auditDialog.open || doc.getElementById('missingTab').getAttribute('aria-selected') !== 'true' || auditRows() !== 2) throw new Error('Review reconciliation… did not open the audit dialog on the Index not found tab');
+  if (['missingBadge','extraBadge','skippedBadge'].map(id => doc.getElementById(id).textContent).join(',') !== '2,3,6') throw new Error('Audit dialog tab badges are wrong');
+  doc.getElementById('extraTab').click();
+  if (doc.getElementById('extraTab').getAttribute('aria-selected') !== 'true' || auditRows() !== 3) throw new Error('The Folder only tab did not list three files');
+  doc.getElementById('skippedTab').click();
+  if (doc.getElementById('skippedTab').getAttribute('aria-selected') !== 'true' || auditRows() !== 6) throw new Error('The Rule-excluded tab did not list six files');
+  for (const reason of ['Hyphenated building file','Data sheet (DAT)','Appendix (APP)','Table (TBL)','Superseded revision']) if (!doc.getElementById('exceptionBody').textContent.includes(reason)) throw new Error(`The Rule-excluded tab is missing ${reason}`);
+  const tabCsvBefore = captured.length;
+  doc.getElementById('exportCsv').click();
+  await waitFor(() => captured.length === tabCsvBefore + 1, 'audit tab CSV download');
+  if (downloadNames.at(-1) !== 'Rule_Excluded_PDFs.csv') throw new Error(`Audit tab export used the wrong filename: ${downloadNames.at(-1)}`);
+  doc.getElementById('doneDialog').click();
+  if (auditDialog.open) throw new Error('Done did not close the audit dialog');
+  if (projectPanel.hidden) throw new Error('Using the panel dialogs closed the Project panel');
+  keydown(doc, { key:'Escape' });
+  if (!projectPanel.hidden || doc.body.dataset.view !== 'viewer' || doc.activeElement !== doc.getElementById('projectSwitcher')) throw new Error(`Escape did not close only the Project panel and return focus to the project switcher: ${doc.activeElement?.id}`);
+  const statusPathButton = doc.getElementById('statusPath');
+  statusPathButton.click();
+  if (projectPanel.hidden || !projectPanel.contains(doc.activeElement)) throw new Error('Clicking the status bar path did not open the Project panel');
+  doc.getElementById('viewerViewport').dispatchEvent(new dom.window.Event('pointerdown', { bubbles:true }));
+  if (!projectPanel.hidden) throw new Error('Pointerdown outside did not close the Project panel');
+  statusPathButton.click();
+  doc.getElementById('projectPanelClose').click();
+  if (!projectPanel.hidden || doc.activeElement !== statusPathButton) throw new Error('The panel × did not close it and return focus to the status bar path');
+  if (qa.compareVersions('1.1.0','1.0.9') !== 1 || qa.compareVersions('1.0.0','1.0.0') !== 0 || qa.compareVersions('0.9.9','1.0.0') !== -1) throw new Error('Semantic version comparison failed');
+  let foreignUpdateRejected = false;
+  try { qa.normalizeUpdateManifest({version:'9.0.0',downloadUrl:'https://example.com/Spec_Navigator.html'}); } catch { foreignUpdateRejected = true; }
+  if (!foreignUpdateRejected) throw new Error('Update manifest accepted an untrusted download host');
+  const fakePackagedApp = `<!doctype html><html><head><title>Spec Navigator v1.1.0</title></head><body>${'updated application '.repeat(7000)}</body></html>`;
+  dom.window.fetch = async url => {
+    if (!String(url).startsWith('https://raw.githubusercontent.com/noahfgarrett/Spec-Navigator/')) throw new Error(`Unexpected update URL: ${url}`);
+    return { ok:true, status:200, arrayBuffer:async () => new TextEncoder().encode(fakePackagedApp).buffer };
+  };
+  qa.setUpdateInfoForTest({
+    version:'1.1.0', publishedAt:'2026-08-13T12:00:00Z', filename:'Spec_Navigator_v1.1.0.html',
+    downloadUrl:'https://raw.githubusercontent.com/noahfgarrett/Spec-Navigator/main/Spec_Navigator_v1.1.0.html',
+    notes:['Scoped search polish','Faster update downloads']
+  });
+  const updateDownloadsBefore = captured.length;
+  await qa.openUpdateDialogForTest('update');
+  if (!dom.window.document.getElementById('versionButton').textContent.includes('Update available') || !dom.window.document.getElementById('updateDialog').open) throw new Error('Available update did not surface on the version line and modal');
+  dom.window.document.getElementById('downloadUpdateButton').click();
+  await waitFor(() => qa.updaterSnapshot().downloaded && captured.length === updateDownloadsBefore + 1, 'full packaged HTML update download');
+  const downloadedUpdate = await new Promise((resolve, reject) => {
+    const reader = new dom.window.FileReader();
+    reader.onload = () => resolve(String(reader.result));
+    reader.onerror = () => reject(reader.error);
+    reader.readAsText(captured[updateDownloadsBefore]);
+  });
+  if (downloadedUpdate !== fakePackagedApp) throw new Error('Update flow did not download the full packaged HTML bytes');
+  if (downloadNames.at(-1) !== 'Spec_Navigator_v1.1.0.html') throw new Error(`Update download filename was not versioned: ${downloadNames.at(-1)}`);
+  dom.window.document.getElementById('updateDialogClose').click();
   fakeHost.failNextOpen = true;
   dom.window.document.getElementById('viewerNextSpec').click();
   await waitFor(() => !dom.window.document.getElementById('specOpenError').hidden, 'spec open error');
@@ -430,11 +485,6 @@ function makeDirectoryHandle(window, entries, rootName = 'Demo') {
   if (callTypes[0] !== 'open' || callTypes.some((type, index) => index > 0 && type === 'open' && callTypes[index - 1] !== 'close')) throw new Error(`Selecting a spec did not close the previous document before opening: ${callTypes.join(',')}`);
   if (activePdfDocuments !== 1) throw new Error(`Switching specs left ${activePdfDocuments} PDF documents open`);
 
-  const keydown = (target, init) => {
-    const event = new dom.window.KeyboardEvent('keydown', { bubbles:true, cancelable:true, ...init });
-    target.dispatchEvent(event);
-    return event;
-  };
   const filterCount = () => doc.getElementById('filterCount').textContent;
   const visibleSpecRows = () => [...doc.querySelectorAll('#viewerSpecSpacer .viewer-spec-row')];
   if (doc.getElementById('statusCount').textContent !== '5 specs') throw new Error(`Status bar spec count is wrong: ${doc.getElementById('statusCount').textContent}`);
@@ -452,7 +502,7 @@ function makeDirectoryHandle(window, entries, rootName = 'Demo') {
   const projectMenu = doc.getElementById('projectMenu');
   if (projectMenu.hidden || !projectMenu.textContent.includes('Demo') || !projectMenu.textContent.includes('Open folder') || !projectMenu.textContent.includes('Open ZIP')) throw new Error(`Project switcher menu is incomplete: ${projectMenu.textContent}`);
   if (doc.getElementById('projectSwitcher').getAttribute('aria-expanded') !== 'true') throw new Error('Project switcher did not report its open menu');
-  if (projectMenu.querySelector('[data-project-action="details"]')?.getAttribute('aria-disabled') !== 'true') throw new Error('Project details… should be present and disabled until the Project panel exists');
+  if (!projectMenu.querySelector('[data-project-action="details"]') || projectMenu.querySelector('[data-project-action="details"]').hasAttribute('aria-disabled')) throw new Error('Project details… should be present and enabled');
   if (projectMenu.lastElementChild.dataset.projectAction !== 'close' || projectMenu.lastElementChild.previousElementSibling.getAttribute('role') !== 'separator') throw new Error('Close project is not the last project menu item after a separator');
   if (!projectMenu.contains(doc.activeElement)) throw new Error('Opening the project menu did not move focus into it');
   keydown(doc, { key:'Escape' });
@@ -524,9 +574,7 @@ function makeDirectoryHandle(window, entries, rootName = 'Demo') {
   if (moreMenu.hidden) throw new Error('The ⋯ menu did not open');
   if (doc.activeElement?.dataset.themeChoice !== 'dark') throw new Error('Opening the ⋯ menu did not focus the checked theme');
   for (const label of ['Theme','Dark','Light','System','Review reconciliation…','Export audit CSV','Build combined PDF…','Keyboard shortcuts','About & updates']) if (!moreMenu.textContent.includes(label)) throw new Error(`The ⋯ menu is missing ${label}`);
-  for (const action of ['build','shortcuts']) if (moreMenu.querySelector(`[data-more-action="${action}"]`)?.getAttribute('aria-disabled') !== 'true') throw new Error(`The ⋯ ${action} item should be disabled until Task 10`);
-  moreMenu.querySelector('[data-more-action="build"]').click();
-  if (moreMenu.hidden) throw new Error('A disabled ⋯ item closed the menu');
+  for (const action of ['build','shortcuts']) if (moreMenu.querySelector(`[data-more-action="${action}"]`)?.hasAttribute('aria-disabled')) throw new Error(`The ⋯ ${action} item is still disabled`);
   moreMenu.querySelector('[data-theme-choice="light"]').click();
   if (doc.documentElement.dataset.theme !== 'light' || !moreMenu.hidden) throw new Error('⋯ → Light did not apply and close');
   if (JSON.parse(dom.window.localStorage.getItem('spec-navigator-preferences-v1')).theme !== 'light') throw new Error('⋯ theme choice was not persisted');
@@ -540,12 +588,32 @@ function makeDirectoryHandle(window, entries, rootName = 'Demo') {
   doc.getElementById('moreMenuButton').click();
   moreMenu.querySelector('[data-more-action="reconciliation"]').click();
   if (!doc.getElementById('exceptionsDialog').open || !moreMenu.hidden) throw new Error('⋯ → Review reconciliation did not open the audit dialog');
-  doc.getElementById('exceptionsDialog').removeAttribute('open'); // jsdom has no HTMLDialogElement.close()
-  const auditDownloadsBefore = captured.length;
+  doc.getElementById('closeDialog').click();
+  if (doc.getElementById('exceptionsDialog').open) throw new Error('The audit dialog × did not close it');
+  const moreAuditDownloadsBefore = captured.length;
   doc.getElementById('moreMenuButton').click();
   moreMenu.querySelector('[data-more-action="audit"]').click();
-  await waitFor(() => captured.length === auditDownloadsBefore + 1, '⋯ audit CSV download');
+  await waitFor(() => captured.length === moreAuditDownloadsBefore + 1, '⋯ audit CSV download');
   if (downloadNames.at(-1) !== 'Spec_Navigator_Full_Audit.csv') throw new Error(`⋯ audit export used the wrong filename: ${downloadNames.at(-1)}`);
+  doc.getElementById('moreMenuButton').click();
+  moreMenu.querySelector('[data-more-action="build"]').click();
+  if (!doc.getElementById('buildPdfDialog').open || !moreMenu.hidden) throw new Error('⋯ → Build combined PDF… did not open the build dialog');
+  doc.getElementById('buildPdfClose').click();
+  // Shortcut overlay (§5.8): ⋯ → Keyboard shortcuts or ?, closed by Esc; nothing behind it reacts while it is open.
+  const shortcutOverlay = doc.getElementById('shortcutOverlay');
+  doc.getElementById('moreMenuButton').click();
+  moreMenu.querySelector('[data-more-action="shortcuts"]').click();
+  if (shortcutOverlay.hidden || !moreMenu.hidden || !shortcutOverlay.contains(doc.activeElement)) throw new Error('⋯ → Keyboard shortcuts did not open the overlay with focus inside it');
+  for (const keys of ['Ctrl+O','Ctrl+Shift+O','Ctrl+P','Ctrl+F','Enter / Shift+Enter','[ / ]','H','Ctrl/Cmd + / −','Ctrl/Cmd 0','Esc','?']) if (![...shortcutOverlay.querySelectorAll('kbd')].some(node => node.textContent === keys)) throw new Error(`The shortcut overlay does not list ${keys}`);
+  keydown(doc, { key:'Escape' });
+  if (!shortcutOverlay.hidden || doc.body.dataset.view !== 'viewer' || doc.activeElement !== doc.getElementById('moreMenuButton')) throw new Error('Esc did not close the shortcut overlay and return focus to ⋯');
+  const questionKey = keydown(doc, { key:'?' });
+  if (!questionKey.defaultPrevented || shortcutOverlay.hidden) throw new Error('? did not open the shortcut overlay');
+  keydown(doc, { key:'h' });
+  if (qa.viewerSnapshot().highlightMode) throw new Error('A key pressed over the shortcut overlay reached the viewer');
+  keydown(doc, { key:'Escape' });
+  if (!shortcutOverlay.hidden || doc.body.dataset.view !== 'viewer') throw new Error('Esc did not close the shortcut overlay opened with ?');
+  if (keydown(doc.getElementById('viewerSearch'), { key:'?' }).defaultPrevented || !shortcutOverlay.hidden) throw new Error('Typing ? in a field opened the shortcut overlay');
   // Highlighter (§5.6) on the General spec (index 0).
   const hlTool = doc.getElementById('viewerHighlightTool');
   const hlColorButton = doc.getElementById('highlightColorButton');
@@ -916,10 +984,29 @@ function makeDirectoryHandle(window, entries, rootName = 'Demo') {
   if (dom.window.getComputedStyle(doc.getElementById('viewerApp')).display !== 'none') throw new Error('Closing the viewer did not hide it');
   if (hostCalls('close').length !== closesBeforeReview + 1) throw new Error('Closing the viewer did not close the viewer host');
   await waitFor(() => activePdfDocuments === 0, 'viewer document released on close');
-  doc.getElementById('openViewerButton').click();
-  await waitFor(() => doc.body.dataset.view === 'viewer' && qa.viewerSnapshot().pages === 12, 'viewer reopen');
+  doc.querySelector('#recentList [data-project-id]').dispatchEvent(new dom.window.MouseEvent('dblclick', { bubbles:true }));
+  await waitFor(() => doc.body.dataset.view === 'viewer' && qa.viewerSnapshot().pages === 12, 'viewer reopen from the recent list');
   if (doc.title !== 'Demo \u2014 Spec Navigator') throw new Error(`Reopening the viewer did not restore the window title: ${doc.title}`);
   if (!findBar.hidden) throw new Error('The find bar stayed open across Close project');
+  // Rescan now re-reads the folder through the reopen path; Change source… picks a new folder under the same identity.
+  const opensBeforeRescan = hostCalls('open').length;
+  doc.getElementById('statusPath').click();
+  doc.getElementById('rescanNow').click();
+  await waitFor(() => hostCalls('open').length > opensBeforeRescan && doc.body.dataset.view === 'viewer' && qa.viewerSnapshot().pages === 12, 'Rescan now reloads the folder');
+  const projectEntries = () => JSON.parse(dom.window.localStorage.getItem('spec-navigator-preferences-v1')).recentProjects || [];
+  if (projectEntries().length !== 1 || projectEntries()[0].projectId !== firstProjectId) throw new Error('Rescan now changed the project identity');
+  const demoPicker = dom.window.showDirectoryPicker;
+  const changeSourceTo = async rootName => {
+    dom.window.showDirectoryPicker = async () => makeDirectoryHandle(dom.window, pkg.entries, rootName);
+    const opensBefore = hostCalls('open').length;
+    doc.getElementById('statusPath').click();
+    doc.getElementById('changeSource').click();
+    await waitFor(() => hostCalls('open').length > opensBefore && doc.body.dataset.view === 'viewer' && qa.viewerSnapshot().pages === 12 && doc.getElementById('statusPath').textContent === rootName, `Change source… to ${rootName}`);
+    dom.window.showDirectoryPicker = demoPicker;
+  };
+  await changeSourceTo('Moved');
+  if (projectEntries().length !== 1 || projectEntries()[0].projectId !== firstProjectId || projectEntries()[0].path !== 'Moved') throw new Error(`Change source… did not keep the project identity: ${JSON.stringify(projectEntries())}`);
+  await changeSourceTo('Demo');
   keydown(doc, { key:'f', ctrlKey:true });
   findScopeButton('all').click();
   documentSearch.value = 'needle';
@@ -948,9 +1035,10 @@ function makeDirectoryHandle(window, entries, rootName = 'Demo') {
     for (const checked of [true, false]) {
       datRule.checked = checked;
       datRule.dispatchEvent(new dom.window.Event('change', { bubbles:true }));
+      if (doc.getElementById('panelRuleDat').checked !== checked) throw new Error('The Project panel checkbox did not follow the welcome checkbox');
     }
     if (doc.getElementById('toast').textContent.includes('Optional file choices updated')) throw new Error(`${label} left stale analysis state that re-reconciled on an optional-file change`);
-    if (doc.getElementById('statIndex').textContent !== '0') throw new Error(`${label} left stale index rows: ${doc.getElementById('statIndex').textContent}`);
+    if (projectCountValues() !== '0,0,0,0,0') throw new Error(`${label} left stale counts in the Project panel: ${projectCountValues()}`);
   };
   assertNoStaleAnalysis('Missing-index failure');
 
@@ -964,7 +1052,7 @@ function makeDirectoryHandle(window, entries, rootName = 'Demo') {
   assertNoStaleAnalysis('Zero-PDF failure');
 
   doc.querySelector('#recentList [data-project-id]').dispatchEvent(new dom.window.MouseEvent('dblclick', { bubbles:true }));
-  await waitFor(() => doc.getElementById('welcomeError').hidden && doc.getElementById('progressLabel').textContent === 'Package reconciliation complete', 'recent project reopen');
+  await waitFor(() => doc.getElementById('welcomeError').hidden && doc.body.dataset.view === 'viewer' && qa.viewerSnapshot().pages === 12, 'recent project reopen');
   await waitFor(() => !doc.getElementById('welcomeStatus').textContent.includes('again'), 'reopen hint cleared');
   const reopenedRows = doc.querySelectorAll('#recentList [data-project-id]');
   if (reopenedRows.length !== 1 || reopenedRows[0].dataset.projectId !== firstProjectId) throw new Error('Reopening the same folder did not reuse its project identity');
@@ -991,7 +1079,7 @@ function makeDirectoryHandle(window, entries, rootName = 'Demo') {
   if (migrationDom.window.document.documentElement.dataset.theme !== 'dark') throw new Error('Theme migration did not reset a saved light theme to dark');
   migrationDom.window.close();
   console.log('Theme migration: PASS (saved light theme resets to dark once)');
-  console.log('Welcome window: PASS (Ctrl+O, recent project row with spec count, view switching, inline missing-index and zero-PDF errors with no stale analysis, identity reuse on reopen, remove from list)');
+  console.log('Welcome window: PASS (Ctrl+O, opening goes straight to the viewer, recent project row with spec count, view switching, inline missing-index and zero-PDF errors with no stale analysis, identity reuse on reopen, remove from list)');
   console.log('Optional PDF rules: PASS (DAT, APP, hyphen, and TBL default exclusions; opt-in duplicates preserved)');
   console.log('Highest r# selection: PASS (standard r3 selected over r1 without suppressing selected optional duplicates)');
   console.log('Synthetic package reconciliation: PASS (4 index rows, 2 matches, 2 index exceptions, 3 folder-only PDFs)');
@@ -1000,7 +1088,9 @@ function makeDirectoryHandle(window, entries, rootName = 'Demo') {
   console.log('Forward and exact-row return links: PASS (5 specs, 6 source pages)');
   console.log('Lossless stream deduplication: PASS');
   console.log('In-app Spec Viewer: PASS (pdf.js viewer host, close-before-open spec switching, virtualized 500-spec contents, opt-in all-spec sequential search, bounded PDF loading)');
-  console.log('Merged viewer bar: PASS (mockup item order, project switcher menu with Close project, focus moves into popovers, ⋯ menu theme/reconciliation/audit, Ctrl+F find toggle, uniform 30px icons, no drag region in the browser)');
+  console.log('Merged viewer bar: PASS (mockup item order, project switcher menu with Project details… and Close project, focus moves into popovers, ⋯ menu theme/reconciliation/audit/build/shortcuts, Ctrl+F find toggle, uniform 30px icons, no drag region in the browser)');
+  console.log('Project panel: PASS (no dashboard, opens from Project details… and the status bar path, counts 4/2/3/2/6, source/sync/last scanned, synced optional-file checkboxes rescan in place, audit dialog tabs and CSV, build dialog, Rescan now and Change source… keep the project identity, Esc/outside/× close with focus return)');
+  console.log('Shortcut overlay: PASS (⋯ → Keyboard shortcuts and ?, lists every §5.8 shortcut, Esc closes, blocks keys behind it, ? while typing is ignored)');
   console.log('Sidebar: PASS (Ctrl+P search by spaced number, Enter opens, filter chips with Match all/any, shown/total count, empty state with Clear, [ ] in filtered order, resizable 240–420 px, narrow overlay)');
   console.log('Status bar: PASS (source state, project source path, spec count)');
   console.log('pdf.js rendering: PASS (33.5 MP canvas cap, no custom output scale, no translateX(-50%) pages, inline open error with Copy path)');
