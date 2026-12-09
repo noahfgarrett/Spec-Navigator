@@ -137,7 +137,9 @@ These are causes found by reading the code. They have **not been measured on a r
 
 - **Light tokens:** as in `start-screen-light-reference.html` — bg `#FFFFFF`, side `#F6F7F9`, line `#E4E6EB`, ink `#16181D`, muted `#6B7080`, faint `#9AA0AD`, accent `#2B59C3`, tint `#EBF0FB`, tint-line `#C5D3F1`, hover `#F1F3F6`, chrome `#F3F4F6`.
 - **Status colors:** success green `#5FBF8A`; "Folder only" badge amber (`#D9B46A` on a `#5A4A2A` border, dark mode); find hits orange `#FF9F1C` (current hit) and `rgba(255,170,40,.35)` (other hits).
-- **Theme:** dark is the default for new users. Light mode keeps the same layout with the light tokens. Theme is chosen from the ⋯ menu, with "System" also offered. An existing user's saved `preferences.theme` is respected.
+- **Theme:** dark is the default. Light mode keeps the same layout with the light tokens. Theme is chosen from the ⋯ menu: Dark, Light or System.
+  - *Builder-check call:* today's `savePreferences()` writes a theme on nearly every save, so saved themes mostly aren't deliberate choices.
+  - On first launch of this version, run a one-time migration that resets the theme to **Dark**, guarded by a `preferences.themeMigratedV2` flag. After that, the user's choice is kept.
 - **PDF pages stay white in both themes.** Pages are never inverted.
 - **Spec numbers display with spaces:** `26 05 19 00` instead of `26_05_19_00`. Search accepts spaces, underscores, dots or nothing as separators. Filenames and the audit CSV keep the original form.
 - **Logo:** a compass needle on a rounded-square navy gradient tile (`linear-gradient(165deg,#2C4F9E,#14275A 58%,#0E1C42)`). The SVG is in `start-screen.html`, option 3; the small variant drops the ring and ticks.
@@ -153,6 +155,11 @@ Build it as in `start-screen.html`, with these behaviors:
   - Changing a checkbox before opening affects the next open.
   - It maps to the existing `state.inclusionRules` and persisted preference; it replaces the old `.inclusion-card`.
   - After a project is open, the same checkboxes live in the Project panel (§5.4), and changing one rescans.
+- **Project identity** (*builder-check call*):
+  - Each project gets a generated `projectId` (UUID) when first opened. It is stored on its recent-projects entry, and everything per-project keys on it: the snapshot, the unseen set, highlights, and session restore.
+  - "Locate…" on a moved project updates the path or handle but keeps the `projectId`, so highlights and history follow the project.
+  - Re-opening a source that matches an existing entry reuses that entry: same path on desktop, `isSameEntry` on a stored handle in the browser.
+  - A ZIP and an extracted folder are different projects.
 - **Recent projects** (new). Keep up to 10, most recent first.
   - Each entry stores: display name (folder name, editable later is *not* needed), source type (folder/zip), path or handle, spec count, and last opened.
   - **Desktop:** store paths. The existing `tauri-plugin-persisted-scope` keeps access.
@@ -167,7 +174,9 @@ Build it as in `start-screen.html`, with these behaviors:
 
 Build it as in `viewer.html`. Details:
 
-- **Title:** the window/title bar shows the project name.
+- **Title bar** (*builder-check call*): keep the **native Windows title bar**, themed dark/light to match through Tauri's window theme. Its text is "Project name — Spec Navigator".
+  - The custom bar in the mockups was illustrative only. Do not set `decorations:false`; Snap Layouts and native behavior stay intact.
+  - The browser edition sets `document.title` the same way.
 - **Project switcher** (toolbar left): opens a menu with the recent projects, "Open folder…", "Open ZIP…", and "Project details…", which opens the Project panel.
 - **Spec navigation:**
   - ‹ › and the existing `[` and `]` shortcuts move between specs in the **filtered** list order.
@@ -191,7 +200,7 @@ Build it as in `viewer.html`. Details:
 - **Status bar:** shows "● Synced" / "● Scanning…" / "● Folder unavailable", the source path (middle-truncated, monospace), and the spec count. The update notice is described in §5.5.
 - **Empty and loading states:**
   - While a spec loads: a page skeleton.
-  - A spec that fails to open: an inline message with the filename and "Open in default app" (desktop) / "Download" (browser).
+  - A spec that fails to open: an inline message with the filename, its full path (monospace) and **Copy path**. *Builder-check call: no opener plugin, so no new dependency.*
   - Filters that match nothing: "No specs match these filters · Clear".
 
 ### 5.4 Project panel (replaces the post-load dashboard)
@@ -217,11 +226,18 @@ The **manifest table** (`#divisionList`) is not carried over; the sidebar list r
   - Also **watch the project folder recursively** with `@tauri-apps/plugin-fs` `watch`. This needs the plugin's watch feature and the `fs:allow-watch` capability; the builder confirms the exact Cargo feature name.
   - Debounce events (about 2 s after the last change), then rescan. A rescan reads directory listings and `stat` only, plus the index workbook if its modified time changed.
 - **Browser:** rescan when the window regains focus, plus "Rescan now". There is no live watching.
-- **Change detection:**
-  - Persist a per-project snapshot of each included spec: number → {filename, size, mtime, rev}.
-  - After each scan, diff against it. A spec counts as updated if its selected file changed, for example a new `r#` or a newer mtime.
-  - Show "N specs updated since you last opened · Review" in the status bar. Review filters the list to updated specs.
-  - Updated rows show a green dot until that spec is opened.
+- **Change detection** (*builder-check call*):
+  - **Snapshot:** per project, persist number → {filename, size, mtime, rev} for every included spec. Replace it after every successful scan.
+  - **What counts as updated:** after a scan, a spec is updated if:
+    - its selected file differs from the snapshot (filename, size or mtime), or
+    - its spec number is new.
+  - **What doesn't:** specs that disappeared are not counted as updated; the Project panel lists them as "Removed since last scan".
+  - **Unseen set:** updated spec numbers go into a persisted per-project **unseen set**.
+    - Opening a spec removes it from the set.
+    - The status bar shows "N updated specs · Review" while the set is non-empty. Review filters the list to the set.
+    - Rows in the set show the green dot.
+  - **First scan of a project** (no snapshot yet): take the snapshot and flag nothing.
+  - **Optional-file checkbox changes:** rescan, then re-take the snapshot **without** flagging anything. Rule changes are not content updates.
 - **The open spec changed on disk:** don't swap it underneath the reader. Show a slim banner above the page: "A newer version of this spec is available · Reload". Reload keeps the page position when the page count allows.
 - **Folder unavailable** (OneDrive not running, folder moved): the status bar turns amber; the viewer keeps working with what's already loaded; "Rescan now" retries.
 - **OneDrive placeholders:** online-only files download when first read, which can be slow. Show a "Downloading from OneDrive…" state on the page skeleton if a read takes over 1 s. No detection of placeholder files is attempted.
@@ -238,6 +254,7 @@ The **manifest table** (`#divisionList`) is not carried over; the sidebar list r
   - Merge adjacent rects on the same line so the highlight has no seams.
 - **Storage:**
   - Extend today's format (`normalizeStoredHighlights`: `specKey`, `pageIndex`, `text`, `rects`) with `color`. Existing highlights migrate as yellow.
+  - **Migrating old keys:** old highlights are keyed `pdf.path|size` (`viewerHighlightSpecKey`). On the first open of a project after upgrading, map each old key whose path belongs to that project to `projectId` plus the spec number, then drop the old key.
   - Keep it in local preferences, but raise the cap from the current 1,000 marks or move highlights to IndexedDB; this is the builder's call.
   - Key highlights by **spec number plus project**, not by filename, so they survive revisions.
 - **New revisions:**
@@ -257,10 +274,11 @@ The **manifest table** (`#divisionList`) is not carried over; the sidebar list r
   - Clamp the zoom to 25–800%.
   - Use pdf.js's `updateScale`, with `drawingDelay` and an origin, if 4.10 exposes it. Otherwise set `currentScale` and correct the scroll position. The builder verifies the API.
   - Keyboard Ctrl/Cmd +/− step 25%; Ctrl/Cmd+0 fits width.
-- **Search:**
-  - In-spec find uses `PDFFindController` through the find bar.
-  - All-specs search reuses the existing sequential search code.
-  - Search hits for the open spec are drawn by `PDFFindController`; the scroll-rail ticks read its match positions.
+- **Search** (*builder-check call*): **keep the existing matcher for both This spec and All specs**, so counts, the Summary and its exports always agree.
+  - That matcher covers within-words/standalone matching, `;` multi-term queries and sentence snippets.
+  - Draw the in-page hit highlights ourselves, on the same layer approach as §5.6 but without blending; the current hit is orange.
+  - Do **not** use `PDFFindController`.
+  - The scroll-rail ticks come from our own match positions.
 - **Session restore:** keep the current spec, page and zoom per project (existing preferences).
 
 ### 5.8 Edge cases the builder must handle
