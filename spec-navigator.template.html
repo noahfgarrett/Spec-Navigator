@@ -72,13 +72,6 @@
     button { cursor: pointer; }
     .shell { width: min(1180px, calc(100% - 36px)); margin: 0 auto; }
 
-    header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 26px 0 14px;
-    }
-    .brand { display: flex; gap: 13px; align-items: center; }
     .mark {
       width: 43px; height: 43px; border-radius: 13px;
       display: grid; place-items: center;
@@ -86,41 +79,88 @@
       box-shadow: inset 0 1px 0 rgba(255,255,255,.18);
     }
     .mark svg { width: 24px; height: 24px; }
-    .brand-name { font-size: 18px; font-weight: 780; letter-spacing: -.02em; }
-    .brand-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
-    .header-actions { display:flex; align-items:center; gap:8px; }
-    .version-button { position:relative; height:var(--control-height); padding:0 11px; border:1px solid var(--line); border-radius:999px; background:var(--side); color:var(--accent); font-size:11px; font-weight:780; transition:.16s ease; display:inline-flex; align-items:center; justify-content:center; }
-    .version-button:hover { border-color:var(--tint-line); background:var(--ctl); }
-    .version-dot { position:absolute; top:-3px; right:-2px; width:9px; height:9px; border-radius:50%; background:var(--hit-current); border:2px solid var(--bg); }
-    .version-dot[hidden] { display:none; }
-    .privacy { display: flex; gap: 8px; align-items: center; font-size: 12px; color: var(--muted); }
-    .privacy::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--ok); }
 
-    main { padding: 42px 0 80px; }
-    .hero { text-align: center; margin: 12px auto 34px; max-width: 780px; }
-    h1 { margin: 12px 0 12px; font-size: clamp(38px, 6vw, 66px); line-height: .98; letter-spacing: -.058em; font-weight: 820; }
-    .hero p { margin: 0 auto; max-width: 680px; color: var(--muted); font-size: 17px; line-height: 1.65; }
+    main { padding: 0; }
 
-    .drop-card {
-      position: relative;
-      overflow: hidden;
-      min-height: 270px;
-      border: 1.5px dashed var(--line);
-      border-radius: 24px;
-      background: var(--side);
-      box-shadow: var(--shadow);
-      display: grid;
-      place-items: center;
-      padding: 38px;
-      transition: .2s ease;
-    }
-    .drop-card.dragover { border-color: var(--accent); background: var(--tint); }
-    .drop-inner { text-align: center; position: relative; z-index: 1; }
-    .drop-icon { width: 62px; height: 62px; margin: 0 auto 18px; border-radius: 20px; display: grid; place-items: center; background: var(--tint); color: var(--accent); }
-    .drop-icon svg { width: 30px; height: 30px; }
-    .drop-title { font-size: 21px; font-weight: 760; letter-spacing: -.025em; }
-    .drop-copy { margin: 8px 0 20px; color: var(--muted); font-size: 14px; }
-    .button-row { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; }
+    #welcomeScreen { position:relative; min-height:100vh; display:grid; grid-template-columns:minmax(0,1.05fr) minmax(0,1fr); background:var(--bg); color:var(--ink); }
+    #welcomeScreen.dragover { box-shadow:inset 0 0 0 2px var(--accent); }
+    .welcome-left { display:flex; flex-direction:column; min-width:0; padding:30px 38px 18px; }
+    .welcome-ident { display:flex; align-items:center; gap:16px; }
+    .welcome-ident .mark { flex:none; width:56px; height:56px; border-radius:13px; box-shadow:inset 0 1px 0 rgba(255,255,255,.18), 0 6px 16px rgba(14,28,66,.32); }
+    .welcome-ident .mark svg { width:32px; height:32px; }
+    .welcome-name { margin:0; font-size:22px; font-weight:600; letter-spacing:-.015em; line-height:1.3; }
+    .welcome-version { display:block; margin-top:1px; padding:0; border:0; background:none; color:var(--muted); font-size:12.5px; text-align:left; }
+    .welcome-version:hover { color:var(--ink); }
+    .welcome-version:focus-visible { outline:2px solid var(--accent); outline-offset:2px; border-radius:3px; }
+    .welcome-version.update-available .welcome-version-status { color:var(--accent); }
+    .welcome-version.update-available:hover .welcome-version-status { text-decoration:underline; text-underline-offset:2px; }
+    .welcome-theme { align-self:flex-start; margin-left:auto; height:26px; padding:0 10px; border:1px solid var(--line); border-radius:7px; background:transparent; color:var(--muted); font-size:12px; }
+    .welcome-theme:hover { background:var(--hover); color:var(--ink); }
+
+    .welcome-actions { margin-top:24px; display:flex; flex-direction:column; gap:2px; }
+    .welcome-action { width:calc(100% + 24px); display:flex; align-items:center; gap:13px; padding:9px 12px; margin:0 -12px; border:0; border-radius:8px; background:transparent; color:var(--ink); text-align:left; }
+    .welcome-action:hover { background:var(--hover); }
+    .welcome-action:focus-visible { background:var(--hover); outline:2px solid var(--accent); outline-offset:-2px; }
+    .welcome-action svg { width:20px; height:20px; flex:none; color:var(--accent); }
+    .welcome-action-label { display:block; font-size:14px; font-weight:500; }
+    .welcome-action small { display:block; margin-top:1px; color:var(--muted); font-size:12px; }
+    .welcome-action kbd { margin-left:auto; font-family:var(--font-mono); font-size:11px; color:var(--faint); }
+
+    .welcome-status { margin-top:10px; color:var(--muted); font-size:12px; line-height:1.45; }
+    .welcome-error { margin-top:12px; display:flex; align-items:flex-start; justify-content:space-between; gap:14px; padding:10px 12px; border-radius:8px; background:var(--red-soft); color:var(--red); font-size:12.5px; line-height:1.45; }
+    .welcome-error button { flex:none; padding:0; border:0; background:none; color:var(--ink); font-size:12.5px; font-weight:600; text-decoration:underline; text-underline-offset:2px; }
+    .welcome-status[hidden], .welcome-error[hidden] { display:none; }
+
+    .welcome-section-title { margin-top:22px; padding-bottom:6px; border-bottom:1px solid var(--line); color:var(--muted); font-size:11px; font-weight:600; letter-spacing:.08em; text-transform:uppercase; }
+    .welcome-options { display:flex; flex-direction:column; }
+    .welcome-option { display:flex; align-items:center; gap:11px; padding:7px 8px; margin:0 -8px; border-radius:6px; font-size:13.5px; cursor:pointer; }
+    .welcome-option:hover { background:var(--hover); }
+    .welcome-option-code { margin-left:auto; font-family:var(--font-mono); font-size:11.5px; color:var(--faint); }
+    .welcome-check:checked ~ .welcome-option-code { color:var(--accent); }
+    .welcome-check { appearance:none; -webkit-appearance:none; flex:none; width:15px; height:15px; margin:0; border:1.5px solid var(--faint); border-radius:4px; background:transparent no-repeat center / 9px 9px; cursor:pointer; }
+    .welcome-check:checked { border-color:var(--accent-fill); background-color:var(--accent-fill); background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M1.8 5.2 4 7.3l4.2-4.6' fill='none' stroke='%23fff' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
+    .welcome-check:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+
+    .welcome-foot { margin-top:auto; padding-top:14px; display:flex; align-items:center; justify-content:space-between; gap:12px; color:var(--muted); font-size:12px; }
+    .welcome-foot label { display:flex; align-items:center; gap:8px; cursor:pointer; }
+    .welcome-foot .welcome-check { width:14px; height:14px; background-size:8px 8px; }
+    .welcome-local { display:flex; align-items:center; gap:6px; color:var(--faint); }
+    .welcome-local svg { width:13px; height:13px; }
+
+    .welcome-right { min-width:0; display:flex; flex-direction:column; background:var(--side); border-left:1px solid var(--line); }
+    .welcome-recent-head { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:18px 18px 10px; }
+    .welcome-recent-head h2 { margin:0; color:var(--muted); font-size:11px; font-weight:600; letter-spacing:.08em; text-transform:uppercase; }
+    .welcome-filter { width:170px; height:28px; display:flex; align-items:center; gap:6px; padding:0 9px; border:1px solid var(--line); border-radius:7px; background:var(--bg); color:var(--faint); cursor:text; }
+    .welcome-filter:focus-within { border-color:var(--accent); }
+    .welcome-filter svg { width:13px; height:13px; flex:none; }
+    .welcome-filter input { flex:1; min-width:0; height:100%; padding:0; border:0; outline:none; background:transparent; color:var(--ink); font-size:12px; }
+    .welcome-filter input::placeholder { color:var(--faint); }
+    .recent-list { flex:1; min-height:0; overflow:auto; display:flex; flex-direction:column; gap:2px; padding:0 10px; }
+    .recent-row { min-width:0; display:flex; align-items:center; gap:12px; padding:10px; border-radius:8px; cursor:default; user-select:none; outline:none; }
+    .recent-row:hover { background:var(--hover); }
+    .recent-row.selected { background:var(--tint); box-shadow:inset 0 0 0 1px var(--tint-line); }
+    .recent-row:focus-visible { box-shadow:inset 0 0 0 1px var(--accent); }
+    .recent-icon { width:26px; height:26px; flex:none; }
+    .recent-icon.folder { color:var(--accent); opacity:.78; }
+    .recent-icon.zip { color:var(--faint); }
+    .recent-text { flex:1; min-width:0; }
+    .recent-name { font-size:13.5px; font-weight:500; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .recent-path { margin-top:2px; font-family:var(--font-mono); font-size:11px; color:var(--faint); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .recent-meta { flex:none; text-align:right; color:var(--muted); font-size:11.5px; white-space:nowrap; }
+    .recent-count { display:block; font-family:var(--font-mono); font-size:11.5px; color:var(--ink); }
+    .recent-row.missing .recent-text, .recent-row.missing .recent-icon { opacity:.55; }
+    .recent-missing { flex:none; display:flex; flex-direction:column; align-items:flex-end; gap:4px; }
+    .recent-tag { padding:1px 6px; border:1px solid var(--warn-line); border-radius:4px; color:var(--warn); font-size:10.5px; font-weight:600; }
+    .recent-missing-actions { display:flex; gap:10px; }
+    .recent-missing-actions button { padding:0; border:0; background:none; color:var(--accent); font-size:11.5px; }
+    .recent-missing-actions button:hover { text-decoration:underline; text-underline-offset:2px; }
+    .recent-empty { padding:28px 10px; color:var(--faint); font-size:12.5px; text-align:center; }
+    .welcome-recent-foot { padding:12px 20px 16px; color:var(--faint); font-size:11.5px; }
+    .recent-menu { position:fixed; z-index:30; min-width:170px; padding:4px; border:1px solid var(--line); border-radius:8px; background:var(--side); box-shadow:var(--shadow); }
+    .recent-menu[hidden] { display:none; }
+    .recent-menu button { width:100%; height:30px; padding:0 10px; border:0; border-radius:5px; background:transparent; color:var(--ink); font-size:12.5px; text-align:left; }
+    .recent-menu button:hover, .recent-menu button:focus-visible { background:var(--hover); outline:none; }
+
     .btn {
       border: 1px solid var(--line); border-radius: 11px; padding: 11px 16px;
       background: var(--side); color: var(--ink); font-weight: 720;
@@ -135,17 +175,9 @@
     .btn:disabled { cursor: not-allowed; opacity: .5; }
     .hidden-input { display: none; }
 
-    .inclusion-card { width:min(760px,100%); margin:18px auto 0; padding:12px; border:1px solid var(--line); border-radius:14px; background:var(--side); text-align:left; }
-    .inclusion-title { font-size:11px; font-weight:800; color:var(--ink); text-align:center; }
-    .inclusion-copy { margin:3px 0 9px; color:var(--muted); font-size:10px; line-height:1.4; text-align:center; }
-    .inclusion-options { display:flex; justify-content:center; gap:7px; flex-wrap:wrap; }
-    .option-toggle { min-height:34px; display:inline-flex; align-items:center; gap:6px; padding:6px 9px; border:1px solid var(--line); border-radius:9px; background:var(--side); color:var(--ink); font-size:10px; font-weight:720; cursor:pointer; }
-    .option-toggle input { width:14px; height:14px; margin:0; accent-color:var(--accent); }
-    .reopen-folder { margin-top:10px; }
-    .reopen-folder[hidden] { display:none; }
 
-    #workspace { display: none; margin-top: 28px; }
-    #workspace.visible { display: block; }
+    #workspace { display: none; }
+    #workspace.visible { display: block; padding: 28px 0 80px; }
     .summary-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; margin: 0 0 18px; }
     .stat { background: var(--side); border: 1px solid var(--line); border-radius: 16px; padding: 18px;  }
     .stat-label { color: var(--muted); font-size: 12px; font-weight: 680; }
@@ -370,10 +402,11 @@
     .toast { position: fixed; left: 50%; bottom: 24px; transform: translate(-50%, 20px); opacity: 0; pointer-events:none; z-index: 20; background:var(--ink); color:var(--bg); border-radius:11px; padding:12px 16px; box-shadow:0 12px 40px rgba(0,0,0,.25); font-size:13px; transition:.22s ease; max-width:min(560px, calc(100% - 28px)); text-align:center; }
     .toast.show { opacity:1; transform:translate(-50%, 0); }
 
-    footer { text-align:center; color:var(--muted); font-size:11px; padding: 10px 0 24px; }
 
 
     @media (max-width: 820px) {
+      #welcomeScreen { grid-template-columns:1fr; }
+      .welcome-right { min-height:320px; border-left:0; border-top:1px solid var(--line); }
       .summary-grid { grid-template-columns: repeat(2, 1fr); }
       .package-info, .output-grid { grid-template-columns: 1fr; }
       .viewer-launch { grid-template-columns:1fr; }
@@ -400,11 +433,7 @@
     }
     @media (max-width: 540px) {
       .shell { width:min(100% - 22px, 1180px); }
-      header { padding-top:16px; }
-      .privacy { display:none; }
-      .header-actions { gap:6px; }
-      main { padding-top:24px; }
-      .drop-card { padding:28px 16px; }
+      .welcome-left { padding:24px 20px 16px; }
       .summary-grid { gap:8px; }
       .stat { padding:14px; }
       .stat-value { font-size:23px; }
@@ -412,53 +441,64 @@
     }
   </style>
 </head>
-<body>
-  <div class="shell">
-    <header>
-      <div class="brand">
+<body data-view="welcome">
+  <section id="welcomeScreen" aria-label="Spec Navigator start">
+    <div class="welcome-left">
+      <div class="welcome-ident">
         <div class="mark" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none"><path d="M12 3.5 15 12H9z" fill="#fff"/><path d="M12 20.5 9 12h6z" fill="#9FBBFF" fill-opacity=".75"/></svg>
+          <svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="7.6" stroke="#fff" stroke-opacity=".35" stroke-width="1.2"/><path d="M12 3.2v1.6M12 19.2v1.6M3.2 12h1.6M19.2 12h1.6" stroke="#fff" stroke-opacity=".55" stroke-width="1.2" stroke-linecap="round"/><path d="M12 5.6 14.1 12H9.9z" fill="#fff"/><path d="M12 18.4 9.9 12h4.2z" fill="#9FBBFF" fill-opacity=".75"/></svg>
         </div>
-        <div><div class="brand-name">Spec Navigator</div><div class="brand-sub">Project specification compiler</div></div>
+        <div>
+          <h1 class="welcome-name">Spec Navigator</h1>
+          <button id="versionButton" class="welcome-version" type="button" title="View changelog and check for updates">Version __SPEC_NAVIGATOR_APP_VERSION__<span id="versionStatus" class="welcome-version-status"></span></button>
+        </div>
+        <button id="themeToggle" class="welcome-theme" type="button" title="Switch between light and dark mode" aria-label="Switch to dark mode">Dark</button>
       </div>
-      <div class="header-actions">
-        <button id="themeToggle" class="version-button" type="button" title="Switch between light and dark mode" aria-label="Switch to dark mode">Dark</button>
-        <button id="versionButton" class="version-button" type="button" title="View changelog and check for updates"><span id="versionButtonText">v1.0.0</span><span id="versionUpdateDot" class="version-dot" aria-label="Update available" hidden></span></button>
-        <div class="privacy">Files stay on this device</div>
-      </div>
-    </header>
 
+      <div class="welcome-actions">
+        <button id="openFolderAction" class="welcome-action" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M3 7.5A1.5 1.5 0 0 1 4.5 6H9l2 2h8.5A1.5 1.5 0 0 1 21 9.5v8a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5z"/></svg>
+          <span><span class="welcome-action-label">Open Project Folder…</span><small>Root folder containing the specifications index</small></span>
+          <kbd>Ctrl+O</kbd>
+        </button>
+        <button id="openZipAction" class="welcome-action" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="1.5"/><path d="M12 3v8m-2-6h4m-4 3h4"/></svg>
+          <span><span class="welcome-action-label">Open ZIP Archive…</span><small>A packaged project, read without extracting</small></span>
+          <kbd>Ctrl+Shift+O</kbd>
+        </button>
+      </div>
+      <div id="welcomeStatus" class="welcome-status" role="status" aria-live="polite" hidden></div>
+      <div id="welcomeError" class="welcome-error" role="alert" hidden><span id="welcomeErrorText"></span><button id="welcomeChooseFolder" type="button">Choose another folder</button></div>
+      <input id="zipInput" class="hidden-input" type="file" accept=".zip,application/zip">
+      <input id="folderInput" class="hidden-input" type="file" webkitdirectory directory multiple>
+
+      <div id="optionalFilesTitle" class="welcome-section-title">Include optional files</div>
+      <div class="welcome-options" role="group" aria-labelledby="optionalFilesTitle">
+        <label class="welcome-option"><input id="includeRuleDat" class="welcome-check" type="checkbox" data-inclusion-rule="dat"><span>Data sheets</span><span class="welcome-option-code">DAT</span></label>
+        <label class="welcome-option"><input id="includeRuleApp" class="welcome-check" type="checkbox" data-inclusion-rule="app"><span>Appendices</span><span class="welcome-option-code">APP</span></label>
+        <label class="welcome-option"><input id="includeRuleHyphen" class="welcome-check" type="checkbox" data-inclusion-rule="hyphen"><span>Building files</span><span class="welcome-option-code">X-##</span></label>
+        <label class="welcome-option"><input id="includeRuleTbl" class="welcome-check" type="checkbox" data-inclusion-rule="tbl"><span>Tables</span><span class="welcome-option-code">TBL</span></label>
+      </div>
+
+      <div class="welcome-foot">
+        <label><input id="reopenOnLaunch" class="welcome-check" type="checkbox" checked>Reopen last project on launch</label>
+        <span class="welcome-local"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>Files stay on this device</span>
+      </div>
+    </div>
+
+    <div class="welcome-right">
+      <div class="welcome-recent-head">
+        <h2 id="recentTitle">Recent projects</h2>
+        <label class="welcome-filter"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg><input id="recentFilter" type="search" placeholder="Filter" aria-label="Filter recent projects" autocomplete="off"></label>
+      </div>
+      <div id="recentList" class="recent-list" role="listbox" aria-labelledby="recentTitle"></div>
+      <div class="welcome-recent-foot">Double-click to open · Right-click to remove from list</div>
+    </div>
+    <div id="recentMenu" class="recent-menu" role="menu" hidden><button type="button" role="menuitem" data-recent-action="remove">Remove from list</button></div>
+  </section>
+
+  <div class="shell">
     <main>
-      <section class="hero">
-        <h1>Compile every spec<br>in one place.</h1>
-        <p>Load a project folder or ZIP to reconcile the Excel index against every division, apply the package and revision rules, and browse the complete included spec set from one fast, searchable workspace.</p>
-      </section>
-
-      <section id="dropZone" class="drop-card" tabindex="0" role="button" aria-label="Drop a project folder or ZIP file">
-        <div class="drop-inner">
-          <div class="drop-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7.5h6l2 2h8v9.5a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 19z"/><path d="M12 17V11m-2.5 2.5L12 11l2.5 2.5"/></svg></div>
-          <div class="drop-title">Drop the full project package here</div>
-          <div class="drop-copy">Use a ZIP file, or choose the uncompressed root folder itself.</div>
-          <div class="button-row">
-            <button id="zipButton" class="btn primary" type="button">Choose ZIP</button>
-            <button id="folderButton" class="btn" type="button">Choose folder</button>
-          </div>
-          <button id="reopenFolderButton" class="btn ghost reopen-folder" type="button" hidden>Reopen last folder</button>
-          <input id="zipInput" class="hidden-input" type="file" accept=".zip,application/zip">
-          <input id="folderInput" class="hidden-input" type="file" webkitdirectory directory multiple>
-          <div class="inclusion-card">
-            <div class="inclusion-title">Optional file types</div>
-            <div class="inclusion-copy">Select any types you want included. They are excluded by default, and selected optional files may share specification numbers.</div>
-            <div class="inclusion-options">
-              <label class="option-toggle"><input id="includeRuleDat" type="checkbox" data-inclusion-rule="dat">Data sheets (DAT)</label>
-              <label class="option-toggle"><input id="includeRuleApp" type="checkbox" data-inclusion-rule="app">Appendices (APP)</label>
-              <label class="option-toggle"><input id="includeRuleHyphen" type="checkbox" data-inclusion-rule="hyphen">Building files (hyphen)</label>
-              <label class="option-toggle"><input id="includeRuleTbl" type="checkbox" data-inclusion-rule="tbl">Tables (TBL)</label>
-            </div>
-          </div>
-        </div>
-      </section>
-
       <section id="workspace" aria-live="polite">
         <div class="summary-grid">
           <div class="stat"><div class="stat-label">XLSX index rows</div><div id="statIndex" class="stat-value">0</div></div>
@@ -519,7 +559,6 @@
         </section>
       </section>
     </main>
-    <footer>Standalone application · no upload, account, or server required</footer>
   </div>
 
   <dialog id="updateDialog" aria-labelledby="updateDialogTitle">
@@ -663,10 +702,13 @@
     const PREFERENCES_KEY = 'spec-navigator-preferences-v1';
     const DIRECTORY_DB_NAME = 'spec-navigator-session';
     const DIRECTORY_STORE_NAME = 'handles';
+    const LEGACY_DIRECTORY_KEY = 'last-directory';
     const DEFAULT_INCLUSION_RULES = Object.freeze({hyphen:false,dat:false,app:false,tbl:false});
     const LOCAL_CHANGELOG = /*__SPEC_NAVIGATOR_CHANGELOG__*/;
     const preferences = loadPreferences();
     let preferencesSaveTimer = 0;
+    let selectedRecentId = '';
+    let pendingPickerProjectId = '';
     const updater = {
       status:'idle', info:null, checkPromise:null, error:'', activeTab:'changelog',
       downloading:false, downloaded:false, downloadError:'', checkedAt:0, nativeUpdate:null
@@ -674,7 +716,7 @@
     const state = {
       entries: [], indexEntry: null, rows: [], matches: [], missing: [], extras: [],
       divisions: new Map(), excludedFiles: [], lastOptimization: null, exceptionTab: 'missing', busy: false, packageName: '',
-      inclusionRules:{...DEFAULT_INCLUSION_RULES,...(preferences.inclusionRules || {})}, directoryHandle:null
+      inclusionRules:{...DEFAULT_INCLUSION_RULES,...(preferences.inclusionRules || {})}, project:null
     };
     const VIEWER_RENDER_RADIUS = 2;
     const VIEWER_FOCUSED_MAX_CANVAS_PIXELS = 48000000;
@@ -701,7 +743,7 @@
       scrollRailRaf:0, scrollDrag:null, highlightCaptureTimer:0, highlightDrag:null
     };
 
-    const dropZone = el('dropZone');
+    const welcomeScreen = el('welcomeScreen');
     const zipInput = el('zipInput');
     const folderInput = el('folderInput');
     const workspace = el('workspace');
@@ -711,6 +753,8 @@
 
     applyTheme(preferences.theme,false);
     syncInclusionRuleControls();
+    el('reopenOnLaunch').checked = preferences.reopenOnLaunch !== false;
+    renderRecentProjects();
     el('viewerSearchAll').checked = viewer.searchAll;
     el('viewerWordModeStandalone').checked = viewer.wordMode === 'standalone';
     el('viewerWordModeAnywhere').checked = viewer.wordMode !== 'standalone';
@@ -726,17 +770,39 @@
     el('changelogTab').addEventListener('click', () => setUpdateDialogTab('changelog'));
     el('updatePane').addEventListener('click', handleUpdatePaneClick);
 
-    el('zipButton').addEventListener('click', e => { e.stopPropagation(); zipInput.click(); });
-    el('folderButton').addEventListener('click', chooseFolder);
-    el('reopenFolderButton').addEventListener('click', reopenLastFolder);
+    el('openFolderAction').addEventListener('click', () => chooseFolder());
+    el('openZipAction').addEventListener('click', () => chooseZip());
+    el('welcomeChooseFolder').addEventListener('click', () => chooseFolder());
+    el('reopenOnLaunch').addEventListener('change', event => { preferences.reopenOnLaunch = event.target.checked; savePreferences(); });
     document.querySelectorAll('[data-inclusion-rule]').forEach(input => input.addEventListener('change', changeInclusionRules));
-    dropZone.addEventListener('click', e => { if (e.target === dropZone || e.target.closest('.drop-inner') && !e.target.closest('button')) zipInput.click(); });
-    dropZone.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); zipInput.click(); } });
-    ['dragenter','dragover'].forEach(type => dropZone.addEventListener(type, e => { e.preventDefault(); dropZone.classList.add('dragover'); }));
-    ['dragleave','drop'].forEach(type => dropZone.addEventListener(type, e => { e.preventDefault(); dropZone.classList.remove('dragover'); }));
-    dropZone.addEventListener('drop', handleDrop);
-    zipInput.addEventListener('change', () => zipInput.files[0] && loadZip(zipInput.files[0]));
-    folderInput.addEventListener('change', () => folderInput.files.length && loadFiles([...folderInput.files], folderInput.files[0].webkitRelativePath.split('/')[0] || 'Project folder'));
+    el('recentFilter').addEventListener('input', renderRecentProjects);
+    el('recentList').addEventListener('click', handleRecentListClick);
+    el('recentList').addEventListener('dblclick', handleRecentListDoubleClick);
+    el('recentList').addEventListener('keydown', handleRecentListKey);
+    el('recentList').addEventListener('contextmenu', openRecentMenu);
+    el('recentMenu').addEventListener('click', handleRecentMenuClick);
+    document.addEventListener('pointerdown', event => { if (!el('recentMenu').hidden && !el('recentMenu').contains(event.target)) closeRecentMenu(); });
+    window.addEventListener('blur', closeRecentMenu);
+    document.addEventListener('keydown', handleWelcomeShortcuts);
+    ['dragenter','dragover'].forEach(type => welcomeScreen.addEventListener(type, event => { event.preventDefault(); welcomeScreen.classList.add('dragover'); }));
+    welcomeScreen.addEventListener('dragleave', event => { if (!welcomeScreen.contains(event.relatedTarget)) welcomeScreen.classList.remove('dragover'); });
+    welcomeScreen.addEventListener('drop', event => {
+      event.preventDefault();
+      welcomeScreen.classList.remove('dragover');
+      handleDrop(event).catch(error => showWelcomeError(`That drop could not be read: ${friendlyError(error)}`));
+    });
+    zipInput.addEventListener('change', () => {
+      const projectId = takePendingPickerProjectId();
+      if (zipInput.files[0]) loadZip(zipInput.files[0],{projectId});
+    });
+    folderInput.addEventListener('change', () => {
+      const projectId = takePendingPickerProjectId();
+      if (!folderInput.files.length) return;
+      const name = folderInput.files[0].webkitRelativePath.split('/')[0] || 'Project folder';
+      loadFiles([...folderInput.files],name,{sourceType:'folder',path:name,projectId});
+    });
+    zipInput.addEventListener('cancel', takePendingPickerProjectId);
+    folderInput.addEventListener('cancel', takePendingPickerProjectId);
     el('newPackageButton').addEventListener('click', resetApp);
     el('exceptionsButton').addEventListener('click', openExceptions);
     el('closeDialog').addEventListener('click', () => dialog.close());
@@ -881,103 +947,367 @@
       if (viewerDialog.open) closeViewerDialog();
       reconcile();
       renderAll();
+      if (state.project) {
+        const specCount = getCompilationItems().length;
+        saveRecentProjects(recentProjects().map(entry => entry.projectId === state.project.projectId ? {...entry, specCount} : entry));
+      }
       toast('Optional file choices updated.');
     }
 
     function openDirectoryDatabase() {
       if (!globalThis.indexedDB) return Promise.resolve(null);
       return new Promise(resolve => {
-        const request = indexedDB.open(DIRECTORY_DB_NAME,1);
-        request.onupgradeneeded = () => request.result.createObjectStore(DIRECTORY_STORE_NAME);
-        request.onsuccess = () => resolve(request.result);
-        request.onerror = () => resolve(null);
+        try {
+          const request = indexedDB.open(DIRECTORY_DB_NAME,1);
+          request.onupgradeneeded = () => request.result.createObjectStore(DIRECTORY_STORE_NAME);
+          request.onsuccess = () => resolve(request.result);
+          request.onerror = () => resolve(null);
+        } catch (_) { resolve(null); }
       });
     }
 
-    async function writeDirectoryHandle(handle) {
-      if (handle?.__desktopDirectory) {
-        preferences.directoryPath = handle.path;
-        preferences.directoryName = handle.name || 'Last project folder';
-        savePreferences();
-        return;
-      }
+    function directoryStoreRequest(db, mode, run) {
+      return new Promise(resolve => {
+        try {
+          const request = run(db.transaction(DIRECTORY_STORE_NAME,mode).objectStore(DIRECTORY_STORE_NAME));
+          request.onsuccess = () => resolve(request.result ?? null);
+          request.onerror = () => resolve(null);
+        } catch (_) { resolve(null); }
+      });
+    }
+
+    async function writeDirectoryHandle(projectId, handle) {
+      if (!projectId || !handle || handle.__desktopDirectory) return;
       const db = await openDirectoryDatabase();
-      if (!db || !handle) return;
-      await new Promise(resolve => {
-        const request = db.transaction(DIRECTORY_STORE_NAME,'readwrite').objectStore(DIRECTORY_STORE_NAME).put(handle,'last-directory');
-        request.onsuccess = request.onerror = () => resolve();
-      });
-      db.close();
-      preferences.directoryName = handle.name || 'Last project folder';
-      savePreferences();
+      if (!db) return;
+      try { await directoryStoreRequest(db,'readwrite',store => store.put(handle,projectId)); }
+      finally { db.close(); }
     }
 
-    async function readDirectoryHandle() {
-      if (globalThis.__SPEC_NAVIGATOR_DESKTOP__ && preferences.directoryPath) {
-        return {
-          __desktopDirectory:true,
-          path:preferences.directoryPath,
-          name:preferences.directoryName || globalThis.__SPEC_NAVIGATOR_DESKTOP__.basename(preferences.directoryPath)
-        };
-      }
+    async function readDirectoryHandle(projectId) {
+      if (!projectId) return null;
       const db = await openDirectoryDatabase();
       if (!db) return null;
-      const handle = await new Promise(resolve => {
-        const request = db.transaction(DIRECTORY_STORE_NAME,'readonly').objectStore(DIRECTORY_STORE_NAME).get('last-directory');
-        request.onsuccess = () => resolve(request.result || null);
-        request.onerror = () => resolve(null);
-      });
-      db.close();
-      return handle;
+      try { return await directoryStoreRequest(db,'readonly',store => store.get(projectId)); }
+      finally { db.close(); }
     }
 
-    function showReopenFolderButton(handle) {
-      state.directoryHandle = handle || null;
-      const button = el('reopenFolderButton');
-      button.hidden = !handle;
-      if (handle) button.textContent = `Reopen ${handle.name || preferences.directoryName || 'last folder'}`;
+    async function deleteDirectoryHandles(projectIds) {
+      if (!projectIds.length) return;
+      const db = await openDirectoryDatabase();
+      if (!db) return;
+      try { for (const projectId of projectIds) await directoryStoreRequest(db,'readwrite',store => store.delete(projectId)); }
+      finally { db.close(); }
+    }
+
+    function recentProjects() {
+      const list = Array.isArray(preferences.recentProjects) ? preferences.recentProjects : [];
+      return list.filter(entry => entry && typeof entry.projectId === 'string' && entry.projectId).slice(0,SpecNav.MAX_RECENT_PROJECTS).map(entry => ({
+        projectId:entry.projectId, name:String(entry.name || 'Project'), sourceType:entry.sourceType === 'zip' ? 'zip' : 'folder',
+        path:String(entry.path || ''), specCount:Math.max(0,Number(entry.specCount) || 0),
+        lastOpenedAt:Number(entry.lastOpenedAt) || 0, missing:entry.missing === true
+      }));
+    }
+
+    function saveRecentProjects(list) {
+      preferences.recentProjects = list;
+      savePreferences();
+      renderRecentProjects();
+    }
+
+    function isAbsolutePath(path) {
+      return /^(?:[a-zA-Z]:[\\/]|\\\\|\/)/.test(String(path || ''));
+    }
+
+    function isNotFoundError(error) {
+      return error?.name === 'NotFoundError' || /not found|no such file|cannot find|os error [23]\b/i.test(String(error?.message || error || ''));
+    }
+
+    async function matchProjectByHandle(candidates, handle) {
+      if (!handle || handle.__desktopDirectory || typeof handle.isSameEntry !== 'function') return {checked:false,entry:null};
+      const db = await openDirectoryDatabase();
+      if (!db) return {checked:false,entry:null};
+      try {
+        for (const entry of candidates) {
+          const stored = await directoryStoreRequest(db,'readonly',store => store.get(entry.projectId));
+          try { if (stored && await stored.isSameEntry(handle)) return {checked:true,entry}; }
+          catch (_) { /* A stale handle cannot be compared; keep looking. */ }
+        }
+        return {checked:true,entry:null};
+      } finally { db.close(); }
+    }
+
+    async function resolveProject(source) {
+      const sourceType = source.sourceType === 'zip' ? 'zip' : 'folder';
+      const project = {projectId:'', name:String(source.name || 'Project'), sourceType, path:String(source.path || source.name || '')};
+      if (source.projectId) return {...project, projectId:source.projectId};
+      const candidates = recentProjects().filter(entry => entry.sourceType === sourceType);
+      const handleMatch = await matchProjectByHandle(candidates,source.handle);
+      const match = handleMatch.checked ? handleMatch.entry : SpecNav.findRecentByPath(candidates,project.path);
+      return {...project, projectId:match?.projectId || SpecNav.createProjectId()};
+    }
+
+    function rememberProject(handle) {
+      if (!state.project) return;
+      const previous = recentProjects();
+      const entry = {...state.project, specCount:getCompilationItems().length, lastOpenedAt:Date.now(), missing:false};
+      const next = SpecNav.upsertRecentProject(previous,entry);
+      const evicted = previous.filter(item => !next.some(kept => kept.projectId === item.projectId)).map(item => item.projectId);
+      saveRecentProjects(next);
+      writeDirectoryHandle(entry.projectId,handle)
+        .then(() => deleteDirectoryHandles(evicted))
+        .catch(error => console.warn('Recent project folder access could not be saved.',error));
+    }
+
+    function setRecentProjectMissing(projectId, missing) {
+      saveRecentProjects(recentProjects().map(entry => entry.projectId === projectId ? {...entry, missing} : entry));
+    }
+
+    function removeRecentProject(projectId) {
+      if (selectedRecentId === projectId) selectedRecentId = '';
+      saveRecentProjects(SpecNav.removeRecentProject(recentProjects(),projectId));
+      deleteDirectoryHandles([projectId]).catch(error => console.warn('Saved folder access could not be removed.',error));
+    }
+
+    function lastDesktopPath(sourceType) {
+      return recentProjects().find(entry => entry.sourceType === sourceType && isAbsolutePath(entry.path))?.path || '';
+    }
+
+    async function migrateLegacyDirectory() {
+      const legacyPath = String(preferences.directoryPath || '');
+      const legacyName = String(preferences.directoryName || '');
+      const hadLegacyPreferences = 'directoryPath' in preferences || 'directoryName' in preferences;
+      delete preferences.directoryPath;
+      delete preferences.directoryName;
+      const bridge = globalThis.__SPEC_NAVIGATOR_DESKTOP__;
+      const legacyEntry = (name, path) => ({projectId:SpecNav.createProjectId(), name, sourceType:'folder', path, specCount:0, lastOpenedAt:Date.now(), missing:false});
+      if (bridge && legacyPath) {
+        const migrated = !recentProjects().length;
+        if (migrated) preferences.recentProjects = [legacyEntry(legacyName || bridge.basename(legacyPath),legacyPath)];
+        savePreferences();
+        return migrated;
+      }
+      if (hadLegacyPreferences) savePreferences();
+      if (bridge) return false;
+      const db = await openDirectoryDatabase();
+      if (!db) return false;
+      try {
+        const handle = await directoryStoreRequest(db,'readonly',store => store.get(LEGACY_DIRECTORY_KEY));
+        if (!handle) return false;
+        await directoryStoreRequest(db,'readwrite',store => store.delete(LEGACY_DIRECTORY_KEY));
+        if (recentProjects().length) return false;
+        const name = handle.name || legacyName || 'Project folder';
+        const entry = legacyEntry(name,name);
+        await directoryStoreRequest(db,'readwrite',store => store.put(handle,entry.projectId));
+        preferences.recentProjects = [entry];
+        savePreferences();
+        return true;
+      } finally { db.close(); }
     }
 
     async function initializePersistentFolder() {
       if (location.hash === '#qa') return;
-      const handle = await readDirectoryHandle();
-      if (!handle) return;
-      showReopenFolderButton(handle);
+      let entry = null;
       try {
-        if (handle.__desktopDirectory) {
-          await loadDirectoryHandle(handle);
+        if (await migrateLegacyDirectory()) renderRecentProjects();
+        if (preferences.reopenOnLaunch === false) return;
+        entry = recentProjects()[0] || null;
+        if (!entry || entry.missing) return;
+        if (globalThis.__SPEC_NAVIGATOR_DESKTOP__ && isAbsolutePath(entry.path)) {
+          if (entry.sourceType === 'zip') await loadDesktopZip(entry.path,entry.projectId);
+          else await loadDirectoryHandle({__desktopDirectory:true, path:entry.path, name:entry.name},entry.projectId);
           return;
         }
+        if (entry.sourceType !== 'folder') return;
+        const handle = await readDirectoryHandle(entry.projectId);
+        if (!handle) return;
         const permission = typeof handle.queryPermission === 'function' ? await handle.queryPermission({mode:'read'}) : 'prompt';
-        if (permission === 'granted') await loadDirectoryHandle(handle);
-      } catch (error) { console.warn('The saved project folder could not be reopened automatically.',error); }
+        if (permission === 'granted') await loadDirectoryHandle(handle,entry.projectId);
+      } catch (error) {
+        console.warn('The last project could not be reopened automatically.',error);
+        if (entry) reportOpenFailure(entry,error);
+      }
     }
 
-    async function reopenLastFolder(event) {
-      event?.stopPropagation();
-      const handle = state.directoryHandle || await readDirectoryHandle();
-      if (!handle) return toast('Choose a project folder to save it for next time.');
+    async function openRecentProject(projectId) {
+      const entry = recentProjects().find(item => item.projectId === projectId);
+      if (!entry) return;
+      if (state.busy) return toast('Please wait for the current task to finish.');
+      clearWelcomeError();
+      const bridge = globalThis.__SPEC_NAVIGATOR_DESKTOP__;
       try {
-        if (handle.__desktopDirectory) {
-          await loadDirectoryHandle(handle);
+        if (bridge && isAbsolutePath(entry.path)) {
+          if (entry.sourceType === 'zip') await loadDesktopZip(entry.path,entry.projectId);
+          else await loadDirectoryHandle({__desktopDirectory:true, path:entry.path, name:entry.name},entry.projectId);
           return;
         }
-        let permission = typeof handle.queryPermission === 'function' ? await handle.queryPermission({mode:'read'}) : 'prompt';
+        if (entry.sourceType === 'zip') {
+          setWelcomeStatus(`Select ${entry.path || entry.name} again`);
+          await chooseZip();
+          return;
+        }
+        const handle = await readDirectoryHandle(entry.projectId);
+        if (!handle) {
+          setWelcomeStatus(`Select ${entry.name} again`);
+          await chooseFolder();
+          return;
+        }
+        let permission = typeof handle.queryPermission === 'function' ? await handle.queryPermission({mode:'read'}) : 'granted';
         if (permission !== 'granted' && typeof handle.requestPermission === 'function') permission = await handle.requestPermission({mode:'read'});
-        if (permission !== 'granted') return toast('Folder access was not granted.');
-        await loadDirectoryHandle(handle);
-      } catch (error) { toast(`That folder could not be reopened: ${friendlyError(error)}`,5200); }
+        if (permission !== 'granted') return showWelcomeError(`Access to ${entry.name} was not granted.`);
+        await loadDirectoryHandle(handle,entry.projectId);
+      } catch (error) { reportOpenFailure(entry,error); }
     }
 
-    async function loadDirectoryHandle(handle) {
+    function locateRecentProject(projectId) {
+      const entry = recentProjects().find(item => item.projectId === projectId);
+      if (!entry) return;
+      if (entry.sourceType === 'zip') chooseZip({projectId});
+      else chooseFolder({projectId});
+    }
+
+    function reportOpenFailure(entry, error) {
+      if (isNotFoundError(error)) {
+        setRecentProjectMissing(entry.projectId,true);
+        showWelcomeError(`${entry.name} was not found. It may have been moved or renamed.`);
+      } else showWelcomeError(`${entry.name} could not be opened: ${friendlyError(error)}`);
+    }
+
+    async function loadDirectoryHandle(handle, projectId = '') {
+      const name = handle.name || 'Project folder';
+      setWelcomeStatus(`Reading ${name}…`);
       const gathered = handle.__desktopDirectory
         ? await globalThis.__SPEC_NAVIGATOR_DESKTOP__.readDirectory(handle.path)
         : [];
       if (!handle.__desktopDirectory) await readHandle(handle,'',gathered);
-      if (!gathered.length) return toast('That folder does not contain any readable files.');
-      showReopenFolderButton(handle);
-      await writeDirectoryHandle(handle);
-      await loadFiles(gathered,handle.name || 'Project folder');
+      if (!gathered.length) return showWelcomeError(`${name} does not contain any readable files.`);
+      await loadFiles(gathered,name,{sourceType:'folder', path:handle.__desktopDirectory ? handle.path : name, handle, projectId});
+    }
+
+    async function loadDesktopZip(path, projectId = '') {
+      const zipFile = await globalThis.__SPEC_NAVIGATOR_DESKTOP__.readZipFile(path);
+      await loadZip(new File([zipFile.bytes],zipFile.name,{type:'application/zip'}),{path,projectId});
+    }
+
+    function takePendingPickerProjectId() {
+      const projectId = pendingPickerProjectId;
+      pendingPickerProjectId = '';
+      return projectId;
+    }
+
+    function setWelcomeStatus(message) {
+      el('welcomeStatus').textContent = message || '';
+      el('welcomeStatus').hidden = !message;
+    }
+
+    function showWelcomeError(message) {
+      setWelcomeStatus('');
+      el('welcomeErrorText').textContent = message;
+      el('welcomeError').hidden = false;
+    }
+
+    function clearWelcomeError() {
+      el('welcomeErrorText').textContent = '';
+      el('welcomeError').hidden = true;
+    }
+
+    function recentIcon(sourceType) {
+      return sourceType === 'zip'
+        ? '<svg class="recent-icon zip" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M6 2.5h8.5L19 7v13a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 5 20V4a1.5 1.5 0 0 1 1-1.5z"/></svg>'
+        : '<svg class="recent-icon folder" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M2 6.5A1.5 1.5 0 0 1 3.5 5H9l2 2h9.5A1.5 1.5 0 0 1 22 8.5v10a1.5 1.5 0 0 1-1.5 1.5h-17A1.5 1.5 0 0 1 2 18.5z"/></svg>';
+    }
+
+    function renderRecentProjects() {
+      const list = recentProjects();
+      const query = el('recentFilter').value.trim().toLowerCase();
+      const shown = query ? list.filter(entry => `${entry.name} ${entry.path}`.toLowerCase().includes(query)) : list;
+      if (!shown.length) {
+        el('recentList').innerHTML = `<div class="recent-empty">${list.length ? 'No recent projects match that filter' : 'No recent projects'}</div>`;
+        return;
+      }
+      const now = Date.now();
+      el('recentList').innerHTML = shown.map(entry => {
+        const selected = entry.projectId === selectedRecentId;
+        const count = entry.specCount ? `${entry.specCount.toLocaleString()} spec${entry.specCount === 1 ? '' : 's'}` : '—';
+        const trailing = entry.missing
+          ? '<div class="recent-missing"><span class="recent-tag">Not found</span><span class="recent-missing-actions"><button type="button" data-recent-action="remove">Remove</button><button type="button" data-recent-action="locate">Locate…</button></span></div>'
+          : `<div class="recent-meta"><span class="recent-count">${escapeHtml(count)}</span>${escapeHtml(SpecNav.formatLastOpened(entry.lastOpenedAt,now))}</div>`;
+        return `<div class="recent-row${selected ? ' selected' : ''}${entry.missing ? ' missing' : ''}" role="option" tabindex="0" aria-selected="${selected}" data-project-id="${escapeHtml(entry.projectId)}" title="${escapeHtml(entry.path)}">${recentIcon(entry.sourceType)}<div class="recent-text"><div class="recent-name">${escapeHtml(entry.name)}</div><div class="recent-path">${escapeHtml(entry.path)}</div></div>${trailing}</div>`;
+      }).join('');
+    }
+
+    function selectRecentRow(projectId) {
+      selectedRecentId = projectId;
+      for (const row of el('recentList').querySelectorAll('[data-project-id]')) {
+        const selected = row.dataset.projectId === projectId;
+        row.classList.toggle('selected',selected);
+        row.setAttribute('aria-selected',String(selected));
+      }
+    }
+
+    function handleRecentListClick(event) {
+      const row = event.target.closest('[data-project-id]');
+      if (!row) return;
+      const action = event.target.closest('[data-recent-action]')?.dataset.recentAction;
+      if (action === 'remove') return removeRecentProject(row.dataset.projectId);
+      if (action === 'locate') return locateRecentProject(row.dataset.projectId);
+      selectRecentRow(row.dataset.projectId);
+    }
+
+    function handleRecentListDoubleClick(event) {
+      const row = event.target.closest('[data-project-id]');
+      if (!row || event.target.closest('[data-recent-action]')) return;
+      openRecentProject(row.dataset.projectId);
+    }
+
+    function handleRecentListKey(event) {
+      const row = event.target.closest('[data-project-id]');
+      if (!row || event.target.closest('button')) return;
+      if (event.key === 'Enter') {
+        event.preventDefault(); openRecentProject(row.dataset.projectId);
+      } else if (event.key === 'Delete') {
+        event.preventDefault(); removeRecentProject(row.dataset.projectId);
+      } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+        const next = event.key === 'ArrowDown' ? row.nextElementSibling : row.previousElementSibling;
+        if (!next?.dataset.projectId) return;
+        event.preventDefault();
+        selectRecentRow(next.dataset.projectId);
+        next.focus();
+      }
+    }
+
+    function openRecentMenu(event) {
+      const row = event.target.closest('[data-project-id]');
+      if (!row) return;
+      event.preventDefault();
+      selectRecentRow(row.dataset.projectId);
+      const menu = el('recentMenu');
+      menu.dataset.projectId = row.dataset.projectId;
+      menu.hidden = false;
+      const left = Math.min(event.clientX,window.innerWidth - menu.offsetWidth - 8);
+      const top = Math.min(event.clientY,window.innerHeight - menu.offsetHeight - 8);
+      menu.style.left = `${Math.max(8,left)}px`;
+      menu.style.top = `${Math.max(8,top)}px`;
+      menu.querySelector('button')?.focus();
+    }
+
+    function closeRecentMenu() {
+      el('recentMenu').hidden = true;
+    }
+
+    function handleRecentMenuClick(event) {
+      const action = event.target.closest('[data-recent-action]')?.dataset.recentAction;
+      const projectId = el('recentMenu').dataset.projectId || '';
+      closeRecentMenu();
+      if (action === 'remove' && projectId) removeRecentProject(projectId);
+    }
+
+    function handleWelcomeShortcuts(event) {
+      if (event.key === 'Escape' && !el('recentMenu').hidden) { closeRecentMenu(); return; }
+      if (document.body.dataset.view !== 'welcome' || document.querySelector('dialog[open]')) return;
+      if (!(event.ctrlKey || event.metaKey) || event.altKey || event.key.toLowerCase() !== 'o') return;
+      event.preventDefault();
+      if (event.shiftKey) chooseZip(); else chooseFolder();
     }
 
     function handleViewerShortcuts(event) {
@@ -1088,7 +1418,6 @@
             } : null;
             updater.status = updater.info ? 'available' : 'current';
             updater.checkedAt = Date.now();
-            el('versionUpdateDot').hidden = !updater.info;
             return updater.info;
           }
           const response = await fetch(UPDATE_MANIFEST_URL,{signal:controller.signal,cache:'no-store',headers:{Accept:'application/json'}});
@@ -1097,13 +1426,11 @@
           updater.info = compareVersions(info.version,APP_VERSION) > 0 ? info : null;
           updater.status = updater.info ? 'available' : 'current';
           updater.checkedAt = Date.now();
-          el('versionUpdateDot').hidden = !updater.info;
           return updater.info;
         } catch (error) {
           updater.info = null;
           updater.status = 'error';
           updater.error = error?.name === 'AbortError' ? 'The update check timed out.' : 'Could not reach the public update file.';
-          el('versionUpdateDot').hidden = true;
           return null;
         } finally {
           clearTimeout(timer);
@@ -1116,7 +1443,6 @@
     }
 
     function initializeUpdater() {
-      el('versionButtonText').textContent = `v${APP_VERSION}`;
       el('updateDialogSub').textContent = `Current version v${APP_VERSION}`;
       renderUpdateDialog();
       if (location.hash === '#qa') return;
@@ -1151,7 +1477,15 @@
       renderUpdateDialog();
     }
 
+    function renderVersionLine() {
+      const available = updater.status === 'available' && Boolean(updater.info);
+      const status = available ? 'Update available' : updater.status === 'current' ? 'Up to date' : updater.status === 'checking' ? 'Checking for updates…' : '';
+      el('versionStatus').textContent = status ? ` · ${status}` : '';
+      el('versionButton').classList.toggle('update-available',available);
+    }
+
     function renderUpdateDialog() {
+      renderVersionLine();
       if (!el('updatePane')) return;
       let updateHtml = '';
       if (updater.status === 'available' && updater.info) {
@@ -1240,30 +1574,56 @@
       }
     }
 
-    async function chooseFolder(event) {
-      event?.stopPropagation();
-      if (globalThis.__SPEC_NAVIGATOR_DESKTOP__) {
+    async function chooseFolder(options = {}) {
+      const projectId = options.projectId || '';
+      const bridge = globalThis.__SPEC_NAVIGATOR_DESKTOP__;
+      clearWelcomeError();
+      if (bridge) {
         try {
-          const handle = await globalThis.__SPEC_NAVIGATOR_DESKTOP__.chooseFolder(preferences.directoryPath || '');
-          if (handle) await loadDirectoryHandle(handle);
+          const handle = await bridge.chooseFolder(lastDesktopPath('folder'));
+          if (handle) await loadDirectoryHandle(handle,projectId);
+          else setWelcomeStatus('');
         } catch (error) {
           console.warn('The desktop folder picker failed.',error);
-          toast(`That folder could not be opened: ${friendlyError(error)}`,5200);
+          showWelcomeError(`That folder could not be opened: ${friendlyError(error)}`);
         }
         return;
       }
       if ('showDirectoryPicker' in window && window.isSecureContext) {
-        try {
-          const handle = await window.showDirectoryPicker({ mode: 'read' });
-          await loadDirectoryHandle(handle);
-          return;
-        } catch (error) {
-          if (error?.name === 'AbortError') return;
+        let handle = null;
+        try { handle = await window.showDirectoryPicker({ mode: 'read' }); }
+        catch (error) {
+          if (error?.name === 'AbortError') { setWelcomeStatus(''); return; }
           console.warn('Dedicated folder picker unavailable; using browser fallback.', error);
-          toast('Using the browser fallback. Select the root folder, then use the “Select Folder” button.');
+          setWelcomeStatus('Using the browser fallback. Select the root folder, then use the “Select Folder” button.');
+        }
+        if (handle) {
+          try { await loadDirectoryHandle(handle,projectId); }
+          catch (error) { showWelcomeError(`That folder could not be read: ${friendlyError(error)}`); }
+          return;
         }
       }
+      pendingPickerProjectId = projectId;
       folderInput.click();
+    }
+
+    async function chooseZip(options = {}) {
+      const projectId = options.projectId || '';
+      const bridge = globalThis.__SPEC_NAVIGATOR_DESKTOP__;
+      clearWelcomeError();
+      if (bridge && typeof bridge.chooseZip === 'function') {
+        try {
+          const selected = await bridge.chooseZip(lastDesktopPath('zip'));
+          if (selected) await loadDesktopZip(selected.path,projectId);
+          else setWelcomeStatus('');
+        } catch (error) {
+          console.warn('The desktop ZIP picker failed.',error);
+          showWelcomeError(`That ZIP could not be opened: ${friendlyError(error)}`);
+        }
+        return;
+      }
+      pendingPickerProjectId = projectId;
+      zipInput.click();
     }
 
     function toast(message, ms = 3200) {
@@ -1276,11 +1636,17 @@
       el('progressWrap').classList.add('visible');
       el('progressBar').style.width = value + '%';
       el('progressPercent').textContent = value + '%';
-      if (label) el('progressLabel').textContent = label;
+      if (label) {
+        el('progressLabel').textContent = label;
+        setWelcomeStatus(label);
+      }
     }
 
     function hideProgress(delay = 700) {
-      setTimeout(() => el('progressWrap').classList.remove('visible'), delay);
+      setTimeout(() => {
+        el('progressWrap').classList.remove('visible');
+        if (!state.busy) setWelcomeStatus('');
+      }, delay);
     }
 
     async function handleDrop(event) {
@@ -1289,10 +1655,13 @@
       if (files.length === 1 && /\.zip$/i.test(files[0].name)) return loadZip(files[0]);
       try {
         const handles = await Promise.all(items.filter(i => i.kind === 'file' && i.getAsFileSystemHandle).map(i => i.getAsFileSystemHandle()));
-        if (handles.length && handles.some(Boolean)) {
+        const readable = handles.filter(Boolean);
+        if (readable.length) {
           const gathered = [];
-          for (const handle of handles.filter(Boolean)) await readHandle(handle, '', gathered);
-          return loadFiles(gathered, handles[0]?.name || 'Dropped package');
+          for (const handle of readable) await readHandle(handle, '', gathered);
+          const name = readable[0].name || 'Dropped package';
+          const folderHandle = readable.length === 1 && readable[0].kind === 'directory' ? readable[0] : null;
+          return loadFiles(gathered, name, {sourceType:'folder', path:name, handle:folderHandle});
         }
       } catch (_) { /* Fall through to legacy folder traversal. */ }
       const legacyEntries = items.map(i => i.webkitGetAsEntry?.()).filter(Boolean);
@@ -1302,7 +1671,7 @@
         return loadFiles(gathered, legacyEntries[0]?.name || 'Dropped package');
       }
       if (files.length) return loadFiles(files, files[0].name || 'Dropped files');
-      toast('No readable files were found in that drop.');
+      showWelcomeError('No readable files were found in that drop.');
     }
 
     async function readHandle(handle, parent, out) {
@@ -1330,40 +1699,47 @@
       }
     }
 
-    async function loadZip(file) {
+    async function loadZip(file, source = {}) {
       if (state.busy) return;
       state.busy = true;
+      clearWelcomeError();
       resetData();
       workspace.classList.add('visible');
       setProgress(4, 'Opening ZIP package…');
       try {
+        const packageName = file.name.replace(/\.zip$/i, '');
+        state.project = await resolveProject({sourceType:'zip', name:packageName, path:source.path || file.name, projectId:source.projectId});
         const zip = await JSZip.loadAsync(file);
         const zipEntries = Object.values(zip.files).filter(z => !z.dir && !isJunkPath(z.name));
         state.entries = zipEntries.map(z => ({
           name: basename(z.name), path: normalizePath(z.name), size: z._data?.uncompressedSize || 0,
           getBytes: () => z.async('arraybuffer')
         }));
-        state.packageName = file.name.replace(/\.zip$/i, '');
+        state.packageName = packageName;
         setProgress(20, `Indexed ${state.entries.length.toLocaleString()} files…`);
         await analyzePackage();
+        rememberProject(null);
       } catch (error) {
         failLoad(error, 'That ZIP could not be opened');
       } finally { state.busy = false; }
     }
 
-    async function loadFiles(files, packageName) {
+    async function loadFiles(files, packageName, source = {}) {
       if (state.busy) return;
       state.busy = true;
+      clearWelcomeError();
       resetData();
       workspace.classList.add('visible');
       setProgress(6, 'Reading project folder…');
       try {
+        state.project = await resolveProject({sourceType:'folder', name:packageName, path:source.path || packageName, handle:source.handle || null, projectId:source.projectId});
         state.entries = files.filter(f => !isJunkPath(filePath(f))).map(f => ({
           name: f.name, path: normalizePath(filePath(f)), size: f.size, getBytes: () => f.arrayBuffer()
         }));
         state.packageName = packageName;
         setProgress(20, `Indexed ${state.entries.length.toLocaleString()} files…`);
         await analyzePackage();
+        rememberProject(source.handle || null);
       } catch (error) {
         failLoad(error, 'That folder could not be read');
       } finally { state.busy = false; }
@@ -1376,7 +1752,7 @@
 
     async function analyzePackage() {
       const workbookCandidates = state.entries.filter(e => /\.xlsx?$/i.test(e.name) && !/^~\$/i.test(e.name));
-      if (!workbookCandidates.length) throw new Error('No Excel workbook (.xlsx or .xls) was found.');
+      if (!workbookCandidates.length) throw new Error('No specifications index was found. The project needs “Current Project Specifications Index.xlsx” (or another .xlsx or .xls index) in its folder.');
       state.indexEntry = workbookCandidates.sort((a,b) => indexScore(b) - indexScore(a) || a.path.length - b.path.length)[0];
       el('indexFileName').textContent = state.indexEntry.path;
       setProgress(32, 'Reading the specification index…');
@@ -1386,6 +1762,7 @@
       reconcile();
       setProgress(90, 'Preparing division summary…');
       renderAll();
+      if (!getCompilationItems().length) throw new Error('No specification PDFs could be included. Check that this is the project root, or include optional file types.');
       setProgress(100, 'Package reconciliation complete');
       hideProgress();
       toast(`Ready: ${state.matches.length} specifications matched.`);
@@ -1688,7 +2065,9 @@
       buildViewerNav();
       buildViewerScopeOptions();
       changeViewerSearchScope(false);
+      closeRecentMenu();
       if (typeof viewerDialog.showModal === 'function') viewerDialog.showModal(); else viewerDialog.setAttribute('open','');
+      document.body.dataset.view = 'viewer';
       const restorePage = storedIndex >= 0 ? Number(preferences.viewer?.page) || 0 : 0;
       const restoreZoom = storedIndex >= 0 ? normalizeViewerZoom(preferences.viewer?.zoom || 1) : viewer.zoom;
       requestAnimationFrame(() => selectViewerSpec(viewer.selectedIndex,{targetPage:restorePage,targetZoom:restoreZoom}));
@@ -1705,6 +2084,7 @@
     }
 
     function closeViewer() {
+      document.body.dataset.view = 'welcome';
       savePreferences();
       viewerDialog.classList.remove('sidebar-open','sidebar-collapsed','highlight-mode');
       viewer.highlightMode = false;
@@ -3405,15 +3785,18 @@
     }
 
     function failLoad(error, prefix) {
-      console.error(error);
-      el('packageStatus').textContent = `${prefix}: ${friendlyError(error)}`;
-      setProgress(100, 'Package could not be loaded'); hideProgress(1800);
-      toast(`${prefix}: ${friendlyError(error)}`, 6500);
+      console.warn(error);
+      const message = `${prefix}: ${friendlyError(error)}`;
+      el('packageStatus').textContent = message;
+      setProgress(100, 'Package could not be loaded'); hideProgress(0);
+      workspace.classList.remove('visible');
+      state.project = null;
+      showWelcomeError(message);
     }
 
     function resetData() {
       if (viewerDialog.open) closeViewerDialog(); else destroyViewerDocument();
-      state.entries=[]; state.indexEntry=null; state.rows=[]; state.matches=[]; state.missing=[]; state.extras=[]; state.divisions=new Map(); state.excludedFiles=[]; state.lastOptimization=null; state.packageName='';
+      state.project=null; state.entries=[]; state.indexEntry=null; state.rows=[]; state.matches=[]; state.missing=[]; state.extras=[]; state.divisions=new Map(); state.excludedFiles=[]; state.lastOptimization=null; state.packageName='';
       viewer.items=[]; viewer.selectedIndex=-1; viewer.navRows=[]; viewer.navTotalHeight=0;
       viewer.scopeOptions={ divisions:[], sections:[], disciplines:[], sources:[] };
       viewer.lastSearchScopeLabel=''; viewer.lastSearchSpecCount=0;
@@ -3433,7 +3816,7 @@
       if (state.busy) { toast('Please wait for the current task to finish.'); return; }
       resetData(); workspace.classList.remove('visible');
       zipInput.value=''; folderInput.value='';
-      dropZone.scrollIntoView({behavior:'smooth',block:'center'});
+      welcomeScreen.scrollIntoView({behavior:'smooth',block:'start'});
     }
 
     function sanitizeFilename(value) {
@@ -3489,7 +3872,6 @@
           updater.info = compareVersions(info.version,APP_VERSION) > 0 ? info : null;
           updater.status = updater.info ? 'available' : 'current';
           updater.error = ''; updater.downloaded = false; updater.downloadError = '';
-          el('versionUpdateDot').hidden = !updater.info;
           renderUpdateDialog();
           return updater.info;
         },

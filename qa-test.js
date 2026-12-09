@@ -119,6 +119,7 @@ function makeDirectoryHandle(window, entries, rootName = 'Demo') {
       window.URL.createObjectURL = blob => { captured.push(blob); return `blob:test-${captured.length}`; };
       window.URL.revokeObjectURL = () => {};
       window.HTMLAnchorElement.prototype.click = function click() { downloadNames.push(this.download); };
+      window.Element.prototype.scrollIntoView = function scrollIntoView() {};
     },
   });
   const pkg = await makePackage();
@@ -126,8 +127,29 @@ function makeDirectoryHandle(window, entries, rootName = 'Demo') {
   fs.writeFileSync('tmp/spec-navigator-qa.zip',pkg.zip);
   Object.defineProperty(dom.window, 'isSecureContext', { configurable: true, value: true });
   dom.window.showDirectoryPicker = async () => makeDirectoryHandle(dom.window, pkg.entries);
-  dom.window.document.getElementById('folderButton').click();
-  await waitFor(() => dom.window.document.getElementById('progressLabel').textContent === 'Package reconciliation complete', 'dedicated folder picker reconciliation');
+  const doc = dom.window.document;
+  if (doc.body.dataset.view !== 'welcome') throw new Error(`App did not start on the welcome view: ${doc.body.dataset.view}`);
+  if (!doc.getElementById('recentList').textContent.includes('No recent projects')) throw new Error('First-run recent list did not show the empty state');
+  if (doc.getElementById('reopenOnLaunch').checked !== true) throw new Error('Reopen last project on launch did not default to on');
+  for (const id of ['includeRuleDat','includeRuleApp','includeRuleHyphen','includeRuleTbl']) if (!doc.getElementById(id).closest('#welcomeScreen')) throw new Error(`${id} is not in the welcome checkbox list`);
+  for (const removed of ['reopenFolderButton','dropZone','zipButton','folderButton']) if (doc.getElementById(removed)) throw new Error(`Removed start-page control is still present: ${removed}`);
+  if (doc.querySelector('footer, .inclusion-card, .requirements, .hero')) throw new Error('Old start-page markup is still present');
+  const shortcutEvent = new dom.window.KeyboardEvent('keydown', { key:'o', ctrlKey:true, bubbles:true, cancelable:true });
+  const originalPicker = dom.window.showDirectoryPicker;
+  let shortcutPickerCalls = 0;
+  dom.window.showDirectoryPicker = async () => { shortcutPickerCalls++; throw new dom.window.DOMException('Cancelled', 'AbortError'); };
+  doc.dispatchEvent(shortcutEvent);
+  await waitFor(() => shortcutPickerCalls === 1, 'Ctrl+O folder picker');
+  if (!shortcutEvent.defaultPrevented) throw new Error('Ctrl+O did not prevent the browser default');
+  dom.window.showDirectoryPicker = originalPicker;
+  doc.getElementById('openFolderAction').click();
+  await waitFor(() => doc.getElementById('progressLabel').textContent === 'Package reconciliation complete', 'dedicated folder picker reconciliation');
+  await waitFor(() => doc.querySelectorAll('#recentList [data-project-id]').length === 1, 'recent project row');
+  const recentRow = doc.querySelector('#recentList [data-project-id]');
+  if (!recentRow.textContent.includes('5 specs') || !recentRow.textContent.includes('Demo')) throw new Error(`Recent project row is incomplete: ${recentRow.textContent}`);
+  const firstProjectId = recentRow.dataset.projectId;
+  const storedPreferences = JSON.parse(dom.window.localStorage.getItem('spec-navigator-preferences-v1'));
+  if (storedPreferences.recentProjects?.[0]?.projectId !== firstProjectId || storedPreferences.recentProjects[0].sourceType !== 'folder') throw new Error('Recent project was not persisted in preferences');
   if (!dom.window.SpecNav || typeof dom.window.SpecNav.formatSpecNumber !== 'function') throw new Error('SpecNav modules were not bundled');
   const qa = dom.window.__SPEC_NAVIGATOR_QA__;
   if (qa.parseFilenameRevision('Spec R12 final.pdf') !== 12 || qa.parseFilenameRevision('Spec without revision.pdf') !== null) throw new Error('Filename r# parsing failed');
@@ -215,7 +237,7 @@ function makeDirectoryHandle(window, entries, rootName = 'Demo') {
     notes:['Scoped search polish','Faster update downloads']
   });
   await qa.openUpdateDialogForTest('update');
-  if (dom.window.document.getElementById('versionUpdateDot').hidden || !dom.window.document.getElementById('updateDialog').open) throw new Error('Available update did not surface on the version button and modal');
+  if (!dom.window.document.getElementById('versionButton').textContent.includes('Update available') || !dom.window.document.getElementById('updateDialog').open) throw new Error('Available update did not surface on the version line and modal');
   dom.window.document.getElementById('downloadUpdateButton').click();
   await waitFor(() => qa.updaterSnapshot().downloaded && captured.length === 3, 'full packaged HTML update download');
   const downloadedUpdate = await new Promise((resolve, reject) => {
@@ -252,6 +274,7 @@ function makeDirectoryHandle(window, entries, rootName = 'Demo') {
     },
   };
   dom.window.document.getElementById('openViewerButton').click();
+  if (dom.window.document.body.dataset.view !== 'viewer') throw new Error(`Opening the viewer did not switch the view: ${dom.window.document.body.dataset.view}`);
   await waitFor(() => dom.window.document.getElementById('viewerPageCount').textContent === '12', 'virtualized viewer document');
   await waitFor(() => qa.viewerSnapshot().rendered.length === 3, 'initial three-page render window');
   let viewerSnapshot = qa.viewerSnapshot();
@@ -408,6 +431,29 @@ function makeDirectoryHandle(window, entries, rootName = 'Demo') {
   if (viewerSnapshot.renderRoles['7'] !== 'focused') throw new Error(`Viewer did not promote the newly focused page to high resolution: ${JSON.stringify(viewerSnapshot)}`);
   dom.window.document.getElementById('viewerReviewPackage').click();
   if (dom.window.document.getElementById('viewerDialog').hasAttribute('open')) throw new Error('Review package did not return from the viewer to the reconciliation screen');
+  if (doc.body.dataset.view !== 'welcome') throw new Error('Closing the viewer did not return to the welcome view');
+  if (!doc.getElementById('workspace').classList.contains('visible')) throw new Error('Review package did not keep the package dashboard reachable');
+
+  const noIndexZip = new JSZip();
+  noIndexZip.file('Loose/01_23_45_67 General.pdf', await makePdf('Package without an index'));
+  const noIndexBytes = await noIndexZip.generateAsync({ type: 'nodebuffer' });
+  const dropEvent = new dom.window.Event('drop', { bubbles:true, cancelable:true });
+  Object.defineProperty(dropEvent, 'dataTransfer', { value:{ items:[], files:[new dom.window.File([noIndexBytes], 'Loose.zip', { type:'application/zip' })] } });
+  doc.getElementById('welcomeScreen').dispatchEvent(dropEvent);
+  await waitFor(() => !doc.getElementById('welcomeError').hidden, 'missing-index welcome error');
+  if (!doc.getElementById('welcomeError').textContent.includes('Current Project Specifications Index.xlsx') || !doc.getElementById('welcomeError').textContent.includes('Choose another folder')) throw new Error(`Missing-index error is incomplete: ${doc.getElementById('welcomeError').textContent}`);
+  if (doc.querySelectorAll('#recentList [data-project-id]').length !== 1) throw new Error('A failed load was added to recent projects');
+
+  doc.querySelector('#recentList [data-project-id]').dispatchEvent(new dom.window.MouseEvent('dblclick', { bubbles:true }));
+  await waitFor(() => doc.getElementById('welcomeError').hidden && doc.getElementById('progressLabel').textContent === 'Package reconciliation complete', 'recent project reopen');
+  await waitFor(() => !doc.getElementById('welcomeStatus').textContent.includes('again'), 'reopen hint cleared');
+  const reopenedRows = doc.querySelectorAll('#recentList [data-project-id]');
+  if (reopenedRows.length !== 1 || reopenedRows[0].dataset.projectId !== firstProjectId) throw new Error('Reopening the same folder did not reuse its project identity');
+
+  reopenedRows[0].dispatchEvent(new dom.window.MouseEvent('contextmenu', { bubbles:true, cancelable:true, clientX:40, clientY:40 }));
+  if (doc.getElementById('recentMenu').hidden) throw new Error('Right-click did not open the recent project menu');
+  doc.querySelector('#recentMenu [data-recent-action="remove"]').click();
+  if (doc.querySelectorAll('#recentList [data-project-id]').length !== 0 || !doc.getElementById('recentList').textContent.includes('No recent projects')) throw new Error('Remove from list did not remove the recent project');
 
   if (errors.length) throw errors[0];
   console.log('Dedicated folder selection: PASS');
@@ -426,6 +472,7 @@ function makeDirectoryHandle(window, entries, rootName = 'Demo') {
   if (migrationDom.window.document.documentElement.dataset.theme !== 'dark') throw new Error('Theme migration did not reset a saved light theme to dark');
   migrationDom.window.close();
   console.log('Theme migration: PASS (saved light theme resets to dark once)');
+  console.log('Welcome window: PASS (Ctrl+O, recent project row with spec count, view switching, inline missing-index error, identity reuse on reopen, remove from list)');
   console.log('Optional PDF rules: PASS (DAT, APP, hyphen, and TBL default exclusions; opt-in duplicates preserved)');
   console.log('Highest r# selection: PASS (standard r3 selected over r1 without suppressing selected optional duplicates)');
   console.log('Synthetic package reconciliation: PASS (4 index rows, 2 matches, 2 index exceptions, 3 folder-only PDFs)');

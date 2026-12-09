@@ -52,6 +52,23 @@ async function chooseFolder(defaultPath = '') {
   return {__desktopDirectory:true, path:selected, name:await pathBasename(selected)};
 }
 
+async function chooseZip(defaultPath = '') {
+  const selected = await open({
+    title:'Choose a Spec Navigator project ZIP',
+    directory:false,
+    multiple:false,
+    defaultPath:defaultPath || undefined,
+    filters:[{name:'ZIP archive', extensions:['zip']}]
+  });
+  if (!selected || Array.isArray(selected)) return null;
+  return {path:selected, name:await pathBasename(selected)};
+}
+
+async function readZipFile(path) {
+  const bytes = await readFile(path);
+  return {name:await pathBasename(path), bytes};
+}
+
 async function readDirectory(path) {
   const name = await pathBasename(path);
   return collectFiles(path, path, name, []);
@@ -77,7 +94,9 @@ async function installUpdate() {
 globalThis.__SPEC_NAVIGATOR_DESKTOP__ = Object.freeze({
   basename:path => String(path || '').replace(/[\\/]+$/, '').split(/[\\/]/).pop() || 'Project folder',
   chooseFolder,
+  chooseZip,
   readDirectory,
+  readZipFile,
   checkForUpdate,
   installUpdate
 });
