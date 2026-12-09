@@ -1,15 +1,18 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
   <defs>
-    <linearGradient id="background" x1="0" x2="1" y1="0" y2="1">
-      <stop offset="0" stop-color="#17365f"/>
-      <stop offset="1" stop-color="#0b1f35"/>
+    <linearGradient id="tile" x1="0.37" y1="0.03" x2="0.63" y2="0.97">
+      <stop offset="0" stop-color="#2C4F9E"/>
+      <stop offset="0.58" stop-color="#14275A"/>
+      <stop offset="1" stop-color="#0E1C42"/>
     </linearGradient>
+    <clipPath id="tileClip"><rect width="1024" height="1024" rx="230"/></clipPath>
   </defs>
-  <rect width="1024" height="1024" rx="224" fill="url(#background)"/>
-  <path d="M280 194h314l150 150v338c0 82-66 148-148 148H280z" fill="#f7fbff"/>
-  <path d="M594 194v150h150" fill="#c9ddf2"/>
-  <path d="M368 430h278M368 520h210M368 610h162" fill="none" stroke="#5c7898" stroke-linecap="round" stroke-width="42"/>
-  <circle cx="662" cy="656" r="142" fill="#1687ff" stroke="#0b1f35" stroke-width="44"/>
-  <circle cx="662" cy="656" r="77" fill="none" stroke="#fff" stroke-width="34"/>
-  <path d="m719 713 99 99" stroke="#fff" stroke-linecap="round" stroke-width="42"/>
+  <rect width="1024" height="1024" rx="230" fill="url(#tile)"/>
+  <g clip-path="url(#tileClip)"><rect width="1024" height="4" fill="#fff" fill-opacity=".18"/></g>
+  <g transform="translate(205 205) scale(25.583)" fill="none">
+    <circle cx="12" cy="12" r="7.6" stroke="#fff" stroke-opacity=".35" stroke-width="1.2"/>
+    <path d="M12 3.2v1.6M12 19.2v1.6M3.2 12h1.6M19.2 12h1.6" stroke="#fff" stroke-opacity=".55" stroke-width="1.2" stroke-linecap="round"/>
+    <path d="M12 5.6 14.1 12H9.9z" fill="#fff"/>
+    <path d="M12 18.4 9.9 12h4.2z" fill="#9FBBFF" fill-opacity=".75"/>
+  </g>
 </svg>

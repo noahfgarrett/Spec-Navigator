@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Spec Navigator</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='.37' y1='.03' x2='.63' y2='.97'%3E%3Cstop offset='0' stop-color='%232C4F9E'/%3E%3Cstop offset='.58' stop-color='%2314275A'/%3E%3Cstop offset='1' stop-color='%230E1C42'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='24' height='24' rx='5.4' fill='url(%23g)'/%3E%3Cpath d='M12 3.5 15 12H9z' fill='%23fff'/%3E%3Cpath d='M12 20.5 9 12h6z' fill='%239FBBFF' fill-opacity='.75'/%3E%3C/svg%3E">
   <style>
     :root {
       color-scheme: dark;
@@ -81,7 +82,8 @@
     .mark {
       width: 43px; height: 43px; border-radius: 13px;
       display: grid; place-items: center;
-      background: var(--accent-fill); color: #fff;
+      background: linear-gradient(165deg,#2C4F9E 0%,#14275A 58%,#0E1C42 100%);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.18);
     }
     .mark svg { width: 24px; height: 24px; }
     .brand-name { font-size: 18px; font-weight: 780; letter-spacing: -.02em; }
@@ -415,7 +417,7 @@
     <header>
       <div class="brand">
         <div class="mark" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6.5 3.5h8l3 3v14h-11z"/><path d="M14.5 3.5v4h4M9 11h6M9 14.5h6M9 18h4"/></svg>
+          <svg viewBox="0 0 24 24" fill="none"><path d="M12 3.5 15 12H9z" fill="#fff"/><path d="M12 20.5 9 12h6z" fill="#9FBBFF" fill-opacity=".75"/></svg>
         </div>
         <div><div class="brand-name">Spec Navigator</div><div class="brand-sub">Project specification compiler</div></div>
       </div>
