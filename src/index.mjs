@@ -5,3 +5,5 @@ export * from './viewer/viewerHost.mjs';
 export * from './viewer/findRects.mjs';
 export * from './zoom.mjs';
 export * from './highlights.mjs';
+export * from './changeDetection.mjs';
+export * from './scanScheduler.mjs';
