@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Spec Navigator</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='.37' y1='.03' x2='.63' y2='.97'%3E%3Cstop offset='0' stop-color='%232C4F9E'/%3E%3Cstop offset='.58' stop-color='%2314275A'/%3E%3Cstop offset='1' stop-color='%230E1C42'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='24' height='24' rx='5.4' fill='url(%23g)'/%3E%3Cpath d='M12 3.5 15 12H9z' fill='%23fff'/%3E%3Cpath d='M12 20.5 9 12h6z' fill='%239FBBFF' fill-opacity='.75'/%3E%3C/svg%3E">
+  <style id="pdfViewerStyles">/*__PDFJS_VIEWER_CSS__*/</style>
   <style>
     :root {
       color-scheme: dark;
@@ -95,7 +96,6 @@
     .window-control:focus-visible { outline:2px solid var(--accent); outline-offset:-2px; }
     #windowClose:hover { background:#C42B1C; color:#fff; }
 
-    main { padding: 0; }
 
     #welcomeScreen { position:relative; min-height:calc(100vh - 44px); display:grid; grid-template-columns:minmax(0,1.05fr) minmax(0,1fr); background:var(--bg); color:var(--ink); }
     #welcomeScreen.dragover { box-shadow:inset 0 0 0 2px var(--accent); }
@@ -288,8 +288,10 @@
     .release-notes ul { margin:0; padding-left:18px; color:var(--muted); font-size:12px; line-height:1.55; }
     .update-privacy { margin-top:13px; padding:10px 12px; border:1px solid var(--line); border-radius:10px; background:var(--ctl); color:var(--muted); font-size:10px; line-height:1.45; }
 
-    #viewerDialog { width:100vw; max-width:none; height:100dvh; max-height:none; margin:0; border-radius:0; overflow:hidden; background:var(--line); }
-    #viewerDialog::backdrop { background:var(--chrome); }
+    #viewerApp { display:none; height:calc(100vh - 44px); height:calc(100dvh - 44px); overflow:hidden; background:var(--line); }
+    body[data-view="viewer"] { overflow:hidden; }
+    body[data-view="viewer"] #viewerApp { display:block; }
+    body[data-view="viewer"] #welcomeScreen, body[data-view="viewer"] .shell { display:none; }
     .viewer-app { height:100%; display:flex; flex-direction:column; min-width:0; }
     .viewer-topbar { min-height:64px; padding:10px 14px; display:flex; align-items:center; gap:10px; background:var(--side); border-bottom:1px solid var(--line); box-shadow:0 2px 12px rgba(20,34,32,.08); z-index:4; }
     .viewer-topbar .close { flex:0 0 auto; }
@@ -354,8 +356,8 @@
     .viewer-scope-option input { width:14px; height:14px; margin:0; accent-color:var(--accent); }
     .viewer-scope-option-name { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
     .viewer-scope-option-count { color:var(--muted); font-variant-numeric:tabular-nums; }
-    .viewer-document-area { flex:1; min-width:0; min-height:0; position:relative; overflow:hidden; padding-right:18px; background:var(--doc); }
-    .viewer-viewport { width:100%; height:100%; min-width:0; min-height:0; overflow-y:scroll; overflow-x:auto; position:relative; overscroll-behavior:contain; background:var(--doc); scrollbar-gutter:stable; scrollbar-color:var(--faint) var(--line); scrollbar-width:thin; }
+    .viewer-document-area { flex:1; min-width:0; min-height:0; position:relative; overflow:hidden; background:var(--doc); }
+    .viewer-viewport { position:absolute; inset:0 18px 0 0; overflow-y:scroll; overflow-x:auto; overscroll-behavior:contain; background:var(--doc); scrollbar-gutter:stable; scrollbar-color:var(--faint) var(--line); scrollbar-width:thin; }
     .viewer-viewport::-webkit-scrollbar { width:10px; height:12px; }
     .viewer-viewport::-webkit-scrollbar-track { background:var(--line); }
     .viewer-viewport::-webkit-scrollbar-thumb { min-height:48px; background:var(--faint); border:2px solid var(--line); border-radius:999px; }
@@ -366,30 +368,30 @@
     .viewer-spec-list::-webkit-scrollbar { width:12px; }
     .viewer-spec-list::-webkit-scrollbar-track { background:var(--line); }
     .viewer-spec-list::-webkit-scrollbar-thumb { background:var(--faint); border:3px solid var(--line); border-radius:999px; }
-    .viewer-pages { position:relative; min-height:100%; }
-    .viewer-page-slot { position:absolute; left:50%; transform:translateX(-50%); background:#fff; box-shadow:0 5px 22px rgba(22,33,32,.22); overflow:hidden; display:grid; place-items:center; }
-    .viewer-page-slot::before { content:"Page " attr(data-page); color:var(--faint); font-size:12px; }
-    .viewer-page-slot.rendered::before { display:none; }
-    .viewer-page-slot canvas { display:block; width:100%; height:100%; }
-    .viewer-user-highlight-layer, .viewer-highlight-layer, .viewer-text-layer { position:absolute; inset:0; overflow:hidden; }
-    .viewer-user-highlight-layer { pointer-events:none; z-index:1; }
+    .viewer-pages { padding:12px 0; }
+    .viewer-user-highlight-layer, .viewer-highlight-layer { position:absolute; inset:0; overflow:hidden; }
+    .viewer-user-highlight-layer { pointer-events:none; z-index:3; }
+    #viewerApp.highlight-mode .viewer-user-highlight { pointer-events:none; }
     .viewer-user-highlight { position:absolute; border-radius:2px; background:rgba(255,219,52,.52); mix-blend-mode:multiply; box-shadow:inset 0 -1px 0 rgba(172,117,0,.28); pointer-events:auto; cursor:pointer; }
-    .viewer-highlight-layer { pointer-events:none; z-index:2; }
+    .viewer-highlight-layer { pointer-events:none; z-index:1; }
     .viewer-highlight { position:absolute; min-width:4px; border-radius:2px; background:var(--hit); border:1px solid var(--hit-current); box-shadow:0 0 0 1px rgba(255,255,255,.28), 0 1px 4px rgba(92,61,0,.22); mix-blend-mode:multiply; animation:viewer-highlight-in .26s ease-out; }
     .viewer-highlight.active { background:var(--hit-current); border-color:var(--hit-current); mix-blend-mode:multiply; }
-    .viewer-text-layer { z-index:3; pointer-events:none; user-select:none; }
-    #viewerDialog.highlight-mode .viewer-text-layer { pointer-events:auto; user-select:text; cursor:text; }
-    .viewer-text-layer span { position:absolute; color:transparent; -webkit-text-fill-color:transparent; white-space:pre; transform-origin:0 0; line-height:1; }
-    .viewer-text-layer span::selection { background:var(--tint-line); color:transparent; }
+    #viewerViewport .textLayer { z-index:2; }
+    #viewerViewport .textLayer ::selection { background:var(--tint-line); }
+    .hiddenCanvasElement { position:absolute; top:0; left:0; width:0; height:0; display:none; }
     .viewer-highlight-tool.active { color:#fff; background:var(--accent-fill); border-color:var(--accent-fill); }
     @keyframes viewer-highlight-in { from { opacity:.15; transform:scaleY(.6); } to { opacity:1; transform:scaleY(1); } }
-    .viewer-loading { position:absolute; inset:0; display:grid; place-items:center; padding:30px; text-align:center; color:var(--muted); background:var(--doc); z-index:2; }
-    .viewer-loading[hidden] { display:none; }
-    .viewer-loading strong { display:block; color:var(--ink); font-size:17px; margin-bottom:6px; }
+    .viewer-loading, .spec-open-error { position:absolute; inset:0 18px 0 0; display:grid; place-items:center; padding:30px; text-align:center; color:var(--muted); background:var(--doc); z-index:2; }
+    .viewer-loading[hidden], .spec-open-error[hidden] { display:none; }
+    .viewer-loading strong, .spec-open-error strong { display:block; color:var(--ink); font-size:17px; margin-bottom:6px; }
+    .spec-open-error-card { max-width:min(640px, 100%); display:grid; gap:8px; justify-items:center; }
+    .spec-open-error-name { color:var(--ink); font-weight:720; overflow-wrap:anywhere; }
+    .spec-open-error-path { max-width:100%; padding:6px 9px; border:1px solid var(--line); border-radius:7px; background:var(--ctl); color:var(--muted); font-family:var(--font-mono); font-size:11px; overflow-wrap:anywhere; user-select:text; }
+    .spec-open-error-reason { font-size:11px; }
     .viewer-performance { display:inline-flex; align-items:center; gap:6px; }
     .viewer-performance::before { content:""; width:7px; height:7px; border-radius:50%; background:var(--ok); }
-    #viewerDialog.sidebar-collapsed .viewer-body { grid-template-columns:0 minmax(0,1fr); }
-    #viewerDialog.sidebar-collapsed .viewer-sidebar { visibility:hidden; overflow:hidden; border-right:0; }
+    #viewerApp.sidebar-collapsed .viewer-body { grid-template-columns:0 minmax(0,1fr); }
+    #viewerApp.sidebar-collapsed .viewer-sidebar { visibility:hidden; overflow:hidden; border-right:0; }
     .search-summary-modal { position:absolute; inset:0; z-index:10; display:grid; place-items:center; padding:22px; background:rgba(16,28,26,.58); backdrop-filter:blur(4px); }
     .search-summary-modal[hidden] { display:none; }
     .search-summary-card { width:min(920px, 100%); max-height:min(82vh, 900px); display:flex; flex-direction:column; border:1px solid var(--line); border-radius:18px; background:var(--side); box-shadow:0 28px 90px rgba(7,20,17,.35); overflow:hidden; }
@@ -432,9 +434,9 @@
       .spec-table th:nth-child(4), .spec-table td:nth-child(4), .spec-table th:nth-child(6), .spec-table td:nth-child(6) { display:none; }
       .viewer-body { grid-template-columns:1fr; }
       .viewer-sidebar { position:absolute; inset:0 auto 0 0; width:min(330px, 88vw); transform:translateX(-102%); transition:transform .18s ease; box-shadow:12px 0 40px rgba(17,30,27,.25); }
-      #viewerDialog.sidebar-open .viewer-sidebar { transform:translateX(0); }
-      #viewerDialog.sidebar-collapsed .viewer-body { grid-template-columns:1fr; }
-      #viewerDialog.sidebar-collapsed .viewer-sidebar { visibility:visible; }
+      #viewerApp.sidebar-open .viewer-sidebar { transform:translateX(0); }
+      #viewerApp.sidebar-collapsed .viewer-body { grid-template-columns:1fr; }
+      #viewerApp.sidebar-collapsed .viewer-sidebar { visibility:visible; }
       .viewer-current-title, .viewer-meta-info { display:none; }
       .viewer-meta { justify-content:flex-end; }
       .viewer-find { width:100%; flex-wrap:wrap; }
@@ -526,7 +528,7 @@
   </section>
 
   <div class="shell">
-    <main>
+    <div class="shell-main">
       <section id="workspace" aria-live="polite">
         <div class="summary-grid">
           <div class="stat"><div class="stat-label">XLSX index rows</div><div id="statIndex" class="stat-value">0</div></div>
@@ -586,7 +588,7 @@
           <div class="build-note">Optional DAT, APP, hyphenated building, and TBL files follow the choices made above and are deselected by default. Selected optional files may keep duplicate spec numbers; standard specifications keep only the highest filename r#. Index matches receive the XLSX description, discipline, revision, and date; remaining included files are labeled “Folder only.” The lossless optimizer does not rasterize pages or lower image quality.</div>
         </section>
       </section>
-    </main>
+    </div>
   </div>
 
   <dialog id="updateDialog" aria-labelledby="updateDialogTitle">
@@ -622,7 +624,7 @@
     <div class="dialog-foot"><button id="doneDialog" class="btn primary" type="button">Done</button></div>
   </dialog>
 
-  <dialog id="viewerDialog" aria-labelledby="viewerCurrentSpec">
+  <main id="viewerApp" aria-labelledby="viewerCurrentSpec">
     <div class="viewer-app">
       <div class="viewer-topbar">
         <button id="viewerReviewPackage" class="viewer-tool viewer-review" type="button" title="Review included, missing, and excluded files">Review package</button>
@@ -686,8 +688,17 @@
           </div>
           <div class="viewer-document-area">
             <div id="viewerViewport" class="viewer-viewport">
-              <div id="viewerPages" class="viewer-pages"></div>
-              <div id="viewerLoading" class="viewer-loading"><div><strong>Choose a specification</strong>Use the searchable contents to start browsing.</div></div>
+              <div id="viewerPages" class="pdfViewer viewer-pages"></div>
+            </div>
+            <div id="viewerLoading" class="viewer-loading"><div><strong>Choose a specification</strong>Use the searchable contents to start browsing.</div></div>
+            <div id="specOpenError" class="spec-open-error" role="alert" hidden>
+              <div class="spec-open-error-card">
+                <strong>Couldn't open this spec</strong>
+                <div id="specOpenErrorName" class="spec-open-error-name"></div>
+                <code id="specOpenErrorPath" class="spec-open-error-path"></code>
+                <div id="specOpenErrorReason" class="spec-open-error-reason"></div>
+                <button id="specOpenErrorCopy" class="viewer-tool" type="button">Copy path</button>
+              </div>
             </div>
             <div id="viewerScrollRail" class="viewer-scroll-rail" role="scrollbar" aria-label="Document scroll position" aria-controls="viewerViewport" aria-orientation="vertical" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" tabindex="0"><div id="viewerScrollThumb" class="viewer-scroll-thumb"></div></div>
           </div>
@@ -706,7 +717,7 @@
         </div>
       </div>
     </div>
-  </dialog>
+  </main>
 
   <div id="toast" class="toast" role="status"></div>
 
@@ -715,6 +726,7 @@
   <script>/*__PDFLIB__*/</script>
   <script>/*__PAKO__*/</script>
   <script>/*__PDFJS__*/</script>
+  <script>/*__PDFJS_VIEWER__*/</script>
   <script id="pdfWorkerSource" type="text/plain">/*__PDFJS_WORKER__*/</script>
   <script>/*__SPEC_NAVIGATOR_DESKTOP_BRIDGE__*/</script>
   <script>/*__SPEC_NAVIGATOR_MODULES__*/</script>
@@ -747,19 +759,13 @@
       divisions: new Map(), excludedFiles: [], lastOptimization: null, exceptionTab: 'missing', busy: false, packageName: '',
       inclusionRules:{...DEFAULT_INCLUSION_RULES,...(preferences.inclusionRules || {})}, project:null
     };
-    const VIEWER_RENDER_RADIUS = 2;
-    const VIEWER_FOCUSED_MAX_CANVAS_PIXELS = 48000000;
-    const VIEWER_BUFFER_MAX_CANVAS_PIXELS = 20000000;
-    const VIEWER_FOCUSED_PIXEL_RATIO = 4;
-    const VIEWER_BUFFER_PIXEL_RATIO = 2.5;
     const VIEWER_ZOOM_COMMAND_STEP = .25;
     const VIEWER_ZOOM_WHEEL_STEP = .05;
-    const VIEWER_ZOOM_SETTLE_MS = 140;
+    const VIEWER_ZOOM_PRESETS = new Set(['page-width','page-fit']);
     const viewer = {
       items: [], selectedIndex: -1, navRows: [], navTotalHeight: 0,
-      loadingTask: null, pdfDoc: null, loadToken: 0, pageDims: [], pageLayouts: [], pageSlots: [],
-      renderTasks: new Map(), rendered: new Set(), renderRoles: new Map(), currentPage: 0, zoom:normalizeViewerZoom(preferences.viewer?.zoom || 1),
-      viewportRaf: 0, navRaf: 0, workerUrl: '', resizeObserver: null, zoomSettleTimer:0, wheelZooming:false,
+      host: null, pageCount: 0, loadToken: 0, currentPage: 0, zoom: 1, zoomPreset: 'page-width',
+      navRaf: 0, workerUrl: '', resizeObserver: null,
       pageText: new Map(), textMatches: [], textMatchIndex: -1, textSearchToken: 0, lastTextQuery: '',
       searchingAll: false, searchLoadingTask: null, activeHighlight: null, highlightScrollKey: '', searchTerms: [],
       searchScope: {
@@ -796,7 +802,7 @@
     const folderInput = el('folderInput');
     const workspace = el('workspace');
     const dialog = el('exceptionsDialog');
-    const viewerDialog = el('viewerDialog');
+    const viewerApp = el('viewerApp');
     const updateDialog = el('updateDialog');
 
     applyTheme(preferences.theme,false);
@@ -864,9 +870,9 @@
     el('exportManifestButton').addEventListener('click', exportManifestCsv);
     el('buildButton').addEventListener('click', buildPdf);
     el('openViewerButton').addEventListener('click', openViewer);
-    el('viewerClose').addEventListener('click', closeViewerDialog);
+    el('viewerClose').addEventListener('click', closeViewer);
     el('viewerReviewPackage').addEventListener('click', reviewViewerPackage);
-    el('viewerDialog').addEventListener('close', closeViewer);
+    el('specOpenErrorCopy').addEventListener('click', copySpecOpenErrorPath);
     el('viewerNavToggle').addEventListener('click', toggleViewerSidebar);
     el('viewerSearch').addEventListener('input', buildViewerNav);
     el('viewerSpecList').addEventListener('scroll', scheduleViewerNavRender, { passive:true });
@@ -874,13 +880,13 @@
       const row = event.target.closest('[data-viewer-index]');
       if (row) selectViewerSpec(Number(row.dataset.viewerIndex));
     });
-    el('viewerViewport').addEventListener('scroll', () => { scheduleViewerPageWindow(); scheduleViewerScrollRail(); }, { passive:true });
+    el('viewerViewport').addEventListener('scroll', scheduleViewerScrollRail, { passive:true });
     el('viewerViewport').addEventListener('wheel', handleViewerWheelZoom, { passive:false });
     el('viewerPrevSpec').addEventListener('click', () => selectViewerSpec(viewer.selectedIndex - 1));
     el('viewerNextSpec').addEventListener('click', () => selectViewerSpec(viewer.selectedIndex + 1));
     el('viewerZoomOut').addEventListener('click', () => setViewerZoom(viewer.zoom - VIEWER_ZOOM_COMMAND_STEP));
     el('viewerZoomIn').addEventListener('click', () => setViewerZoom(viewer.zoom + VIEWER_ZOOM_COMMAND_STEP));
-    el('viewerFitWidth').addEventListener('click', () => setViewerZoom(1));
+    el('viewerFitWidth').addEventListener('click', () => setViewerZoom('page-width'));
     el('viewerPageInput').addEventListener('change', jumpToViewerPage);
     el('viewerPageInput').addEventListener('focus', event => event.target.select());
     el('viewerPageInput').addEventListener('keydown', event => { if (event.key === 'Enter') { event.preventDefault(); jumpToViewerPage(); } });
@@ -915,10 +921,7 @@
       goToViewerTextMatch();
     });
     document.addEventListener('keydown', handleViewerShortcuts);
-    viewer.resizeObserver = typeof ResizeObserver === 'function' ? new ResizeObserver(() => {
-      if (viewer.pdfDoc) relayoutViewerPages(true);
-      scheduleViewerScrollRail();
-    }) : null;
+    viewer.resizeObserver = typeof ResizeObserver === 'function' ? new ResizeObserver(scheduleViewerScrollRail) : null;
     viewer.resizeObserver?.observe(el('viewerViewport'));
     window.addEventListener('resize',updateViewerNavToggleUi);
     initializePersistentFolder();
@@ -930,8 +933,12 @@
       } catch (_) { return SpecNav.migrateTheme({}); }
     }
 
+    // Zoom is a pdf.js scale (1 = 100% actual size) or a fit preset. Clamped to 25–800%.
     function normalizeViewerZoom(value) {
-      return Math.round(Math.max(.5,Math.min(3,Number(value) || 1)) * 20) / 20;
+      if (VIEWER_ZOOM_PRESETS.has(value)) return value;
+      const scale = Number(value);
+      if (!Number.isFinite(scale) || scale <= 0) return 'page-width';
+      return Math.round(Math.max(.25,Math.min(8,scale)) * 100) / 100;
     }
 
     function normalizeStoredHighlights(value) {
@@ -948,8 +955,8 @@
       const item = viewer.items[viewer.selectedIndex];
       preferences.viewer = {
         ...(preferences.viewer || {}),
-        pdfPath:item?.pdf?.path || preferences.viewer?.pdfPath || '', page:viewer.currentPage, zoom:viewer.zoom,
-        sidebarCollapsed:viewerDialog.classList.contains('sidebar-collapsed'), query:el('viewerDocSearch').value,
+        pdfPath:item?.pdf?.path || preferences.viewer?.pdfPath || '', page:viewer.currentPage, zoom:viewer.zoomPreset || viewer.zoom,
+        sidebarCollapsed:viewerApp.classList.contains('sidebar-collapsed'), query:el('viewerDocSearch').value,
         searchAll:el('viewerSearchAll').checked, wordMode:viewer.wordMode, scopeMode:viewer.scopeMode,
         searchScope:Object.fromEntries(Object.entries(viewer.searchScope).map(([key,selection]) => [key,[...selection]]))
       };
@@ -992,7 +999,7 @@
       state.inclusionRules[rule] = Boolean(event.target.checked);
       savePreferences();
       if (!state.rows.length || state.busy) return;
-      if (viewerDialog.open) closeViewerDialog();
+      if (document.body.dataset.view === 'viewer') closeViewer();
       reconcile();
       renderAll();
       if (state.project) {
@@ -1359,7 +1366,7 @@
     }
 
     function handleViewerShortcuts(event) {
-      if (!viewerDialog.open) return;
+      if (document.body.dataset.view !== 'viewer') return;
       const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(event.target?.tagName) || event.target?.isContentEditable;
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'f') {
         event.preventDefault();
@@ -1379,22 +1386,23 @@
         event.preventDefault(); closeViewerScopePanel();
       } else if (event.key === 'Escape' && viewer.searchingAll) {
         event.preventDefault(); clearViewerTextSearch(false); el('viewerFindStatus').textContent = 'Cancelled';
+      } else if (event.key === 'Escape' && !document.querySelector('dialog[open]')) {
+        event.preventDefault(); closeViewer();
       }
     }
 
     function toggleViewerSidebar() {
       const mobile = window.matchMedia?.('(max-width: 820px)').matches;
-      if (mobile) viewerDialog.classList.toggle('sidebar-open');
-      else viewerDialog.classList.toggle('sidebar-collapsed');
-      const visible = mobile ? viewerDialog.classList.contains('sidebar-open') : !viewerDialog.classList.contains('sidebar-collapsed');
+      if (mobile) viewerApp.classList.toggle('sidebar-open');
+      else viewerApp.classList.toggle('sidebar-collapsed');
+      const visible = mobile ? viewerApp.classList.contains('sidebar-open') : !viewerApp.classList.contains('sidebar-collapsed');
       updateViewerNavToggleUi(visible);
       savePreferences();
-      setTimeout(() => viewer.pdfDoc && relayoutViewerPages(true), 190);
     }
 
     function updateViewerNavToggleUi(visible = null) {
       const mobile = window.matchMedia?.('(max-width: 820px)').matches;
-      const sidebarVisible = visible === null ? (mobile ? viewerDialog.classList.contains('sidebar-open') : !viewerDialog.classList.contains('sidebar-collapsed')) : visible;
+      const sidebarVisible = visible === null ? (mobile ? viewerApp.classList.contains('sidebar-open') : !viewerApp.classList.contains('sidebar-collapsed')) : visible;
       const button = el('viewerNavToggle');
       button.textContent = sidebarVisible ? 'Full Page' : 'Show Contents';
       button.setAttribute('aria-expanded',String(sidebarVisible));
@@ -1818,7 +1826,7 @@
       toast(`Ready: ${state.matches.length} specifications matched.`);
       const completedPackage = state.packageName;
       if (location.hash !== '#qa') setTimeout(() => {
-        if (!state.busy && state.packageName === completedPackage && getCompilationItems().length && !viewerDialog.open) openViewer();
+        if (!state.busy && state.packageName === completedPackage && getCompilationItems().length && document.body.dataset.view !== 'viewer') openViewer();
       }, 100);
     }
 
@@ -2108,7 +2116,7 @@
       viewer.items = items;
       const storedIndex = items.findIndex(item => item.pdf.path === preferences.viewer?.pdfPath);
       viewer.selectedIndex = storedIndex >= 0 ? storedIndex : Math.min(Math.max(0,viewer.selectedIndex),items.length - 1);
-      viewerDialog.classList.toggle('sidebar-collapsed',Boolean(preferences.viewer?.sidebarCollapsed));
+      viewerApp.classList.toggle('sidebar-collapsed',Boolean(preferences.viewer?.sidebarCollapsed));
       updateViewerNavToggleUi();
       el('viewerSearch').value = '';
       el('viewerDocSearch').value = String(preferences.viewer?.query || el('viewerDocSearch').value || '');
@@ -2116,27 +2124,22 @@
       buildViewerScopeOptions();
       changeViewerSearchScope(false);
       closeRecentMenu();
-      if (typeof viewerDialog.showModal === 'function') viewerDialog.showModal(); else viewerDialog.setAttribute('open','');
       document.body.dataset.view = 'viewer';
       const restorePage = storedIndex >= 0 ? Number(preferences.viewer?.page) || 0 : 0;
-      const restoreZoom = storedIndex >= 0 ? normalizeViewerZoom(preferences.viewer?.zoom || 1) : viewer.zoom;
+      const restoreZoom = storedIndex >= 0 ? normalizeViewerZoom(preferences.viewer?.zoom) : 'page-width';
       requestAnimationFrame(() => selectViewerSpec(viewer.selectedIndex,{targetPage:restorePage,targetZoom:restoreZoom}));
     }
 
-    function closeViewerDialog() {
-      if (typeof viewerDialog.close === 'function') viewerDialog.close();
-      else { viewerDialog.removeAttribute('open'); closeViewer(); }
-    }
-
     function reviewViewerPackage() {
-      closeViewerDialog();
+      closeViewer();
       requestAnimationFrame(() => workspace.scrollIntoView({behavior:'smooth',block:'start'}));
     }
 
+    // The view switches back synchronously; the host teardown is async and can never strand the UI.
     function closeViewer() {
-      document.body.dataset.view = 'welcome';
       savePreferences();
-      viewerDialog.classList.remove('sidebar-open','sidebar-collapsed','highlight-mode');
+      document.body.dataset.view = 'welcome';
+      viewerApp.classList.remove('sidebar-open','sidebar-collapsed','highlight-mode');
       viewer.highlightMode = false;
       el('viewerHighlightTool').classList.remove('active');
       el('viewerHighlightTool').setAttribute('aria-pressed','false');
@@ -2145,7 +2148,7 @@
       closeViewerSearchSummary();
       viewer.loadToken++;
       destroyViewerDocument();
-      el('viewerPages').replaceChildren();
+      el('specOpenError').hidden = true;
       el('viewerLoading').hidden = false;
       el('viewerLoading').innerHTML = '<div><strong>Viewer closed</strong>The package remains loaded.</div>';
     }
@@ -2393,20 +2396,35 @@
       window.pdfjsLib.GlobalWorkerOptions.workerSrc = viewer.workerUrl;
     }
 
+    function getViewerHost() {
+      if (viewer.host) return viewer.host;
+      const factory = typeof globalThis.__SPEC_NAVIGATOR_VIEWER_HOST_FACTORY__ === 'function' ? globalThis.__SPEC_NAVIGATOR_VIEWER_HOST_FACTORY__ : SpecNav.createViewerHost;
+      const host = factory({container:el('viewerViewport'), viewer:el('viewerPages'), maxCanvasPixels:SpecNav.VIEWER_MAX_CANVAS_PIXELS});
+      host.on('pagechanging', handleViewerPageChanging);
+      host.on('scalechanging', handleViewerScaleChanging);
+      host.on('pagerendered', handleViewerPageRendered);
+      viewer.host = host;
+      return host;
+    }
+
+    function currentViewerDocument() {
+      return viewer.pageCount ? viewer.host?.pdfDocument || null : null;
+    }
+
     async function selectViewerSpec(index, options = {}) {
       if (!Number.isInteger(index) || index < 0 || index >= viewer.items.length) return;
       const preserveSearch = Boolean(options.preserveSearch);
       const targetPage = Number.isInteger(options.targetPage) ? options.targetPage : 0;
-      const targetZoom = normalizeViewerZoom(options.targetZoom ?? viewer.zoom);
+      const targetZoom = normalizeViewerZoom(options.targetZoom ?? viewer.zoomPreset ?? viewer.zoom);
       const token = ++viewer.loadToken;
-      destroyViewerDocument();
+      const closing = destroyViewerDocument();
       viewer.selectedIndex = index;
       viewer.currentPage = 0;
       if (!preserveSearch) clearViewerTextSearch(true);
       const item = viewer.items[index];
       renderViewerNav();
       keepViewerSelectionVisible();
-      if (window.matchMedia?.('(max-width: 820px)').matches) viewerDialog.classList.remove('sidebar-open');
+      if (window.matchMedia?.('(max-width: 820px)').matches) viewerApp.classList.remove('sidebar-open');
       el('viewerCurrentSpec').textContent = displaySpec(item);
       el('viewerCurrentTitle').textContent = `${item.specification || item.pdf.name} · Spec ${index + 1} of ${viewer.items.length}`;
       el('viewerDivision').textContent = item.division.label;
@@ -2418,265 +2436,122 @@
       el('viewerPageInput').value = '1';
       el('viewerPageInput').max = '1';
       el('viewerPageCount').textContent = '0';
-      el('viewerPages').replaceChildren();
+      el('specOpenError').hidden = true;
       const loading = el('viewerLoading');
       loading.hidden = false;
       loading.innerHTML = `<div><strong>Opening ${escapeHtml(displaySpec(item))}</strong>Only this source PDF is being loaded.</div>`;
       try {
+        await closing;
+        if (token !== viewer.loadToken) return;
         ensurePdfJsWorker();
+        const host = getViewerHost();
         const bytes = await item.pdf.getBytes();
         if (token !== viewer.loadToken) return;
         const sourceBytes = bytes instanceof Uint8Array ? bytes.slice() : new Uint8Array(bytes);
-        const loadingTask = window.pdfjsLib.getDocument({ data:sourceBytes, isEvalSupported:false, useSystemFonts:true });
-        viewer.loadingTask = loadingTask;
-        const pdfDoc = await loadingTask.promise;
-        if (token !== viewer.loadToken) { loadingTask.destroy(); return; }
-        viewer.pdfDoc = pdfDoc;
-        const firstPage = await pdfDoc.getPage(1);
+        const {numPages} = await host.open(sourceBytes, {page:targetPage + 1, scale:targetZoom});
         if (token !== viewer.loadToken) return;
-        const firstViewport = firstPage.getViewport({scale:1});
-        viewer.pageDims = Array.from({length:pdfDoc.numPages}, () => ({width:firstViewport.width,height:firstViewport.height}));
-        viewer.pageSlots = [];
-        const fragment = document.createDocumentFragment();
-        for (let pageIndex = 0; pageIndex < pdfDoc.numPages; pageIndex++) {
-          const slot = document.createElement('div');
-          slot.className = 'viewer-page-slot';
-          slot.dataset.page = String(pageIndex + 1);
-          slot.setAttribute('aria-label', `Page ${pageIndex + 1}`);
-          viewer.pageSlots.push(slot);
-          fragment.appendChild(slot);
-        }
-        el('viewerPages').replaceChildren(fragment);
-        el('viewerPageInput').max = String(pdfDoc.numPages);
-        el('viewerPageCount').textContent = pdfDoc.numPages.toLocaleString();
+        viewer.pageCount = numPages;
+        el('viewerPageInput').max = String(numPages);
+        el('viewerPageCount').textContent = numPages.toLocaleString();
         loading.hidden = true;
-        viewer.zoom = targetZoom;
-        el('viewerFitWidth').textContent = `Fit · ${Math.round(viewer.zoom * 100)}%`;
-        el('viewerViewport').scrollTop = 0;
-        relayoutViewerPages(false);
-        if (targetPage > 0 && viewer.pageLayouts[targetPage]) {
-          el('viewerViewport').scrollTop = viewer.pageLayouts[targetPage].top;
-          scheduleViewerPageWindow();
-        }
         savePreferences();
         scheduleViewerScrollRail();
       } catch (error) {
         if (token !== viewer.loadToken) return;
-        console.error(error);
-        loading.hidden = false;
-        loading.innerHTML = `<div><strong>This specification could not be displayed</strong>${escapeHtml(friendlyError(error))}. You can choose another spec from the contents.</div>`;
+        if (DEBUG) console.warn('[viewer] open failed', error);
+        loading.hidden = true;
+        showSpecOpenError(item, error);
       }
     }
 
+    function showSpecOpenError(item, error) {
+      el('specOpenErrorName').textContent = item.pdf.name || basename(item.pdf.path);
+      el('specOpenErrorPath').textContent = item.pdf.path;
+      el('specOpenErrorReason').textContent = `${friendlyError(error)}. You can choose another spec from the contents.`;
+      el('specOpenError').hidden = false;
+    }
+
+    async function copySpecOpenErrorPath() {
+      const path = el('specOpenErrorPath').textContent;
+      try {
+        if (!navigator.clipboard?.writeText) throw new Error('Clipboard is unavailable');
+        await navigator.clipboard.writeText(path);
+        toast('Path copied.');
+      } catch (error) {
+        if (DEBUG) console.warn('[viewer] copy path failed', error);
+        toast('Could not copy the path. Select it and copy it manually.');
+      }
+    }
+
+    // Releases the open document (and any all-spec search task). Resolves once the host has
+    // torn down; a teardown failure is contained so the viewer can always open the next spec.
     function destroyViewerDocument() {
-      if (viewer.zoomSettleTimer) clearTimeout(viewer.zoomSettleTimer);
-      viewer.zoomSettleTimer = 0;
-      viewer.wheelZooming = false;
       if (viewer.searchingAll) {
         viewer.textSearchToken++;
         if (viewer.searchLoadingTask?.destroy) Promise.resolve(viewer.searchLoadingTask.destroy()).catch(() => {});
         viewer.searchLoadingTask = null;
         setViewerSearchBusy(false);
       }
-      for (const index of [...viewer.renderTasks.keys()]) evictViewerPage(index);
-      viewer.rendered.clear();
-      viewer.renderRoles.clear();
-      const loadingTask = viewer.loadingTask;
-      viewer.loadingTask = null;
-      viewer.pdfDoc = null;
-      if (loadingTask?.destroy) Promise.resolve(loadingTask.destroy()).catch(() => {});
-      viewer.pageDims = [];
-      viewer.pageLayouts = [];
-      viewer.pageSlots = [];
+      viewer.pageCount = 0;
       viewer.pageText.clear();
       viewer.textSearchToken++;
-    }
-
-    function relayoutViewerPages(preserveCurrent = true, evictCanvases = true) {
-      if (!viewer.pdfDoc || !viewer.pageSlots.length) return;
-      const anchorPage = preserveCurrent ? findViewerCurrentPage() : 0;
-      const viewport = el('viewerViewport');
-      const availableWidth = Math.max(260, (viewport.clientWidth || 1000) - 52);
-      const layouts = [];
-      let widestPage = 0;
-      let top = 24;
-      for (let index = 0; index < viewer.pageDims.length; index++) {
-        const dimensions = viewer.pageDims[index];
-        const scale = Math.max(.1, (availableWidth / Math.max(1, dimensions.width)) * viewer.zoom);
-        const width = dimensions.width * scale;
-        const height = dimensions.height * scale;
-        widestPage = Math.max(widestPage,width);
-        layouts.push({top,width,height,scale});
-        const slot = viewer.pageSlots[index];
-        slot.style.top = `${top}px`;
-        slot.style.width = `${width}px`;
-        slot.style.height = `${height}px`;
-        top += height + 22;
+      if (!viewer.host) return Promise.resolve();
+      const reportCloseFailure = error => { if (DEBUG) console.warn('[viewer] close failed', error); };
+      try {
+        return Promise.resolve(viewer.host.close()).catch(reportCloseFailure);
+      } catch (error) {
+        reportCloseFailure(error);
+        return Promise.resolve();
       }
-      viewer.pageLayouts = layouts;
-      const pages = el('viewerPages');
-      pages.style.width = `${Math.max(widestPage + 52, viewport.clientWidth || 1000)}px`;
-      pages.style.height = `${Math.max(top + 2, viewport.clientHeight || 1)}px`;
-      if (evictCanvases === 'preserve') {
-        for (const controller of viewer.renderTasks.values()) controller.cancel();
-        viewer.renderTasks.clear();
-        viewer.rendered.clear();
-        viewer.renderRoles.clear();
-      } else if (evictCanvases) {
-        for (const index of [...viewer.rendered, ...viewer.renderTasks.keys()]) evictViewerPage(index);
-      }
-      if (preserveCurrent && layouts[anchorPage]) viewport.scrollTop = layouts[anchorPage].top;
-      scheduleViewerPageWindow();
-      scheduleViewerScrollRail();
     }
 
-    function findViewerCurrentPage() {
-      if (!viewer.pageLayouts.length) return 0;
-      const viewport = el('viewerViewport');
-      const position = viewport.scrollTop + Math.max(50, viewport.clientHeight * .24);
-      let low = 0;
-      let high = viewer.pageLayouts.length - 1;
-      while (low < high) {
-        const middle = Math.floor((low + high) / 2);
-        const layout = viewer.pageLayouts[middle];
-        if (layout.top + layout.height < position) low = middle + 1; else high = middle;
-      }
-      return low;
-    }
-
-    function scheduleViewerPageWindow() {
-      if (viewer.viewportRaf) return;
-      viewer.viewportRaf = requestAnimationFrame(() => { viewer.viewportRaf = 0; updateViewerPageWindow(); });
-    }
-
-    function updateViewerPageWindow() {
-      if (!viewer.pdfDoc || !viewer.pageLayouts.length) return;
-      const current = findViewerCurrentPage();
-      viewer.currentPage = current;
-      el('viewerPageInput').value = String(current + 1);
+    function handleViewerPageChanging(event) {
+      const pageNumber = Number(event?.pageNumber);
+      if (!Number.isInteger(pageNumber) || pageNumber < 1) return;
+      viewer.currentPage = pageNumber - 1;
+      el('viewerPageInput').value = String(pageNumber);
       schedulePreferencesSave();
       scheduleViewerScrollRail();
-      if (viewer.wheelZooming) return;
-      const radius = viewer.zoom >= 1.75 ? 1 : VIEWER_RENDER_RADIUS;
-      const first = Math.max(0, current - radius);
-      const last = Math.min(viewer.pageLayouts.length - 1, current + radius);
-      for (let index = first; index <= last; index++) renderViewerPage(index, index === current ? 'focused' : 'buffer');
-      for (const index of new Set([...viewer.rendered, ...viewer.renderTasks.keys()])) if (index < first || index > last) evictViewerPage(index);
-      viewer.pageSlots.forEach((slot,index) => { if ((index < first || index > last) && slot.querySelector('canvas')) evictViewerPage(index); });
     }
 
-    async function renderViewerPage(index, role = 'buffer') {
-      if (!viewer.pdfDoc) return;
-      const existingRole = viewer.renderRoles.get(index);
-      if (viewer.rendered.has(index) && (existingRole === 'focused' || role === 'buffer')) return;
-      const existingTask = viewer.renderTasks.get(index);
-      if (existingTask) {
-        if (existingTask.role === 'focused' || role === 'buffer') return;
-        existingTask.cancel();
-      }
-      const token = viewer.loadToken;
-      const controller = { role, cancelled:false, task:null, canvas:null, installed:false, cancel() { this.cancelled = true; try { this.task?.cancel(); } catch (_) {} } };
-      viewer.renderTasks.set(index, controller);
-      try {
-        const page = await viewer.pdfDoc.getPage(index + 1);
-        if (controller.cancelled || token !== viewer.loadToken) return;
-        const baseViewport = page.getViewport({scale:1});
-        const known = viewer.pageDims[index];
-        if (!known || Math.abs(known.width - baseViewport.width) > .5 || Math.abs(known.height - baseViewport.height) > .5) {
-          viewer.pageDims[index] = {width:baseViewport.width,height:baseViewport.height};
-          relayoutViewerPages(true, false);
-        }
-        const layout = viewer.pageLayouts[index];
-        const minimumRatio = role === 'focused' ? VIEWER_FOCUSED_PIXEL_RATIO : VIEWER_BUFFER_PIXEL_RATIO;
-        const maxPixels = role === 'focused' ? VIEWER_FOCUSED_MAX_CANVAS_PIXELS : VIEWER_BUFFER_MAX_CANVAS_PIXELS;
-        const initialRatio = Math.max(minimumRatio, window.devicePixelRatio || 1);
-        const estimatedPixels = layout.width * layout.height * initialRatio * initialRatio;
-        const ratio = estimatedPixels > maxPixels ? initialRatio * Math.sqrt(maxPixels / estimatedPixels) : initialRatio;
-        const renderViewport = page.getViewport({scale:layout.scale * ratio});
-        const canvas = document.createElement('canvas');
-        controller.canvas = canvas;
-        canvas.width = Math.max(1, Math.floor(renderViewport.width));
-        canvas.height = Math.max(1, Math.floor(renderViewport.height));
-        canvas.setAttribute('aria-label', `Rendered page ${index + 1}`);
-        const context = canvas.getContext('2d', {alpha:false});
-        if (!context) throw new Error('Canvas rendering is unavailable in this browser');
-        context.imageSmoothingEnabled = true;
-        context.imageSmoothingQuality = 'high';
-        const slot = viewer.pageSlots[index];
-        controller.task = page.render({canvasContext:context,viewport:renderViewport,intent:'display'});
-        await controller.task.promise;
-        if (controller.cancelled || token !== viewer.loadToken) return;
-        let pageData = viewer.pageText.get(index);
-        if (!pageData) {
-          pageData = await getViewerPageText(viewer.pdfDoc,index);
-          viewer.pageText.set(index,pageData);
-        }
-        const textLayer = buildViewerTextLayer(pageData,layout,page);
-        slot.replaceChildren(canvas,textLayer);
-        slot.classList.add('rendered');
-        controller.installed = true;
-        viewer.rendered.add(index);
-        viewer.renderRoles.set(index, role);
-        renderViewerUserHighlights(index);
-        await refreshViewerHighlights(index, page);
-      } catch (error) {
-        if (!controller.cancelled && error?.name !== 'RenderingCancelledException') {
-          console.warn(`Could not render viewer page ${index + 1}`, error);
-          const slot = viewer.pageSlots[index];
-          if (slot && !slot.querySelector('canvas')) { slot.classList.remove('rendered'); slot.textContent = `Page ${index + 1} could not be rendered`; }
-        }
-      } finally {
-        if (!controller.installed && controller.canvas) { controller.canvas.width = 1; controller.canvas.height = 1; }
-        if (viewer.renderTasks.get(index) === controller) viewer.renderTasks.delete(index);
-      }
+    function handleViewerScaleChanging(event) {
+      const scale = Number(event?.scale);
+      if (!Number.isFinite(scale) || scale <= 0) return;
+      viewer.zoom = Math.round(scale * 100) / 100;
+      viewer.zoomPreset = VIEWER_ZOOM_PRESETS.has(event.presetValue) ? event.presetValue : null;
+      const percent = `${Math.round(scale * 100)}%`;
+      el('viewerFitWidth').textContent = percent;
+      el('viewerFitWidth').setAttribute('aria-label',`Fit to width (zoom ${percent})`);
+      schedulePreferencesSave();
+      scheduleViewerScrollRail();
     }
 
-    function evictViewerPage(index) {
-      const controller = viewer.renderTasks.get(index);
-      controller?.cancel();
-      viewer.renderTasks.delete(index);
-      viewer.rendered.delete(index);
-      viewer.renderRoles.delete(index);
-      const slot = viewer.pageSlots[index];
-      if (!slot) return;
-      const canvas = slot.querySelector('canvas');
-      if (canvas) { canvas.width = 1; canvas.height = 1; }
-      slot.replaceChildren();
-      slot.classList.remove('rendered');
-    }
-
-    function buildViewerTextLayer(pageData,layout,page) {
-      const layer = document.createElement('div');
-      layer.className = 'viewer-text-layer';
-      layer.setAttribute('aria-label','Selectable PDF text');
-      const viewport = page.getViewport({scale:layout.scale});
-      for (const entry of pageData.entries) {
-        const item = entry.item;
-        if (!item?.transform || !String(item.str || '')) continue;
-        const tx = window.pdfjsLib.Util.transform(viewport.transform,item.transform);
-        const fontHeight = Math.max(4,Math.hypot(tx[2],tx[3]));
-        const angle = Math.atan2(tx[1],tx[0]);
-        const targetWidth = Math.max(1,(Number(item.width) || fontHeight * String(item.str).length * .5) * layout.scale);
-        const estimatedWidth = Math.max(1,String(item.str).length * fontHeight * .52);
-        const span = document.createElement('span');
-        span.textContent = item.str;
-        span.style.left = `${tx[4]}px`;
-        span.style.top = `${tx[5] - fontHeight}px`;
-        span.style.fontSize = `${fontHeight}px`;
-        span.style.transform = `rotate(${angle}rad) scaleX(${targetWidth / estimatedWidth})`;
-        layer.appendChild(span);
-      }
-      return layer;
+    // pdf.js rebuilds a page's children when it re-renders, so page overlays are redrawn here.
+    function handleViewerPageRendered(event) {
+      if (event?.cssTransform) return;
+      const pageIndex = Number(event?.pageNumber) - 1;
+      if (!Number.isInteger(pageIndex) || pageIndex < 0) return;
+      renderViewerUserHighlights(pageIndex);
+      refreshViewerHighlights(pageIndex);
     }
 
     function viewerHighlightSpecKey(item = viewer.items[viewer.selectedIndex]) {
       return item ? `${item.pdf.path}|${Number(item.pdf.size) || 0}` : '';
     }
 
+    function viewerPageIndexOf(pageElement) {
+      const pageIndex = Number(pageElement?.dataset?.pageNumber) - 1;
+      return Number.isInteger(pageIndex) && pageIndex >= 0 ? pageIndex : -1;
+    }
+
+    function viewerPageElements() {
+      return [...el('viewerPages').querySelectorAll('.page[data-page-number]')];
+    }
+
+    // Saved rects are page fractions, so percentage positioning keeps them aligned at any zoom.
     function renderViewerUserHighlights(pageIndex) {
-      const slot = viewer.pageSlots[pageIndex];
-      const layout = viewer.pageLayouts[pageIndex];
-      if (!slot || !layout) return;
+      const slot = viewer.host?.pageElement(pageIndex);
+      if (!slot) return;
       slot.querySelector('.viewer-user-highlight-layer')?.remove();
       const marks = viewer.userHighlights.filter(mark => mark.specKey === viewerHighlightSpecKey() && mark.pageIndex === pageIndex);
       if (!marks.length) return;
@@ -2688,10 +2563,10 @@
         marker.className = 'viewer-user-highlight';
         marker.dataset.viewerHighlightId = mark.id;
         marker.title = `${mark.text || 'Saved highlight'} · click to remove`;
-        marker.style.left = `${rect.x * layout.width}px`;
-        marker.style.top = `${rect.y * layout.height}px`;
-        marker.style.width = `${rect.width * layout.width}px`;
-        marker.style.height = `${rect.height * layout.height}px`;
+        marker.style.left = `${rect.x * 100}%`;
+        marker.style.top = `${rect.y * 100}%`;
+        marker.style.width = `${rect.width * 100}%`;
+        marker.style.height = `${rect.height * 100}%`;
         layer.appendChild(marker);
       }
       slot.appendChild(layer);
@@ -2699,7 +2574,7 @@
 
     function toggleViewerHighlightTool() {
       viewer.highlightMode = !viewer.highlightMode;
-      viewerDialog.classList.toggle('highlight-mode',viewer.highlightMode);
+      viewerApp.classList.toggle('highlight-mode',viewer.highlightMode);
       const button = el('viewerHighlightTool');
       button.classList.toggle('active',viewer.highlightMode);
       button.setAttribute('aria-pressed',String(viewer.highlightMode));
@@ -2710,9 +2585,8 @@
 
     function beginViewerHighlightDrag(event) {
       if (!viewer.highlightMode || event.button !== 0) return;
-      const layer = event.target.closest('.viewer-text-layer');
-      const slot = layer?.closest('.viewer-page-slot');
-      const pageIndex = slot ? viewer.pageSlots.indexOf(slot) : -1;
+      const layer = event.target.closest('.textLayer');
+      const pageIndex = viewerPageIndexOf(layer?.closest('.page'));
       if (pageIndex < 0) return;
       viewer.highlightDrag = {pageIndex,startX:event.clientX,startY:event.clientY};
     }
@@ -2730,10 +2604,10 @@
           const range = selection.getRangeAt(0);
           for (const clientRect of range.getClientRects()) {
             if (clientRect.width < 1 || clientRect.height < 1) continue;
-            for (let pageIndex = 0; pageIndex < viewer.pageSlots.length; pageIndex++) {
-              const slot = viewer.pageSlots[pageIndex];
-              if (!slot.querySelector('.viewer-text-layer')) continue;
-              const pageRect = slot.getBoundingClientRect();
+            for (const slot of viewerPageElements()) {
+              const pageIndex = viewerPageIndexOf(slot);
+              if (!slot.querySelector('.textLayer')) continue;
+              const pageRect = (slot.querySelector('.textLayer') || slot).getBoundingClientRect();
               const left = Math.max(clientRect.left,pageRect.left);
               const top = Math.max(clientRect.top,pageRect.top);
               const right = Math.min(clientRect.right,pageRect.right);
@@ -2747,15 +2621,15 @@
         const drag = viewer.highlightDrag;
         viewer.highlightDrag = null;
         if (!grouped.size && drag && drag.pageIndex >= 0 && Math.abs(endPoint.x - drag.startX) >= 4) {
-          const slot = viewer.pageSlots[drag.pageIndex];
-          const pageRect = slot?.getBoundingClientRect();
+          const slot = viewer.host?.pageElement(drag.pageIndex);
+          const pageRect = (slot?.querySelector('.textLayer') || slot)?.getBoundingClientRect();
           const left = Math.min(drag.startX,endPoint.x);
           const right = Math.max(drag.startX,endPoint.x);
           const top = Math.min(drag.startY,endPoint.y) - 5;
           const bottom = Math.max(drag.startY,endPoint.y) + 5;
           const selectedSpans = [];
           const rects = [];
-          for (const span of slot?.querySelectorAll('.viewer-text-layer span') || []) {
+          for (const span of slot?.querySelectorAll('.textLayer span') || []) {
             const rect = span.getBoundingClientRect();
             const clipped = {left:Math.max(left,rect.left),right:Math.min(right,rect.right),top:Math.max(top,rect.top),bottom:Math.min(bottom,rect.bottom)};
             if (clipped.right <= clipped.left || clipped.bottom <= clipped.top || !pageRect?.width || !pageRect?.height) continue;
@@ -2850,144 +2724,96 @@
     }
 
     function handleViewerWheelZoom(event) {
-      if (!viewerDialog.open || !viewer.pdfDoc || !(event.ctrlKey || event.metaKey) || !event.deltaY) return;
+      if (document.body.dataset.view !== 'viewer' || !viewer.pageCount || !(event.ctrlKey || event.metaKey) || !event.deltaY) return;
       event.preventDefault();
-      const slot = event.target instanceof Element ? event.target.closest('.viewer-page-slot') : null;
-      if (!slot || !el('viewerPages').contains(slot)) return;
-      const pageIndex = viewer.pageSlots.indexOf(slot);
-      if (pageIndex < 0) return;
-      const rect = slot.getBoundingClientRect();
-      const viewportRect = el('viewerViewport').getBoundingClientRect();
-      const layout = viewer.pageLayouts[pageIndex];
-      const width = rect.width || layout?.width || 1;
-      const height = rect.height || layout?.height || 1;
-      const pointerX = Number.isFinite(event.clientX) && event.clientX ? event.clientX : viewportRect.left + (el('viewerViewport').clientWidth || width) / 2;
-      const pointerY = Number.isFinite(event.clientY) && event.clientY ? event.clientY : viewportRect.top + (el('viewerViewport').clientHeight || height) / 2;
-      const anchor = {
-        pageIndex,
-        xRatio:Math.max(0,Math.min(1,(pointerX - rect.left) / width)),
-        yRatio:Math.max(0,Math.min(1,(pointerY - rect.top) / height)),
-        clientX:pointerX,
-        clientY:pointerY
-      };
-      setViewerZoom(viewer.zoom + (event.deltaY < 0 ? VIEWER_ZOOM_WHEEL_STEP : -VIEWER_ZOOM_WHEEL_STEP),anchor);
+      setViewerZoom(viewer.zoom + (event.deltaY < 0 ? VIEWER_ZOOM_WHEEL_STEP : -VIEWER_ZOOM_WHEEL_STEP),[event.clientX,event.clientY]);
     }
 
-    function setViewerZoom(value, pointerAnchor = null) {
-      if (!viewer.pdfDoc) return;
-      const nextZoom = normalizeViewerZoom(value);
-      if (Math.abs(nextZoom - viewer.zoom) < .001) return;
-      viewer.zoom = nextZoom;
-      el('viewerFitWidth').textContent = `Fit · ${Math.round(viewer.zoom * 100)}%`;
+    // origin: pointer [clientX, clientY] to keep under the cursor, or null to keep the current page.
+    function setViewerZoom(value, origin = null) {
+      if (!viewer.pageCount || !viewer.host) return;
+      const next = normalizeViewerZoom(value);
+      if (typeof next === 'number' && !viewer.zoomPreset && Math.abs(next - viewer.zoom) < .001) return;
+      viewer.host.setScale(next, origin || undefined);
       schedulePreferencesSave();
-      if (!pointerAnchor || !viewer.pageSlots[pointerAnchor.pageIndex]) {
-        finishViewerWheelZoom(false);
-        relayoutViewerPages(true, 'preserve');
-        return;
-      }
-      beginViewerWheelZoom();
-      relayoutViewerPages(false,false);
-      const viewport = el('viewerViewport');
-      const slot = viewer.pageSlots[pointerAnchor.pageIndex];
-      const rect = slot.getBoundingClientRect();
-      const anchoredX = rect.left + pointerAnchor.xRatio * rect.width;
-      const anchoredY = rect.top + pointerAnchor.yRatio * rect.height;
-      viewport.scrollLeft += anchoredX - pointerAnchor.clientX;
-      viewport.scrollTop += anchoredY - pointerAnchor.clientY;
-      scheduleViewerPageWindow();
-      scheduleViewerScrollRail();
-      scheduleViewerWheelZoomRender();
-    }
-
-    function beginViewerWheelZoom() {
-      viewer.wheelZooming = true;
-      for (const controller of viewer.renderTasks.values()) controller.cancel();
-      viewer.renderTasks.clear();
-      const current = findViewerCurrentPage();
-      viewer.pageSlots.forEach((slot,index) => {
-        if (!slot.querySelector('canvas')) return;
-        viewer.rendered.add(index);
-        viewer.renderRoles.set(index,index === current ? 'focused' : 'buffer');
-      });
-    }
-
-    function scheduleViewerWheelZoomRender() {
-      if (viewer.zoomSettleTimer) clearTimeout(viewer.zoomSettleTimer);
-      viewer.zoomSettleTimer = setTimeout(() => finishViewerWheelZoom(true),VIEWER_ZOOM_SETTLE_MS);
-    }
-
-    function finishViewerWheelZoom(refresh = true) {
-      if (viewer.zoomSettleTimer) clearTimeout(viewer.zoomSettleTimer);
-      viewer.zoomSettleTimer = 0;
-      const wasZooming = viewer.wheelZooming;
-      viewer.wheelZooming = false;
-      if (!refresh || !wasZooming || !viewer.pdfDoc) return;
-      for (const controller of viewer.renderTasks.values()) controller.cancel();
-      viewer.renderTasks.clear();
-      viewer.rendered.clear();
-      viewer.renderRoles.clear();
-      scheduleViewerPageWindow();
     }
 
     function jumpToViewerPage() {
-      if (!viewer.pageLayouts.length) return;
-      const requested = Math.max(1, Math.min(viewer.pageLayouts.length, Number(el('viewerPageInput').value) || 1));
+      if (!viewer.pageCount || !viewer.host) return;
+      const requested = Math.max(1, Math.min(viewer.pageCount, Math.round(Number(el('viewerPageInput').value)) || 1));
       el('viewerPageInput').value = String(requested);
-      el('viewerViewport').scrollTop = viewer.pageLayouts[requested - 1].top;
-      scheduleViewerPageWindow();
+      viewer.host.currentPage = requested;
     }
 
-    async function refreshViewerHighlights(pageIndex, pageProxy = null) {
-      const slot = viewer.pageSlots[pageIndex];
+    async function viewerPageTextFor(pageIndex) {
+      let pageData = viewer.pageText.get(pageIndex);
+      if (!pageData) {
+        const pdfDoc = currentViewerDocument();
+        if (!pdfDoc) return null;
+        pageData = await getViewerPageText(pdfDoc,pageIndex);
+        viewer.pageText.set(pageIndex,pageData);
+      }
+      return pageData;
+    }
+
+    // Draws this spec's find hits on one pdf.js page. Positions are percentages of the page
+    // viewport, so a CSS-scaled page (mid-zoom) keeps them aligned until pdf.js re-renders.
+    async function refreshViewerHighlights(pageIndex) {
+      const host = viewer.host;
+      const slot = host?.pageElement(pageIndex);
       if (!slot) return;
       slot.querySelector('.viewer-highlight-layer')?.remove();
       const pageMatches = viewer.textMatches.filter(match => match.specIndex === viewer.selectedIndex && match.pageIndex === pageIndex);
       if (!pageMatches.length) return;
+      const token = viewer.loadToken;
       try {
-        const page = pageProxy || await viewer.pdfDoc.getPage(pageIndex + 1);
-        const content = await page.getTextContent({disableNormalization:false});
-        const pageData = buildViewerPageTextData(content.items);
-        const layout = viewer.pageLayouts[pageIndex];
-        if (!layout) return;
-        const cssViewport = page.getViewport({scale:layout.scale});
+        const pageData = await viewerPageTextFor(pageIndex);
+        const viewport = host.pageViewport(pageIndex);
+        if (!pageData || !viewport || token !== viewer.loadToken || !slot.isConnected) return;
+        slot.querySelector('.viewer-highlight-layer')?.remove();
+        const pageWidth = Math.max(1, viewport.width);
+        const pageHeight = Math.max(1, viewport.height);
+        const cssScale = Number(viewport.scale) || 1;
         const layer = document.createElement('div');
         layer.className = 'viewer-highlight-layer';
         layer.setAttribute('aria-label', `${pageMatches.length} highlighted occurrence${pageMatches.length === 1 ? '' : 's'}`);
+        let activeTop = null;
         for (const match of pageMatches) {
           const matchIndex = viewer.textMatches.indexOf(match);
           const active = matchIndex === viewer.textMatchIndex;
           for (const fragment of fragmentsForViewerOccurrence(pageData.entries, match.start, match.end)) {
             const item = fragment.item;
             if (!item?.transform) continue;
-            const tx = window.pdfjsLib.Util.transform(cssViewport.transform, item.transform);
+            const tx = window.pdfjsLib.Util.transform(viewport.transform, item.transform);
             const fontHeight = Math.max(5, Math.hypot(tx[2], tx[3]));
-            const fullWidth = Math.max(4, (Number(item.width) || fontHeight * Math.max(1, String(item.str || '').length) * .5) * layout.scale);
+            const fullWidth = Math.max(4, (Number(item.width) || fontHeight * Math.max(1, String(item.str || '').length) * .5) * cssScale);
             const charCount = Math.max(1, String(item.str || '').length);
             const left = tx[4] + fullWidth * (fragment.start / charCount);
             const width = Math.max(4, fullWidth * ((fragment.end - fragment.start) / charCount));
+            const top = Math.max(0, tx[5] - fontHeight * 1.02);
             const marker = document.createElement('div');
             marker.className = `viewer-highlight${active ? ' active' : ''}`;
             marker.dataset.searchResultIndex = String(matchIndex);
-            marker.style.left = `${Math.max(0,left - 1)}px`;
-            marker.style.top = `${Math.max(0,tx[5] - fontHeight * 1.02)}px`;
-            marker.style.width = `${Math.min(width + 2, Math.max(4,layout.width - left))}px`;
-            marker.style.height = `${fontHeight * 1.16}px`;
+            marker.style.left = `${Math.max(0,left - 1) / pageWidth * 100}%`;
+            marker.style.top = `${top / pageHeight * 100}%`;
+            marker.style.width = `${Math.min(width + 2, Math.max(4,pageWidth - left)) / pageWidth * 100}%`;
+            marker.style.height = `${fontHeight * 1.16 / pageHeight * 100}%`;
             layer.appendChild(marker);
+            if (active && activeTop === null) activeTop = top;
           }
         }
         if (!layer.children.length) return;
         slot.appendChild(layer);
-        const activeMarker = layer.querySelector('.viewer-highlight.active');
         const scrollKey = `${viewer.selectedIndex}:${pageIndex}:${viewer.textMatchIndex}`;
-        if (activeMarker && viewer.highlightScrollKey !== scrollKey) {
+        if (activeTop !== null && viewer.highlightScrollKey !== scrollKey) {
           viewer.highlightScrollKey = scrollKey;
-          const target = layout.top + (parseFloat(activeMarker.style.top) || 0) - el('viewerViewport').clientHeight * .28;
-          const viewport = el('viewerViewport');
-          if (typeof viewport.scrollTo === 'function') viewport.scrollTo({top:Math.max(0,target),behavior:'smooth'});
-          else viewport.scrollTop = Math.max(0,target);
+          const viewportElement = el('viewerViewport');
+          const target = slot.offsetTop + slot.clientTop + activeTop - viewportElement.clientHeight * .28;
+          if (typeof viewportElement.scrollTo === 'function') viewportElement.scrollTo({top:Math.max(0,target),behavior:'smooth'});
+          else viewportElement.scrollTop = Math.max(0,target);
         }
       } catch (error) {
-        console.warn('Could not draw search highlights', error);
+        if (DEBUG) console.warn('[viewer] could not draw search highlights', error);
       }
     }
 
@@ -3128,7 +2954,8 @@
         el('viewerFindStatus').textContent = 'Cancelled';
         return;
       }
-      if (!viewer.pdfDoc) return;
+      const pdfDoc = currentViewerDocument();
+      if (!pdfDoc) return;
       const terms = parseViewerSearchTerms(el('viewerDocSearch').value);
       if (!terms.length) return clearViewerTextSearch(false);
       const queryKey = `${viewer.wordMode}|${terms.map(term => term.lower).join(';')}`;
@@ -3156,15 +2983,15 @@
       el('viewerFindNext').disabled = true;
       el('viewerFindStatus').textContent = '0 matches · starting';
       try {
-        for (let pageIndex = 0; pageIndex < viewer.pdfDoc.numPages; pageIndex++) {
+        for (let pageIndex = 0; pageIndex < pdfDoc.numPages; pageIndex++) {
           if (token !== viewer.textSearchToken) return;
           let pageData = viewer.pageText.get(pageIndex);
           if (!pageData) {
-            pageData = await getViewerPageText(viewer.pdfDoc,pageIndex);
+            pageData = await getViewerPageText(pdfDoc,pageIndex);
             viewer.pageText.set(pageIndex,pageData);
           }
           viewer.textMatches.push(...findViewerOccurrences(pageData,terms,viewer.selectedIndex,pageIndex));
-          el('viewerFindStatus').textContent = `${viewer.textMatches.length.toLocaleString()} matches · ${pageIndex + 1}/${viewer.pdfDoc.numPages} pages`;
+          el('viewerFindStatus').textContent = `${viewer.textMatches.length.toLocaleString()} matches · ${pageIndex + 1}/${pdfDoc.numPages} pages`;
           if (pageIndex % 6 === 5) await nextFrame();
         }
         if (token !== viewer.textSearchToken) return;
@@ -3204,8 +3031,8 @@
           let pdfDoc = null;
           let temporaryTask = null;
           try {
-            if (specIndex === viewer.selectedIndex && viewer.pdfDoc) {
-              pdfDoc = viewer.pdfDoc;
+            if (specIndex === viewer.selectedIndex && currentViewerDocument()) {
+              pdfDoc = currentViewerDocument();
             } else {
               const bytes = await item.pdf.getBytes();
               if (token !== viewer.textSearchToken) return;
@@ -3222,7 +3049,7 @@
               if (pageIndex % 12 === 11) await nextFrame();
             }
           } catch (error) {
-            console.warn(`Skipped text search for ${item.pdf.path}`, error);
+            if (DEBUG) console.warn(`[search] skipped ${item.pdf.path}`, error);
           } finally {
             if (temporaryTask?.destroy) await Promise.resolve(temporaryTask.destroy()).catch(() => {});
             if (viewer.searchLoadingTask === temporaryTask) viewer.searchLoadingTask = null;
@@ -3267,7 +3094,7 @@
     function failViewerTextSearch(error, token) {
       if (token !== viewer.textSearchToken) return;
       setViewerSearchBusy(false);
-      console.warn('Text search could not be completed', error);
+      if (DEBUG) console.warn('[search] failed', error);
       el('viewerFindStatus').textContent = 'Search failed';
     }
 
@@ -3283,18 +3110,22 @@
       const previous = viewer.activeHighlight;
       viewer.activeHighlight = match;
       viewer.highlightScrollKey = '';
-      if (match.specIndex !== viewer.selectedIndex) {
+      const specChanged = match.specIndex !== viewer.selectedIndex;
+      if (specChanged) {
         await selectViewerSpec(match.specIndex, {preserveSearch:true,targetPage:match.pageIndex});
-      } else {
-        const layout = viewer.pageLayouts[match.pageIndex];
-        if (layout) {
-          el('viewerViewport').scrollTop = layout.top;
-          scheduleViewerPageWindow();
-        }
-        if (previous && previous.pageIndex !== match.pageIndex && viewer.rendered.has(previous.pageIndex)) await refreshViewerHighlights(previous.pageIndex);
-        const page = viewer.pdfDoc ? await viewer.pdfDoc.getPage(match.pageIndex + 1) : null;
-        if (page) await refreshViewerHighlights(match.pageIndex, page);
-        for (const pageIndex of viewer.rendered) if (pageIndex !== match.pageIndex && (!previous || pageIndex !== previous.pageIndex)) await refreshViewerHighlights(pageIndex);
+      } else if (viewer.host) {
+        viewer.host.currentPage = match.pageIndex + 1;
+      }
+      if (match.specIndex === viewer.selectedIndex && viewer.pageCount) {
+        await refreshViewerHighlights(match.pageIndex);
+        // A fresh result set (or a new spec) draws every hit page once; stepping only restyles the
+        // previous active page. Pages pdf.js renders later draw themselves on pagerendered.
+        const freshDraw = !previous || previous.specIndex !== viewer.selectedIndex || specChanged;
+        const otherPages = freshDraw
+          ? new Set(viewer.textMatches.filter(value => value.specIndex === viewer.selectedIndex).map(value => value.pageIndex))
+          : new Set([previous.pageIndex]);
+        otherPages.delete(match.pageIndex);
+        for (const pageIndex of otherPages) await refreshViewerHighlights(pageIndex);
       }
       const item = viewer.items[match.specIndex];
       el('viewerFindStatus').textContent = `${viewer.textMatchIndex + 1} of ${viewer.textMatches.length} · ${match.term}`;
@@ -3845,7 +3676,7 @@
     }
 
     function resetData() {
-      if (viewerDialog.open) closeViewerDialog(); else destroyViewerDocument();
+      if (document.body.dataset.view === 'viewer') closeViewer(); else destroyViewerDocument();
       setAppTitle(null);
       state.project=null; state.entries=[]; state.indexEntry=null; state.rows=[]; state.matches=[]; state.missing=[]; state.extras=[]; state.divisions=new Map(); state.excludedFiles=[]; state.lastOptimization=null; state.packageName='';
       viewer.items=[]; viewer.selectedIndex=-1; viewer.navRows=[]; viewer.navTotalHeight=0;
@@ -3944,15 +3775,11 @@
             items:viewer.items.length,
             navRows:viewer.navRows.length,
             navDomRows:el('viewerSpecSpacer').children.length,
-            pages:viewer.pageSlots.length,
-            rendered:[...viewer.rendered].sort((a,b) => a-b),
-            renderTasks:[...viewer.renderTasks.keys()].sort((a,b) => a-b),
-            canvases:el('viewerPages').querySelectorAll('canvas').length,
-            textLayers:el('viewerPages').querySelectorAll('.viewer-text-layer').length,
+            pages:viewer.pageCount,
+            hostPage:viewer.host ? viewer.host.currentPage : 0,
             userHighlights:viewer.userHighlights.length,
             selectedIndex:viewer.selectedIndex,
             currentPage:viewer.currentPage,
-            renderRoles:Object.fromEntries([...viewer.renderRoles.entries()].sort((a,b) => a[0]-b[0])),
             textMatches:viewer.textMatches.map(match => ({...match})),
             textMatchIndex:viewer.textMatchIndex,
             searchTerms:viewer.searchTerms.map(term => ({...term})),
@@ -3965,16 +3792,10 @@
             lastSearchScopeLabel:viewer.lastSearchScopeLabel,
             lastSearchSpecCount:viewer.lastSearchSpecCount,
             zoom:viewer.zoom,
-            wheelZooming:viewer.wheelZooming,
-            pagesWidth:parseFloat(el('viewerPages').style.width) || 0,
+            zoomPreset:viewer.zoomPreset,
             commandZoomStep:VIEWER_ZOOM_COMMAND_STEP,
             wheelZoomStep:VIEWER_ZOOM_WHEEL_STEP,
-            wheelZoomSettleMs:VIEWER_ZOOM_SETTLE_MS,
-            searchingAll:viewer.searchingAll,
-            focusedMaxCanvasPixels:VIEWER_FOCUSED_MAX_CANVAS_PIXELS,
-            bufferMaxCanvasPixels:VIEWER_BUFFER_MAX_CANVAS_PIXELS,
-            focusedPixelRatio:VIEWER_FOCUSED_PIXEL_RATIO,
-            bufferPixelRatio:VIEWER_BUFFER_PIXEL_RATIO
+            searchingAll:viewer.searchingAll
           };
         },
         reconcileEntries(entries, rows, packageName = 'QA Package') {

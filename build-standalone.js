@@ -32,6 +32,11 @@ const pdfBundles = {
   '/*__PDFJS_WORKER__*/': {
     entry: path.join(root, 'node_modules/pdfjs-dist/legacy/build/pdf.worker.mjs'),
     globalName: 'pdfjsWorker'
+  },
+  // Reads its core dependencies from globalThis.pdfjsLib, so the template places it after /*__PDFJS__*/.
+  '/*__PDFJS_VIEWER__*/': {
+    entry: path.join(root, 'node_modules/pdfjs-dist/legacy/web/pdf_viewer.mjs'),
+    globalName: 'pdfjsViewer'
   }
 };
 
@@ -50,6 +55,68 @@ for (const [marker, options] of Object.entries(pdfBundles)) {
   if (!html.includes(marker)) throw new Error(`Missing template marker: ${marker}`);
   html = html.replace(marker, () => code);
 }
+
+// Scope pdf_viewer.css to the viewer container so its generic selectors (.page, .textLayer,
+// [data-main-rotation]...) cannot touch the rest of the app. `:root` custom-property blocks
+// move onto the container itself. Relative image URLs are dropped: the app is one offline
+// file and must not request images/*.svg|gif that do not exist next to it.
+const VIEWER_CSS_SCOPE = '#viewerViewport';
+
+function splitSelectors(prelude) {
+  const parts = [];
+  let depth = 0;
+  let current = '';
+  for (const ch of prelude) {
+    if (ch === '(' || ch === '[') depth++;
+    else if (ch === ')' || ch === ']') depth--;
+    if (ch === ',' && depth === 0) { parts.push(current.trim()); current = ''; continue; }
+    current += ch;
+  }
+  if (current.trim()) parts.push(current.trim());
+  return parts;
+}
+
+function scopeCssBlock(css, scope) {
+  let out = '';
+  let index = 0;
+  while (index < css.length) {
+    const open = css.indexOf('{', index);
+    if (open < 0) { out += css.slice(index); break; }
+    let depth = 1;
+    let close = open + 1;
+    while (close < css.length && depth) {
+      if (css[close] === '{') depth++;
+      else if (css[close] === '}') depth--;
+      close++;
+    }
+    if (depth) throw new Error('Unbalanced braces in pdf_viewer.css');
+    const prelude = css.slice(index, open).trim();
+    const body = css.slice(open + 1, close - 1);
+    if (prelude.startsWith('@media') || prelude.startsWith('@supports')) {
+      out += `${prelude}{${scopeCssBlock(body, scope)}}\n`;
+    } else if (prelude.startsWith('@')) {
+      throw new Error(`Unhandled at-rule in pdf_viewer.css: ${prelude}`);
+    } else {
+      const selectors = splitSelectors(prelude).map(selector => selector === ':root' ? scope : `${scope} ${selector}`);
+      out += `${selectors.join(',')}{${body}}\n`;
+    }
+    index = close;
+  }
+  return out;
+}
+
+function scopedViewerCss() {
+  const source = fs.readFileSync(path.join(root, 'node_modules/pdfjs-dist/legacy/web/pdf_viewer.css'), 'utf8')
+    .replace(/\/\*[\s\S]*?\*\//g, '')
+    .replace(/url\((['"]?)images\/[^)]*\)/g, 'none')
+    // pdf.js sets this one on <html> at runtime; a container-level default would shadow it.
+    .replace(/--viewer-container-height:0;/g, '');
+  return scopeCssBlock(source, VIEWER_CSS_SCOPE).replace(/<\/style/gi, '<\\/style');
+}
+
+const viewerCssMarker = '/*__PDFJS_VIEWER_CSS__*/';
+if (!html.includes(viewerCssMarker)) throw new Error(`Missing template marker: ${viewerCssMarker}`);
+html = html.replace(viewerCssMarker, () => scopedViewerCss());
 
 const moduleMarker = '/*__SPEC_NAVIGATOR_MODULES__*/';
 const moduleResult = esbuild.buildSync({

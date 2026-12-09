@@ -253,59 +253,161 @@ function makeDirectoryHandle(window, entries, rootName = 'Demo') {
   if (downloadNames.at(-1) !== 'Spec_Navigator_v1.1.0.html') throw new Error(`Update download filename was not versioned: ${downloadNames.at(-1)}`);
   dom.window.document.getElementById('updateDialogClose').click();
 
-  dom.window.HTMLCanvasElement.prototype.getContext = () => ({});
+  const fakePageText = pageNumber => pageNumber === 3 ? 'Needle is first and needle is second. Banana sits nearby. Rod and pRODuce rod.' : pageNumber === 8 ? 'Needle specification text includes banana.' : `page ${pageNumber} ordinary text`;
   const fakePdfDocument = {
     numPages: 12,
     async getPage(pageNumber) {
       return {
         getViewport({ scale }) { return { width: 612 * scale, height: 792 * scale, transform:[scale,0,0,-scale,0,792*scale] }; },
-        render() { return { promise: Promise.resolve(), cancel() {} }; },
-        getTextContent() { return Promise.resolve({ items: [{ str: pageNumber === 3 ? 'Needle is first and needle is second. Banana sits nearby. Rod and pRODuce rod.' : pageNumber === 8 ? 'Needle specification text includes banana.' : `page ${pageNumber} ordinary text`, width:420, height:12, transform:[12,0,0,12,72,700] }] }); },
+        getTextContent() { return Promise.resolve({ items: [{ str: fakePageText(pageNumber), width:420, height:12, transform:[12,0,0,12,72,700] }] }); },
       };
     },
   };
   let activePdfDocuments = 0;
   let maxActivePdfDocuments = 0;
+  const trackDocumentOpened = () => { activePdfDocuments++; maxActivePdfDocuments = Math.max(maxActivePdfDocuments, activePdfDocuments); };
   dom.window.pdfjsLib = {
     GlobalWorkerOptions: {},
     Util: { transform(a,b) { return [a[0]*b[0]+a[2]*b[1],a[1]*b[0]+a[3]*b[1],a[0]*b[2]+a[2]*b[3],a[1]*b[2]+a[3]*b[3],a[0]*b[4]+a[2]*b[5]+a[4],a[1]*b[4]+a[3]*b[5]+a[5]]; } },
     getDocument() {
-      activePdfDocuments++;
-      maxActivePdfDocuments = Math.max(maxActivePdfDocuments, activePdfDocuments);
+      trackDocumentOpened();
       let destroyed = false;
       return { promise: Promise.resolve(fakePdfDocument), destroy() { if (!destroyed) { destroyed = true; activePdfDocuments--; } return Promise.resolve(); } };
     },
   };
+  // Fake ViewerHost: pdf.js PDFViewer cannot lay out pages in jsdom, so the app's test seam swaps
+  // in this stand-in. It keeps numPages/currentPage/scale, logs open/close/setScale, and builds
+  // twelve pdf.js-shaped .page divs with text-layer spans.
+  const fakeHost = { created:[], calls:[], failNextOpen:false };
+  dom.window.__SPEC_NAVIGATOR_VIEWER_HOST_FACTORY__ = options => {
+    fakeHost.created.push(options);
+    const listeners = new Map();
+    const emit = (name, event) => { for (const cb of [...(listeners.get(name) || [])]) cb(event); };
+    let pdfDocument = null;
+    let currentPage = 0;
+    let scale = 1;
+    const pageViewport = () => ({
+      width:612 * scale, height:792 * scale, scale,
+      transform:[scale,0,0,-scale,0,792 * scale],
+      convertToViewportRectangle(r) { return [r[0] * scale, (792 - r[1]) * scale, r[2] * scale, (792 - r[3]) * scale]; },
+      convertToPdfPoint(x, y) { return [x / scale, 792 - y / scale]; },
+    });
+    const host = {
+      async open(bytes, opts = {}) {
+        fakeHost.calls.push({ type:'open', bytes, opts });
+        await Promise.resolve();
+        if (fakeHost.failNextOpen) { fakeHost.failNextOpen = false; throw new Error('Invalid PDF structure'); }
+        trackDocumentOpened();
+        pdfDocument = fakePdfDocument;
+        scale = typeof opts.scale === 'number' ? opts.scale : 1;
+        const pages = Array.from({ length:fakePdfDocument.numPages }, (_, index) => {
+          const page = dom.window.document.createElement('div');
+          page.className = 'page';
+          page.dataset.pageNumber = String(index + 1);
+          const textLayer = dom.window.document.createElement('div');
+          textLayer.className = 'textLayer';
+          const span = dom.window.document.createElement('span');
+          span.textContent = fakePageText(index + 1);
+          textLayer.appendChild(span);
+          page.appendChild(textLayer);
+          return page;
+        });
+        options.viewer.replaceChildren(...pages);
+        currentPage = Number.isInteger(opts.page) && opts.page >= 1 && opts.page <= fakePdfDocument.numPages ? opts.page : 1;
+        emit('scalechanging', { scale, presetValue: typeof opts.scale === 'string' ? opts.scale : undefined });
+        emit('pagechanging', { pageNumber: currentPage });
+        return { numPages: fakePdfDocument.numPages };
+      },
+      async close() {
+        fakeHost.calls.push({ type:'close' });
+        if (pdfDocument) activePdfDocuments--;
+        pdfDocument = null;
+        currentPage = 0;
+        options.viewer.replaceChildren();
+      },
+      get pdfDocument() { return pdfDocument; },
+      get numPages() { return pdfDocument ? pdfDocument.numPages : 0; },
+      get currentPage() { return currentPage; },
+      set currentPage(value) {
+        if (!pdfDocument || !Number.isInteger(value) || value < 1 || value > pdfDocument.numPages) return;
+        currentPage = value;
+        emit('pagechanging', { pageNumber: value });
+      },
+      get scale() { return scale; },
+      setScale(value, origin) {
+        fakeHost.calls.push({ type:'setScale', value, origin });
+        if (!pdfDocument) return;
+        scale = typeof value === 'number' ? value : 1;
+        emit('scalechanging', { scale, presetValue: typeof value === 'string' ? value : undefined });
+      },
+      pageElement(index) { return pdfDocument ? options.viewer.querySelector(`.page[data-page-number="${index + 1}"]`) : null; },
+      pageTextLayer(index) { return host.pageElement(index)?.querySelector('.textLayer') || null; },
+      pageViewport(index) { return host.pageElement(index) ? pageViewport() : null; },
+      on(name, cb) {
+        if (!listeners.has(name)) listeners.set(name, new Set());
+        listeners.get(name).add(cb);
+        return () => listeners.get(name).delete(cb);
+      },
+    };
+    return host;
+  };
+  const clipboardWrites = [];
+  Object.defineProperty(dom.window.navigator, 'clipboard', { configurable:true, value:{ writeText:async text => { clipboardWrites.push(text); } } });
+  const hostCalls = type => fakeHost.calls.filter(call => call.type === type);
   dom.window.document.getElementById('openViewerButton').click();
   if (dom.window.document.body.dataset.view !== 'viewer') throw new Error(`Opening the viewer did not switch the view: ${dom.window.document.body.dataset.view}`);
-  await waitFor(() => dom.window.document.getElementById('viewerPageCount').textContent === '12', 'virtualized viewer document');
-  await waitFor(() => qa.viewerSnapshot().rendered.length === 3, 'initial three-page render window');
-  let viewerSnapshot = qa.viewerSnapshot();
-  if (viewerSnapshot.canvases !== 3 || viewerSnapshot.rendered.join(',') !== '0,1,2') throw new Error(`Unexpected initial viewer render window: ${JSON.stringify(viewerSnapshot)}`);
-  if (viewerSnapshot.focusedMaxCanvasPixels !== 48000000 || viewerSnapshot.bufferMaxCanvasPixels !== 20000000 || viewerSnapshot.focusedPixelRatio !== 4 || viewerSnapshot.bufferPixelRatio !== 2.5) throw new Error(`Viewer sharp-render defaults are incorrect: ${JSON.stringify(viewerSnapshot)}`);
-  if (viewerSnapshot.renderRoles['0'] !== 'focused' || viewerSnapshot.renderRoles['1'] !== 'buffer' || viewerSnapshot.renderRoles['2'] !== 'buffer') throw new Error(`Viewer did not prioritize the focused page: ${JSON.stringify(viewerSnapshot)}`);
-  if (viewerSnapshot.textLayers !== 3) throw new Error(`Rendered pages do not have selectable embedded-text layers: ${JSON.stringify(viewerSnapshot)}`);
+  if (dom.window.document.getElementById('viewerDialog')) throw new Error('The modal viewer dialog shell is still present');
+  if (!dom.window.document.querySelector('main#viewerApp')) throw new Error('The viewer is not hosted in main#viewerApp');
+  await waitFor(() => dom.window.document.getElementById('viewerPageCount').textContent === '12', 'viewer document page count');
+  if (fakeHost.created.length !== 1) throw new Error(`Expected one viewer host, got ${fakeHost.created.length}`);
+  if (fakeHost.created[0].maxCanvasPixels !== 33554432) throw new Error(`Viewer host canvas cap is wrong: ${fakeHost.created[0].maxCanvasPixels}`);
+  if (fakeHost.created[0].container !== dom.window.document.getElementById('viewerViewport') || fakeHost.created[0].viewer !== dom.window.document.getElementById('viewerPages')) throw new Error('Viewer host was not given #viewerViewport and #viewerPages');
+  if (!dom.window.document.getElementById('viewerPages').classList.contains('pdfViewer')) throw new Error('The pdf.js viewer element is missing the pdfViewer class');
+  if (hostCalls('open').length !== 1 || Object.prototype.toString.call(hostCalls('open')[0].bytes) !== '[object Uint8Array]') throw new Error(`Opening the viewer did not call open once with a Uint8Array: ${JSON.stringify(fakeHost.calls.map(call => call.type))}`);
+  if (hostCalls('open')[0].opts.scale !== 'page-width') throw new Error(`A first open did not fit the page width: ${JSON.stringify(hostCalls('open')[0].opts)}`);
+  if (activePdfDocuments !== 1) throw new Error(`Expected exactly one open PDF document, got ${activePdfDocuments}`);
+  const fractionalTransforms = [...dom.window.document.querySelectorAll('#viewerViewport *')].filter(node => /translateX\(-50%\)/.test(node.style?.transform || ''));
+  if (fractionalTransforms.length) throw new Error('Viewer pages carry a translateX(-50%) sub-pixel transform');
   if (!dom.window.document.getElementById('viewerSearchAll').closest('#viewerScopePanel')) throw new Error('All Specs was not moved into Search Filters');
   if (qa.findOccurrencesForTest('Rod and pRODuce rod.','rod','anywhere').length !== 3 || qa.findOccurrencesForTest('Rod and pRODuce rod.','rod','standalone').length !== 2) throw new Error('Standalone word matching did not exclude terms embedded in longer words');
   if (dom.window.document.getElementById('viewerNavToggle').textContent !== 'Full Page') throw new Error('Contents control was not renamed Full Page');
   if (!dom.window.document.getElementById('viewerScrollRail') || dom.window.document.getElementById('viewerScrollRail').getAttribute('role') !== 'scrollbar') throw new Error('Always-visible document scroll rail is missing');
   const topToolHeights = [...dom.window.document.querySelectorAll('.viewer-topbar .viewer-tool')].map(button => dom.window.getComputedStyle(button).height);
   if (new Set(topToolHeights).size !== 1 || !['36px','var(--control-height)'].includes(topToolHeights[0])) throw new Error(`Viewer toolbar button heights are inconsistent: ${topToolHeights.join(',')}`);
+
+  fakeHost.failNextOpen = true;
+  dom.window.document.getElementById('viewerNextSpec').click();
+  await waitFor(() => !dom.window.document.getElementById('specOpenError').hidden, 'spec open error');
+  const openErrorText = dom.window.document.getElementById('specOpenError').textContent;
+  if (!openErrorText.includes("Couldn't open this spec") || !openErrorText.includes('02_02_02_02 Extra.pdf')) throw new Error(`Spec open error does not name the file: ${openErrorText}`);
+  const openErrorPath = dom.window.document.getElementById('specOpenErrorPath').textContent;
+  if (!openErrorPath.endsWith('02_02_02_02 Extra.pdf') || !openErrorPath.includes('DIVISION 02')) throw new Error(`Spec open error does not show the full path: ${openErrorPath}`);
+  dom.window.document.getElementById('specOpenErrorCopy').click();
+  await waitFor(() => clipboardWrites.length === 1, 'copy spec path');
+  if (clipboardWrites[0] !== openErrorPath) throw new Error(`Copy path wrote the wrong text: ${clipboardWrites[0]}`);
+  dom.window.document.getElementById('viewerPrevSpec').click();
+  await waitFor(() => dom.window.document.getElementById('specOpenError').hidden && qa.viewerSnapshot().pages === 12 && qa.viewerSnapshot().selectedIndex === 0, 'recovery after a failed spec open');
+  const callTypes = fakeHost.calls.map(call => call.type).filter(type => type !== 'setScale');
+  if (callTypes[0] !== 'open' || callTypes.some((type, index) => index > 0 && type === 'open' && callTypes[index - 1] !== 'close')) throw new Error(`Selecting a spec did not close the previous document before opening: ${callTypes.join(',')}`);
+  if (activePdfDocuments !== 1) throw new Error(`Switching specs left ${activePdfDocuments} PDF documents open`);
+
   dom.window.document.getElementById('viewerThemeToggle').click();
   if (dom.window.document.documentElement.dataset.theme !== 'light') throw new Error('Light mode did not activate from the dark default');
   dom.window.document.getElementById('viewerThemeToggle').click();
   if (dom.window.document.documentElement.dataset.theme !== 'dark') throw new Error('Dark mode did not reactivate');
   qa.addViewerHighlightForTest(0,[{x:.1,y:.1,width:.2,height:.025}],'QA selected text');
   if (dom.window.document.querySelectorAll('.viewer-user-highlight').length !== 1 || qa.viewerSnapshot().userHighlights !== 1) throw new Error('In-app PDF highlight did not render or persist in session state');
+  if (!JSON.parse(dom.window.localStorage.getItem('spec-navigator-preferences-v1')).highlights?.some(mark => mark.text === 'QA selected text')) throw new Error('In-app highlight was not saved to preferences');
   const documentSearch = dom.window.document.getElementById('viewerDocSearch');
   documentSearch.value = 'needle; banana';
   dom.window.document.getElementById('viewerFind').click();
   await waitFor(() => qa.viewerSnapshot().textMatches.length === 5, 'multi-term occurrence search');
-  await waitFor(() => dom.window.document.querySelectorAll('.viewer-highlight').length === 3, 'all visible occurrence highlights');
-  if (dom.window.document.querySelectorAll('.viewer-highlight.active').length !== 1) throw new Error('Search did not show exactly one active green highlight');
+  await waitFor(() => dom.window.document.querySelectorAll('.viewer-highlight').length === 5, 'occurrence highlights on every matching page');
+  if (dom.window.document.querySelectorAll('.viewer-highlight.active').length !== 1) throw new Error('Search did not show exactly one active highlight');
+  if (qa.viewerSnapshot().currentPage !== 2) throw new Error(`First search hit did not navigate to page 3: ${qa.viewerSnapshot().currentPage}`);
   const firstActiveResult = dom.window.document.querySelector('.viewer-highlight.active').dataset.searchResultIndex;
   dom.window.document.getElementById('viewerFindNext').click();
-  await waitFor(() => dom.window.document.querySelector('.viewer-highlight.active')?.dataset.searchResultIndex !== firstActiveResult, 'green highlight occurrence advancement');
+  await waitFor(() => dom.window.document.querySelector('.viewer-highlight.active')?.dataset.searchResultIndex !== firstActiveResult, 'active highlight occurrence advancement');
   if (qa.viewerSnapshot().currentPage !== 2) throw new Error('Occurrence navigation left a page before cycling through its on-page matches');
   dom.window.document.getElementById('viewerSearchSummary').click();
   if (dom.window.document.getElementById('viewerSearchSummaryModal').hidden || dom.window.document.querySelectorAll('.search-result-row').length !== 5) throw new Error('Search summary did not list every occurrence');
@@ -329,45 +431,31 @@ function makeDirectoryHandle(window, entries, rootName = 'Demo') {
   if (!downloadNames.slice(-2).every((name,index) => name.endsWith(['.xlsx','.pdf'][index]))) throw new Error(`Summary export filenames are incorrect: ${downloadNames.slice(-2).join(',')}`);
   dom.window.document.getElementById('viewerSearchSummaryClose').click();
   if (dom.window.getComputedStyle(dom.window.document.getElementById('viewerViewport')).overflowY !== 'scroll') throw new Error('Viewer document scrollbar is not persistent');
+  if (dom.window.getComputedStyle(dom.window.document.getElementById('viewerViewport')).position !== 'absolute') throw new Error('The pdf.js container #viewerViewport is not absolutely positioned');
   dom.window.document.getElementById('viewerNavToggle').click();
-  if (!dom.window.document.getElementById('viewerDialog').classList.contains('sidebar-collapsed')) throw new Error('Desktop contents toggle did not collapse the sidebar');
+  if (!dom.window.document.getElementById('viewerApp').classList.contains('sidebar-collapsed')) throw new Error('Desktop contents toggle did not collapse the sidebar');
   if (dom.window.document.getElementById('viewerNavToggle').textContent !== 'Show Contents') throw new Error('Full Page control did not offer to restore contents after collapsing');
   dom.window.document.getElementById('viewerNavToggle').click();
   dom.window.document.dispatchEvent(new dom.window.KeyboardEvent('keydown', {key:'+',ctrlKey:true,bubbles:true}));
-  if (qa.viewerSnapshot().zoom !== 1.25) throw new Error(`Keyboard zoom did not use a 25% increment: ${qa.viewerSnapshot().zoom}`);
+  if (qa.viewerSnapshot().zoom !== 1.25 || hostCalls('setScale').at(-1).value !== 1.25) throw new Error(`Keyboard zoom did not use a 25% increment: ${qa.viewerSnapshot().zoom}`);
   dom.window.document.getElementById('viewerZoomOut').click();
   if (qa.viewerSnapshot().zoom !== 1) throw new Error(`Zoom button did not use a 25% increment: ${qa.viewerSnapshot().zoom}`);
-  const wheelPage = dom.window.document.querySelector('.viewer-page-slot[data-page="3"]');
-  const wheelViewport = dom.window.document.getElementById('viewerViewport');
-  const wheelRect = () => {
-    const width = parseFloat(wheelPage.style.width) || 612;
-    const height = parseFloat(wheelPage.style.height) || 792;
-    const top = (parseFloat(wheelPage.style.top) || 0) - wheelViewport.scrollTop;
-    return {left:100,top,right:100+width,bottom:top+height,width,height,x:100,y:top,toJSON(){return this;}};
-  };
-  wheelPage.getBoundingClientRect = wheelRect;
-  wheelViewport.getBoundingClientRect = () => ({left:0,top:0,right:1000,bottom:700,width:1000,height:700,x:0,y:0,toJSON(){return this;}});
-  const backgroundWheel = new dom.window.WheelEvent('wheel',{deltaY:-100,ctrlKey:true,bubbles:true,cancelable:true,clientX:10,clientY:10});
-  wheelViewport.dispatchEvent(backgroundWheel);
-  if (!backgroundWheel.defaultPrevented || qa.viewerSnapshot().zoom !== 1) throw new Error('Ctrl-wheel was not safely contained while the cursor was outside a PDF page');
-  const scrollBeforeWheelZoom = {left:wheelViewport.scrollLeft,top:wheelViewport.scrollTop};
-  const canvasBeforeWheelZoom = wheelPage.querySelector('canvas');
-  const belowFitWheel = new dom.window.WheelEvent('wheel',{deltaY:100,ctrlKey:true,bubbles:true,cancelable:true,clientX:300,clientY:300});
-  wheelPage.dispatchEvent(belowFitWheel);
-  if (!belowFitWheel.defaultPrevented || qa.viewerSnapshot().zoom !== .95 || qa.viewerSnapshot().pagesWidth !== 1000) throw new Error(`Wheel zoom did not remain stable below fit width: ${JSON.stringify(qa.viewerSnapshot())}`);
-  const fitWheel = new dom.window.WheelEvent('wheel',{deltaY:-100,ctrlKey:true,bubbles:true,cancelable:true,clientX:300,clientY:300});
-  wheelPage.dispatchEvent(fitWheel);
-  if (!fitWheel.defaultPrevented || qa.viewerSnapshot().zoom !== 1 || qa.viewerSnapshot().pagesWidth !== 1000) throw new Error(`Wheel zoom jolted at fit width: ${JSON.stringify(qa.viewerSnapshot())}`);
-  const pageWheel = new dom.window.WheelEvent('wheel',{deltaY:-100,ctrlKey:true,bubbles:true,cancelable:true,clientX:300,clientY:300});
+  const wheelPage = dom.window.document.querySelector('#viewerPages .page[data-page-number="3"]');
+  const pageWheel = new dom.window.WheelEvent('wheel',{deltaY:-100,ctrlKey:true,bubbles:true,cancelable:true,clientX:300,clientY:200});
   wheelPage.dispatchEvent(pageWheel);
-  if (!pageWheel.defaultPrevented || qa.viewerSnapshot().zoom !== 1.05 || qa.viewerSnapshot().pagesWidth <= 1000) throw new Error(`Cursor-over-page Ctrl-wheel did not cross fit width in a 5% increment: ${JSON.stringify(qa.viewerSnapshot())}`);
-  if (!qa.viewerSnapshot().wheelZooming || wheelPage.querySelector('canvas') !== canvasBeforeWheelZoom) throw new Error('Wheel zoom replaced the visible page before the gesture settled');
-  if (wheelViewport.scrollLeft === scrollBeforeWheelZoom.left && wheelViewport.scrollTop === scrollBeforeWheelZoom.top) throw new Error('Ctrl-wheel zoom did not compensate scroll position to preserve the cursor anchor');
-  await waitFor(() => !qa.viewerSnapshot().wheelZooming && qa.viewerSnapshot().rendered.length >= 3, 'settled wheel zoom rerender');
+  const wheelCall = hostCalls('setScale').at(-1);
+  if (!pageWheel.defaultPrevented || qa.viewerSnapshot().zoom !== 1.05 || wheelCall.value !== 1.05 || JSON.stringify(wheelCall.origin) !== '[300,200]') throw new Error(`Ctrl-wheel did not zoom anchored at the pointer: ${JSON.stringify(wheelCall)}`);
+  dom.window.document.getElementById('viewerFitWidth').click();
+  if (hostCalls('setScale').at(-1).value !== 'page-width') throw new Error('Fit width did not request the page-width scale');
+  dom.window.document.getElementById('viewerPageInput').value = '6';
+  dom.window.document.getElementById('viewerPageInput').dispatchEvent(new dom.window.Event('change', { bubbles:true }));
+  if (qa.viewerSnapshot().hostPage !== 6 || qa.viewerSnapshot().currentPage !== 5) throw new Error(`Page jump did not move the host: ${JSON.stringify(qa.viewerSnapshot())}`);
+  await waitFor(() => JSON.parse(dom.window.localStorage.getItem('spec-navigator-preferences-v1')).viewer?.page === 5, 'session restore page saved');
+  if (JSON.parse(dom.window.localStorage.getItem('spec-navigator-preferences-v1')).viewer.zoom !== 'page-width') throw new Error('Session restore did not save the fit-width zoom');
   dom.window.document.getElementById('viewerFindNext').click();
   dom.window.document.getElementById('viewerFindNext').click();
   dom.window.document.getElementById('viewerFindNext').click();
-  await waitFor(() => qa.viewerSnapshot().rendered.join(',') === '5,6,7,8,9', 'text search page navigation');
+  await waitFor(() => qa.viewerSnapshot().currentPage === 7 && qa.viewerSnapshot().hostPage === 8, 'text search page navigation');
 
   const allSpecsToggle = dom.window.document.getElementById('viewerSearchAll');
   allSpecsToggle.checked = true;
@@ -399,14 +487,16 @@ function makeDirectoryHandle(window, entries, rootName = 'Demo') {
   if (qa.viewerSnapshot().scopedItems !== 1 || qa.viewerSnapshot().scopeFilterCount !== 2) throw new Error(`Cross-category search scope did not narrow with AND behavior: ${JSON.stringify(qa.viewerSnapshot())}`);
   dom.window.document.getElementById('viewerFind').click();
   await waitFor(() => !qa.viewerSnapshot().searchingAll && qa.viewerSnapshot().textMatches.length === 3, 'division and discipline scoped search');
-  await waitFor(() => qa.viewerSnapshot().selectedIndex === 4 && qa.viewerSnapshot().pages === 12 && qa.viewerSnapshot().rendered.length >= 3, 'scoped search target document');
+  await waitFor(() => qa.viewerSnapshot().selectedIndex === 4 && qa.viewerSnapshot().pages === 12, 'scoped search target document');
+  const crossSpecOpen = hostCalls('open').at(-1);
+  if (crossSpecOpen.opts.page !== qa.viewerSnapshot().textMatches[qa.viewerSnapshot().textMatchIndex].pageIndex + 1) throw new Error(`Cross-spec hit navigation did not open the hit page: ${JSON.stringify(crossSpecOpen.opts)}`);
   dom.window.document.getElementById('viewerSearchSummary').click();
   const scopedSummary = dom.window.document.getElementById('viewerSearchSummarySub').textContent;
   if (!scopedSummary.includes('DIVISION 23') || !scopedSummary.includes('Mechanical')) throw new Error(`Search summary did not identify its applied scope: ${scopedSummary}`);
   dom.window.document.getElementById('viewerSearchSummaryClose').click();
   dom.window.document.getElementById('viewerFindNext').click();
   dom.window.document.getElementById('viewerFindNext').click();
-  await waitFor(() => qa.viewerSnapshot().currentPage === 7 && qa.viewerSnapshot().rendered.join(',') === '5,6,7,8,9', 'scoped occurrence navigation');
+  await waitFor(() => qa.viewerSnapshot().currentPage === 7 && qa.viewerSnapshot().hostPage === 8, 'scoped occurrence navigation');
   dom.window.document.getElementById('viewerScopeClear').click();
   if (qa.viewerSnapshot().scopedItems !== 5 || qa.viewerSnapshot().scopeFilterCount !== 0) throw new Error('Clear filters did not restore all included specifications');
   const orMode = dom.window.document.getElementById('viewerScopeModeOr');
@@ -427,15 +517,20 @@ function makeDirectoryHandle(window, entries, rootName = 'Demo') {
   allSpecsToggle.checked = false;
   allSpecsToggle.dispatchEvent(new dom.window.Event('change', { bubbles:true }));
   qa.expandViewerItemsForTest(500);
-  viewerSnapshot = qa.viewerSnapshot();
+  const viewerSnapshot = qa.viewerSnapshot();
   if (viewerSnapshot.items !== 500 || viewerSnapshot.navDomRows >= 100 || viewerSnapshot.navDomRows >= viewerSnapshot.navRows) throw new Error(`Viewer table of contents was not virtualized: ${JSON.stringify(viewerSnapshot)}`);
-  viewerSnapshot = qa.viewerSnapshot();
-  if (viewerSnapshot.canvases !== 5 || viewerSnapshot.rendered.includes(0)) throw new Error(`Viewer did not evict distant canvases: ${JSON.stringify(viewerSnapshot)}`);
-  if (viewerSnapshot.renderRoles['7'] !== 'focused') throw new Error(`Viewer did not promote the newly focused page to high resolution: ${JSON.stringify(viewerSnapshot)}`);
+  const closesBeforeReview = hostCalls('close').length;
   dom.window.document.getElementById('viewerReviewPackage').click();
-  if (dom.window.document.getElementById('viewerDialog').hasAttribute('open')) throw new Error('Review package did not return from the viewer to the reconciliation screen');
   if (doc.body.dataset.view !== 'welcome') throw new Error('Closing the viewer did not return to the welcome view');
+  if (dom.window.getComputedStyle(doc.getElementById('viewerApp')).display !== 'none') throw new Error('Review package did not hide the viewer');
+  if (hostCalls('close').length !== closesBeforeReview + 1) throw new Error('Closing the viewer did not close the viewer host');
+  await waitFor(() => activePdfDocuments === 0, 'viewer document released on close');
   if (!doc.getElementById('workspace').classList.contains('visible')) throw new Error('Review package did not keep the package dashboard reachable');
+  doc.getElementById('openViewerButton').click();
+  await waitFor(() => doc.body.dataset.view === 'viewer' && qa.viewerSnapshot().pages === 12, 'viewer reopen from the dashboard');
+  doc.dispatchEvent(new dom.window.KeyboardEvent('keydown', { key:'Escape', bubbles:true, cancelable:true }));
+  if (doc.body.dataset.view !== 'welcome') throw new Error('Escape did not close the viewer');
+  await waitFor(() => activePdfDocuments === 0, 'viewer document released on Escape');
 
   const noIndexZip = new JSZip();
   noIndexZip.file('Loose/01_23_45_67 General.pdf', await makePdf('Package without an index'));
@@ -503,12 +598,12 @@ function makeDirectoryHandle(window, entries, rootName = 'Demo') {
   console.log('Merged searchable PDF: PASS (1 TOC + all 6 eligible source pages)');
   console.log('Forward and exact-row return links: PASS (5 specs, 6 source pages)');
   console.log('Lossless stream deduplication: PASS');
-  console.log('In-app Spec Viewer: PASS (virtualized 500-spec contents, opt-in all-spec sequential search, bounded PDF loading, five-page canvas window, distant canvas eviction)');
+  console.log('In-app Spec Viewer: PASS (pdf.js viewer host, close-before-open spec switching, virtualized 500-spec contents, opt-in all-spec sequential search, bounded PDF loading)');
   console.log('Viewer-first workflow: PASS (review package returns to the reconciliation dashboard)');
-  console.log('Adaptive sharp rendering: PASS (focused page forced to 4x / 48 MP, buffers 2.5x / 20 MP, zoom-aware render window)');
-  console.log('Viewer QoL: PASS (selectable text layers, persistent in-app highlights, visible scroll rail, uniform controls, Full Page view, dark mode)');
+  console.log('pdf.js rendering: PASS (33.5 MP canvas cap, no custom output scale, no translateX(-50%) pages, inline open error with Copy path)');
+  console.log('Viewer QoL: PASS (persistent in-app highlights, visible scroll rail, uniform controls, Full Page view, dark mode, Escape closes to welcome)');
   console.log('Occurrence search UX: PASS (live counts, within/standalone word modes, grouped context, DOCX model plus XLSX/PDF exports)');
-  console.log('Viewer zoom controls: PASS (25% commands, anchored 5% wheel steps, flash-free fit-width crossing and settled rerender)');
+  console.log('Viewer zoom controls: PASS (25% commands, pointer-anchored wheel zoom, fit width, page and zoom session restore)');
   console.log('Search Filters: PASS (All Specs consolidation, cascading AND facets, OR unions, division, XX_XX section, discipline, source)');
   console.log('Standalone updater: PASS (semver, trusted manifest, version badge, update prompt, changelog, full HTML download)');
   dom.window.close();
