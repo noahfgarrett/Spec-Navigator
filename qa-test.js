@@ -1399,6 +1399,29 @@ function makeDirectoryHandle(window, entries, rootName = 'Demo') {
   putFakeFile(dom.window, liveFolder, generalFolderPath, generalBytes);
   extraRow().click();
   await waitFor(() => qa.viewerSnapshot().selectedIndex === 1 && qa.viewerSnapshot().pages === 12 && !extraRow().querySelector('.spec-updated-dot'), 'opening the updated Extra spec');
+  // I4: an optional-file rule change during a PDF build waits for it, then rescans without flagging; a later
+  // scan does not flag the newly included file either (rule changes are not content updates, spec §5.5).
+  const unseenBeforeRuleBuild = syncRecord().unseen.length;
+  putFakeFile(dom.window, liveFolder, generalFolderPath, generalBytes, { delayMs:600 });
+  await rescanFromPanel('slow General for a rule change during a build');
+  doc.getElementById('openBuildPdf').click();
+  const downloadsBeforeRuleBuild = captured.length;
+  doc.getElementById('buildButton').click();
+  const panelTbl = doc.querySelector('#projectPanel [data-inclusion-rule="tbl"]');
+  panelTbl.checked = true;
+  panelTbl.dispatchEvent(new dom.window.Event('change', { bubbles:true }));
+  if (doc.getElementById('statusCount').textContent !== '5 specs') throw new Error('A rule change re-reconciled while the PDF build held the project');
+  await waitFor(() => captured.length === downloadsBeforeRuleBuild + 1, 'the build with a pending rule change finishes', 30000);
+  await waitFor(() => doc.getElementById('statusCount').textContent === '6 specs', 'the rule change applies after the build');
+  doc.getElementById('buildPdfClose').click();
+  if (doc.querySelector('#viewerSpecSpacer .spec-updated-dot') || syncRecord().unseen.length !== unseenBeforeRuleBuild) throw new Error('The deferred rule change flagged specs as updated');
+  putFakeFile(dom.window, liveFolder, generalFolderPath, generalBytes);
+  await rescanFromPanel('after the deferred rule change');
+  if (doc.querySelector('#viewerSpecSpacer .spec-updated-dot') || syncRecord().unseen.length !== unseenBeforeRuleBuild || !doc.getElementById('projectRemoved').hidden) throw new Error('A scan after a rule change flagged the newly included file');
+  panelTbl.checked = false;
+  panelTbl.dispatchEvent(new dom.window.Event('change', { bubbles:true }));
+  await waitFor(() => doc.getElementById('statusCount').textContent === '5 specs', 'TBL rule cleared again');
+  doc.getElementById('projectPanelClose').click();
 
   // Sync state lives in memory for the session: a failing store must not bring dots back or hide updates.
   const realStorageSetItem = dom.window.Storage.prototype.setItem;
@@ -1516,8 +1539,18 @@ function makeDirectoryHandle(window, entries, rootName = 'Demo') {
   if (doc.querySelectorAll('#recentList [data-project-id]').length !== 1) throw new Error('A zero-PDF load was added to recent projects');
   assertNoStaleAnalysis('Zero-PDF failure');
 
+  // I4: a rule ticked on the welcome window before opening is not a content update when the project opens.
+  const unseenBeforeWelcomeRule = JSON.parse(dom.window.localStorage.getItem('spec-navigator-projects-v2'))[firstProjectId].unseen.length;
+  const welcomeTbl = doc.getElementById('includeRuleTbl');
+  welcomeTbl.checked = true;
+  welcomeTbl.dispatchEvent(new dom.window.Event('change', { bubbles:true }));
   doc.querySelector('#recentList [data-project-id]').dispatchEvent(new dom.window.MouseEvent('dblclick', { bubbles:true }));
   await waitFor(() => doc.getElementById('welcomeError').hidden && doc.body.dataset.view === 'viewer' && qa.viewerSnapshot().pages === 12, 'recent project reopen');
+  const welcomeRuleRecord = JSON.parse(dom.window.localStorage.getItem('spec-navigator-projects-v2'))[firstProjectId];
+  if (doc.getElementById('statusCount').textContent !== '6 specs' || doc.querySelector('#viewerSpecSpacer .spec-updated-dot') || welcomeRuleRecord.unseen.length !== unseenBeforeWelcomeRule || welcomeRuleRecord.inclusionRules?.tbl !== true) throw new Error(`Ticking TBL before opening flagged the newly included file: ${JSON.stringify(welcomeRuleRecord.unseen)}`);
+  welcomeTbl.checked = false;
+  welcomeTbl.dispatchEvent(new dom.window.Event('change', { bubbles:true }));
+  await waitFor(() => doc.getElementById('statusCount').textContent === '5 specs', 'TBL cleared after the welcome rule check');
   await waitFor(() => !doc.getElementById('welcomeStatus').textContent.includes('again'), 'reopen hint cleared');
   const reopenedRows = doc.querySelectorAll('#recentList [data-project-id]');
   if (reopenedRows.length !== 1 || reopenedRows[0].dataset.projectId !== firstProjectId) throw new Error('Reopening the same folder did not reuse its project identity');

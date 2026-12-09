@@ -4286,7 +4286,7 @@ startxref
     const DIRECTORY_DB_NAME = 'spec-navigator-session';
     const DIRECTORY_STORE_NAME = 'handles';
     const LEGACY_DIRECTORY_KEY = 'last-directory';
-    // Per project: {snapshot, unseen, lastScannedAt} for synced-folder change detection (spec §5.5).
+    // Per project: {snapshot, unseen, lastScannedAt, inclusionRules} for synced-folder change detection (spec §5.5).
     const PROJECT_SYNC_KEY = 'spec-navigator-projects-v2';
     const RESCAN_DEBOUNCE_MS = 2000;
     const SLOW_READ_NOTICE_MS = 1000;
@@ -4357,7 +4357,8 @@ startxref
       status:'idle', source:null, scheduler:null, unwatch:null, watchToken:0, scanToken:0, lastScanAt:0,
       unseen:new Set(), removed:[], reviewKeys:null, banner:'none',
       // The session's source of truth for change detection; localStorage only persists it.
-      snapshot:null, saveFailed:false, scanDeferred:false
+      // `snapshotRules`: the optional-file rules the snapshot was taken under.
+      snapshot:null, snapshotRules:null, saveFailed:false, scanDeferred:false, rulesDeferred:false
     };
     // The one open bar popover (project switcher, ⋯ menu or facet popover) and its trigger.
     let barPopover = null;
@@ -4832,7 +4833,17 @@ startxref
       state.inclusionRules[rule] = Boolean(event.target.checked);
       syncInclusionRuleControls();
       savePreferences();
-      if (!state.rows.length || state.busy) return;
+      if (!state.rows.length) return;
+      // A PDF build owns `state`; the rescan waits for it like a folder scan does (see resumeDeferredScan).
+      if (state.busy) {
+        sync.rulesDeferred = true;
+        return;
+      }
+      applyInclusionRules();
+    }
+
+    function applyInclusionRules() {
+      if (!state.rows.length) return;
       reconcile();
       if (document.body.dataset.view === 'viewer' && !getCompilationItems().length) {
         renderAll();
@@ -4941,8 +4952,13 @@ startxref
       return {
         snapshot:record.snapshot && typeof record.snapshot === 'object' && !Array.isArray(record.snapshot) ? record.snapshot : null,
         unseen:Array.isArray(record.unseen) ? record.unseen.filter(key => typeof key === 'string') : [],
-        lastScannedAt:Number(record.lastScannedAt) || 0
+        lastScannedAt:Number(record.lastScannedAt) || 0,
+        inclusionRules:record.inclusionRules && typeof record.inclusionRules === 'object' && !Array.isArray(record.inclusionRules) ? record.inclusionRules : null
       };
+    }
+
+    function sameInclusionRules(a, b) {
+      return Object.keys(DEFAULT_INCLUSION_RULES).every(rule => Boolean(a?.[rule]) === Boolean(b?.[rule]));
     }
 
     // Saves one project's record. On a full store it evicts other projects' records, then tries a
@@ -5719,11 +5735,14 @@ startxref
 
     // Compares every included spec's selected file with the project's stored snapshot, then replaces
     // the snapshot. `flag` adds updated specs to the unseen set (false for optional-file rule changes).
+    // A snapshot taken under other optional-file rules (changed before opening, or while a build held the
+    // project) is re-taken without flagging: rule changes are not content updates.
     // An empty list is never stored: it would flag every spec on the next scan.
-    function recordScan(flag) {
+    function recordScan(requestedFlag) {
       const projectId = state.project?.projectId;
       const items = getCompilationItems();
       if (!projectId || !items.length) return;
+      const rules = {...state.inclusionRules};
       const snapshot = SpecNav.buildSnapshot(items.map(item => ({
         specNumber:specChangeKey(item), filename:item.pdf.name, size:item.pdf.size, mtime:item.pdf.mtime,
         rev:item.pdf.fileRevision === null || item.pdf.fileRevision === undefined ? '' : `r${item.pdf.fileRevision}`
@@ -5731,18 +5750,21 @@ startxref
       // Memory first: a write that failed mid-session must not make the next scan diff against an old record.
       const stored = sync.snapshot ? null : readProjectSyncRecord(projectId);
       const previous = sync.snapshot || stored?.snapshot || null;
+      const previousRules = sync.snapshot ? sync.snapshotRules : stored?.inclusionRules || null;
+      const flag = requestedFlag && !(previous && previousRules && !sameInclusionRules(previousRules,rules));
       const diff = SpecNav.diffSnapshots(previous, snapshot);
       const unseen = SpecNav.nextUnseen(sync.snapshot ? [...sync.unseen] : stored?.unseen || [], diff, {flag});
       sync.snapshot = snapshot;
+      sync.snapshotRules = rules;
       sync.unseen = new Set(unseen);
       if (flag) sync.removed = [...new Set([...sync.removed.filter(key => !Object.hasOwn(snapshot,key)), ...diff.removed])];
-      writeProjectSyncRecord(projectId,{snapshot, unseen, lastScannedAt:state.scannedAt || Date.now()});
+      writeProjectSyncRecord(projectId,{snapshot, unseen, lastScannedAt:state.scannedAt || Date.now(), inclusionRules:rules});
       if (DEBUG) console.debug(`[sync] scan flag=${flag} updated=${diff.updated.length} removed=${diff.removed.length} unseen=${unseen.length}`);
     }
 
     function persistUnseen() {
       const projectId = state.project?.projectId;
-      if (projectId && sync.snapshot) writeProjectSyncRecord(projectId,{snapshot:sync.snapshot, unseen:[...sync.unseen], lastScannedAt:state.scannedAt || Date.now()});
+      if (projectId && sync.snapshot) writeProjectSyncRecord(projectId,{snapshot:sync.snapshot, unseen:[...sync.unseen], lastScannedAt:state.scannedAt || Date.now(), inclusionRules:sync.snapshotRules});
     }
 
     function markUnseenItems(items) {
@@ -5787,6 +5809,8 @@ startxref
       stopScanning();
       sync.unseen = new Set();
       sync.snapshot = null;
+      sync.snapshotRules = null;
+      sync.rulesDeferred = false;
       sync.removed = [];
       sync.saveFailed = false;
       renderSyncSaveNote();
@@ -5920,8 +5944,14 @@ startxref
       sync.scanDeferred = true;
     }
 
+    // After a build: a rule change made during it applies first (no flags), then any deferred folder scan.
     function resumeDeferredScan() {
-      if (!sync.scanDeferred || state.busy) return;
+      if (state.busy) return;
+      if (sync.rulesDeferred) {
+        sync.rulesDeferred = false;
+        applyInclusionRules();
+      }
+      if (!sync.scanDeferred) return;
       sync.scanDeferred = false;
       sync.scheduler?.request({immediate:true});
     }
