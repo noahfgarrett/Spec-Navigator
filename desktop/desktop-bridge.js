@@ -16,6 +16,10 @@ function mimeType(name) {
   })[extension] || 'application/octet-stream';
 }
 
+function isNotFound(error) {
+  return /not found|no such file|cannot find|os error [23]\b/i.test(String(error?.message || error || ''));
+}
+
 function timeOf(value) {
   const time = value instanceof Date ? value.getTime() : Number(value);
   return Number.isFinite(time) && time > 0 ? time : 0;
@@ -27,10 +31,15 @@ async function collectFiles(rootPath, currentPath, relativeParent, output) {
   const entries = (await readDir(currentPath)).filter(entry => !entry.isSymlink && (entry.isDirectory || entry.isFile));
   const resolved = await Promise.all(entries.map(async entry => {
     const absolutePath = await join(currentPath, entry.name);
-    const details = entry.isFile ? await stat(absolutePath) : null;
+    let details = null;
+    // A file deleted between readDir and stat (OneDrive replacing it) is skipped, not a failed scan.
+    if (entry.isFile) {
+      try { details = await stat(absolutePath); }
+      catch (error) { if (isNotFound(error)) return null; throw error; }
+    }
     return {entry, absolutePath, details};
   }));
-  for (const {entry, absolutePath, details} of resolved) {
+  for (const {entry, absolutePath, details} of resolved.filter(Boolean)) {
     const relativePath = relativeParent ? `${relativeParent}/${entry.name}` : entry.name;
     if (entry.isDirectory) {
       await collectFiles(rootPath, absolutePath, relativePath, output);
@@ -91,7 +100,7 @@ async function statPath(path) {
     const details = await stat(path);
     return {exists:true, mtime:timeOf(details.mtime), size:Number(details.size || 0)};
   } catch (error) {
-    if (/not found|no such file|cannot find|os error [23]\b/i.test(String(error?.message || error || ''))) return {exists:false, mtime:0, size:0};
+    if (isNotFound(error)) return {exists:false, mtime:0, size:0};
     throw error;
   }
 }

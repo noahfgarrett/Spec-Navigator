@@ -307,6 +307,8 @@
     .pp-buttons { display:flex; gap:6px; margin-top:12px; }
     .pp-removed { margin:8px 0 0; color:var(--warn); }
     .pp-removed[hidden] { display:none; }
+    .pp-sync-note { margin:10px 0 0; color:var(--warn); font-size:11.5px; line-height:1.45; }
+    .pp-sync-note[hidden] { display:none; }
     .pp-actions { display:flex; flex-direction:column; gap:1px; padding:8px 0; }
     .pp-action { width:calc(100% + 16px); min-height:30px; margin:0 -8px; padding:0 8px; border:0; border-radius:6px; background:transparent; color:var(--ink); font-size:12.5px; text-align:left; }
     .pp-action:hover:not(:disabled) { background:var(--hover); }
@@ -848,6 +850,7 @@
           <div class="pp-row"><dt>Last scanned</dt><dd id="projectLastScanned"></dd></div>
         </dl>
         <div class="pp-buttons"><button id="rescanNow" class="btn" type="button">Rescan now</button></div>
+        <p id="projectSyncSaveNote" class="pp-sync-note" role="status" hidden>Browser storage is full, so update tracking isn’t being saved. Updated specs are still marked until you close this project.</p>
       </section>
       <section class="pp-section" aria-labelledby="ppCountsTitle">
         <h3 id="ppCountsTitle" class="pp-label">Reconciliation</h3>
@@ -1056,7 +1059,9 @@
     // `status`: 'idle' | 'synced' | 'scanning' | 'unavailable'. `reviewKeys` is the Review filter.
     const sync = {
       status:'idle', source:null, scheduler:null, unwatch:null, watchToken:0, scanToken:0, lastScanAt:0,
-      unseen:new Set(), removed:[], reviewKeys:null, banner:'none'
+      unseen:new Set(), removed:[], reviewKeys:null, banner:'none',
+      // The session's source of truth for change detection; localStorage only persists it.
+      snapshot:null, saveFailed:false, scanDeferred:false
     };
     // The one open bar popover (project switcher, ⋯ menu or facet popover) and its trigger.
     let barPopover = null;
@@ -1298,13 +1303,18 @@
     // Returns false when storage rejects the write (quota, private mode); the notice says so.
     function saveHighlights() {
       viewer.highlights = viewer.highlights.slice(-SpecNav.MAX_HIGHLIGHTS);
-      let saved = true;
-      try {
-        localStorage.setItem(SpecNav.HIGHLIGHTS_STORAGE_KEY,JSON.stringify(viewer.highlights));
-      } catch (error) {
-        if (DEBUG) console.warn('[highlights] save failed', error);
-        saved = false;
-      }
+      const write = () => {
+        try {
+          localStorage.setItem(SpecNav.HIGHLIGHTS_STORAGE_KEY,JSON.stringify(viewer.highlights));
+          return true;
+        } catch (error) {
+          if (DEBUG) console.warn('[highlights] save failed', error);
+          return isQuotaError(error) ? false : null;
+        }
+      };
+      // A full store gives up synced-folder records (rebuildable) before it gives up the user's highlights.
+      const first = write();
+      const saved = first === true || (first === false && freeSyncStorage(() => write() === true));
       if (saved !== !viewer.highlightSaveFailed) {
         viewer.highlightSaveFailed = !saved;
         renderStatusNotice();
@@ -1441,9 +1451,38 @@
       }
     }
 
+    // Returns false when storage rejects the write.
     function writeProjectSyncRecords(records) {
-      try { localStorage.setItem(PROJECT_SYNC_KEY,JSON.stringify(records)); }
-      catch (error) { if (DEBUG) console.warn('[sync] records not saved', error); }
+      try {
+        if (Object.keys(records).length) localStorage.setItem(PROJECT_SYNC_KEY,JSON.stringify(records));
+        else localStorage.removeItem(PROJECT_SYNC_KEY);
+        return true;
+      } catch (error) {
+        if (DEBUG) console.warn('[sync] records not saved', error);
+        return false;
+      }
+    }
+
+    function isQuotaError(error) {
+      return error?.name === 'QuotaExceededError' || error?.name === 'NS_ERROR_DOM_QUOTA_REACHED' || error?.code === 22 || error?.code === 1014;
+    }
+
+    // Sync records are rebuildable, highlights are not. Evicts other projects' records (oldest scan first)
+    // until `retry()` succeeds; without `keepProjectId` the open project's record goes last (it lives on
+    // in memory for this session, and the Project panel says it isn't being saved).
+    function freeSyncStorage(retry, keepProjectId = '') {
+      const records = readProjectSyncRecords();
+      const currentId = state.project?.projectId || '';
+      const order = Object.keys(records).filter(projectId => projectId !== keepProjectId && projectId !== currentId)
+        .sort((a,b) => (Number(records[a]?.lastScannedAt) || 0) - (Number(records[b]?.lastScannedAt) || 0));
+      if (!keepProjectId && currentId && Object.hasOwn(records,currentId)) order.push(currentId);
+      for (const projectId of order) {
+        delete records[projectId];
+        if (!writeProjectSyncRecords(records)) continue;
+        if (projectId === currentId && sync.snapshot) setSyncSaveFailed(true);
+        if (retry()) return true;
+      }
+      return false;
     }
 
     function readProjectSyncRecord(projectId) {
@@ -1456,11 +1495,29 @@
       };
     }
 
+    // Saves one project's record. On a full store it evicts other projects' records, then tries a
+    // compact copy (no `rev`); if nothing fits, the Project panel says tracking isn't being saved.
     function writeProjectSyncRecord(projectId, record) {
-      if (!projectId) return;
-      const records = readProjectSyncRecords();
-      records[projectId] = record;
-      writeProjectSyncRecords(records);
+      if (!projectId) return false;
+      const attempt = value => {
+        const records = readProjectSyncRecords();
+        records[projectId] = value;
+        return writeProjectSyncRecords(records);
+      };
+      const compact = () => ({...record, snapshot:Object.fromEntries(Object.entries(record.snapshot || {}).map(([key,{rev:_rev,...entry}]) => [key,entry]))});
+      const saved = attempt(record) || freeSyncStorage(() => attempt(record),projectId) || attempt(compact());
+      setSyncSaveFailed(!saved);
+      return saved;
+    }
+
+    function setSyncSaveFailed(failed) {
+      if (sync.saveFailed === failed) return;
+      sync.saveFailed = failed;
+      renderSyncSaveNote();
+    }
+
+    function renderSyncSaveNote() {
+      el('projectSyncSaveNote').hidden = !(sync.saveFailed && state.project);
     }
 
     function deleteProjectSyncRecords(projectIds) {
@@ -2053,6 +2110,7 @@
       const counts = {index:state.rows.length, matched:state.matches.length, folder:state.extras.length, missing:state.missing.length, excluded:state.excludedFiles.length};
       for (const node of el('projectCounts').querySelectorAll('[data-count]')) node.textContent = (counts[node.dataset.count] ?? 0).toLocaleString();
       renderProjectRemoved();
+      renderSyncSaveNote();
       el('reviewReconciliation').disabled = !(state.missing.length || state.extras.length || state.excludedFiles.length);
       el('exportManifestButton').disabled = !(state.rows.length || compilationCount || state.excludedFiles.length);
       el('openBuildPdf').disabled = !compilationCount;
@@ -2173,9 +2231,12 @@
         specNumber:specChangeKey(item), filename:item.pdf.name, size:item.pdf.size, mtime:item.pdf.mtime,
         rev:item.pdf.fileRevision === null || item.pdf.fileRevision === undefined ? '' : `r${item.pdf.fileRevision}`
       })));
-      const record = readProjectSyncRecord(projectId);
-      const diff = SpecNav.diffSnapshots(record?.snapshot || null, snapshot);
-      const unseen = SpecNav.nextUnseen(record ? record.unseen : [...sync.unseen], diff, {flag});
+      // Memory first: a write that failed mid-session must not make the next scan diff against an old record.
+      const stored = sync.snapshot ? null : readProjectSyncRecord(projectId);
+      const previous = sync.snapshot || stored?.snapshot || null;
+      const diff = SpecNav.diffSnapshots(previous, snapshot);
+      const unseen = SpecNav.nextUnseen(sync.snapshot ? [...sync.unseen] : stored?.unseen || [], diff, {flag});
+      sync.snapshot = snapshot;
       sync.unseen = new Set(unseen);
       if (flag) sync.removed = [...new Set([...sync.removed.filter(key => !Object.hasOwn(snapshot,key)), ...diff.removed])];
       writeProjectSyncRecord(projectId,{snapshot, unseen, lastScannedAt:state.scannedAt || Date.now()});
@@ -2184,8 +2245,7 @@
 
     function persistUnseen() {
       const projectId = state.project?.projectId;
-      const record = readProjectSyncRecord(projectId);
-      if (record?.snapshot) writeProjectSyncRecord(projectId,{...record, unseen:[...sync.unseen]});
+      if (projectId && sync.snapshot) writeProjectSyncRecord(projectId,{snapshot:sync.snapshot, unseen:[...sync.unseen], lastScannedAt:state.scannedAt || Date.now()});
     }
 
     function markUnseenItems(items) {
@@ -2229,7 +2289,10 @@
     function stopProjectSync() {
       stopScanning();
       sync.unseen = new Set();
+      sync.snapshot = null;
       sync.removed = [];
+      sync.saveFailed = false;
+      renderSyncSaveNote();
       sync.reviewKeys = null;
       renderSpecChangedBanner('none');
       renderViewerStatusBar();
@@ -2242,6 +2305,7 @@
       sync.scheduler = null;
       sync.source = null;
       sync.status = 'idle';
+      sync.scanDeferred = false;
     }
 
     function startFolderWatcher(path) {
@@ -2272,7 +2336,7 @@
     // The browser has no watcher, so it rescans when the window regains focus (at most every 10 s).
     // The desktop does too while its watcher is down (folder unavailable or the watch failed).
     function handleWindowFocusRescan() {
-      if (!sync.scheduler || !sync.source || document.body.dataset.view !== 'viewer' || state.busy) return;
+      if (!sync.scheduler || !sync.source || document.body.dataset.view !== 'viewer') return;
       if (sync.source.__desktopDirectory && sync.unwatch && sync.status !== 'unavailable') return;
       if (Date.now() - sync.lastScanAt < FOCUS_RESCAN_INTERVAL_MS) return;
       sync.scheduler.request({immediate:true});
@@ -2299,10 +2363,18 @@
     async function runFolderScan() {
       const project = state.project;
       const source = sync.source;
-      if (!project || !source || state.busy || document.body.dataset.view !== 'viewer') return;
+      if (!project || !source || document.body.dataset.view !== 'viewer') return;
+      // A PDF build owns `state` while it runs; the scan waits for it (see deferScanWhileBusy).
+      if (state.busy) return deferScanWhileBusy();
       const token = sync.scanToken;
-      const isCurrent = () => token === sync.scanToken && state.project === project && sync.source === source && !state.busy;
-      const wasUnavailable = sync.status === 'unavailable';
+      // Only a closed or switched project discards a scan; stopScanning() has already reset the status.
+      const isCurrent = () => token === sync.scanToken && state.project === project && sync.source === source;
+      const priorStatus = sync.status;
+      const wasUnavailable = priorStatus === 'unavailable';
+      const deferred = () => {
+        setSyncStatus(priorStatus);
+        deferScanWhileBusy();
+      };
       sync.lastScanAt = Date.now();
       setSyncStatus('scanning');
       let entries;
@@ -2314,16 +2386,19 @@
         return;
       }
       if (!isCurrent()) return;
+      if (state.busy) return deferred();
       let rows = state.rows;
       let indexEntry = pickIndexEntry(entries) || state.indexEntry;
       if (indexEntry && indexEntry !== state.indexEntry && !sameEntryFile(indexEntry,state.indexEntry)) {
         try {
           const bytes = await indexEntry.getBytes();
           if (!isCurrent()) return;
+          if (state.busy) return deferred();
           rows = parseWorkbook(bytes,indexEntry.name);
         } catch (error) {
           if (DEBUG) console.warn('[sync] index unreadable; keeping the last good index', error);
           if (!isCurrent()) return;
+          if (state.busy) return deferred();
           indexEntry = state.indexEntry;
         }
       }
@@ -2341,6 +2416,17 @@
       applyProjectRescan({flag:true});
       setSyncStatus('synced');
       if (wasUnavailable && source.__desktopDirectory) startFolderWatcher(source.path);
+    }
+
+    // Remembers that a scan was wanted while a PDF build held `state`; resumeDeferredScan() runs it after.
+    function deferScanWhileBusy() {
+      sync.scanDeferred = true;
+    }
+
+    function resumeDeferredScan() {
+      if (!sync.scanDeferred || state.busy) return;
+      sync.scanDeferred = false;
+      sync.scheduler?.request({immediate:true});
     }
 
     // Applies a reconciliation that is already in `state`: records the snapshot, then refreshes the
@@ -5178,6 +5264,7 @@
       } finally {
         state.busy = false;
         el('buildButton').disabled = !getCompilationItems().length;
+        resumeDeferredScan();
       }
     }
 

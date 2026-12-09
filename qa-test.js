@@ -1161,6 +1161,92 @@ function makeDirectoryHandle(window, entries, rootName = 'Demo') {
   putFakeFile(dom.window, liveFolder, generalFolderPath, generalBytes);
   await rescanFromPanel('General fast again');
   doc.getElementById('projectPanelClose').click();
+  // A scan that comes in during a PDF build waits for it, then runs; the status never sticks on Scanning….
+  const extraPath = 'DIVISION 02 - Existing Conditions/02_02_02_02 Extra.pdf';
+  const extraRevisionPath = revision => `DIVISION 02 - Existing Conditions/02_02_02_02 r${revision} Extra.pdf`;
+  const extraBytes = pkg.entries.find(entry => entry.path === `Demo/${extraPath}`).bytes;
+  const extraRow = () => doc.querySelector('#viewerSpecSpacer [data-viewer-index="1"]');
+  putFakeFile(dom.window, liveFolder, generalFolderPath, generalBytes, { delayMs:600 });
+  await rescanFromPanel('slow General for a long build');
+  const scannedAtBeforeBuild = syncRecord().lastScannedAt;
+  let buildListingDone = false;
+  liveFolder.values = async function* values() { await new Promise(resolve => setTimeout(resolve, 100)); yield* folderValues.call(liveFolder); buildListingDone = true; };
+  doc.getElementById('rescanNow').click();
+  if (statusSync.textContent !== '● Scanning…') throw new Error('The scan before the build did not start');
+  doc.getElementById('openBuildPdf').click();
+  const downloadsBeforeBuild = captured.length;
+  doc.getElementById('buildButton').click();
+  removeFakeFile(liveFolder, extraPath);
+  putFakeFile(dom.window, liveFolder, extraRevisionPath(2), extraBytes);
+  await waitFor(() => buildListingDone, 'the scan listing returns during the build');
+  await new Promise(resolve => setTimeout(resolve, 30));
+  liveFolder.values = folderValues;
+  if (captured.length !== downloadsBeforeBuild) throw new Error('The fake long build finished before the scan listing returned');
+  if (statusSync.textContent !== '● Synced' || syncRecord().lastScannedAt !== scannedAtBeforeBuild || extraRow().querySelector('.spec-updated-dot')) throw new Error(`A scan during the build changed state or left the status on ${statusSync.textContent}`);
+  await waitFor(() => captured.length === downloadsBeforeBuild + 1, 'the long build finishes', 30000);
+  await waitFor(() => syncRecord().lastScannedAt > scannedAtBeforeBuild && statusSync.textContent === '● Synced', 'the deferred scan runs after the build');
+  if (!extraRow().querySelector('.spec-updated-dot') || !noticeText().includes('1 updated spec')) throw new Error('The deferred scan did not pick up the change made during the build');
+  doc.getElementById('buildPdfClose').click();
+  putFakeFile(dom.window, liveFolder, generalFolderPath, generalBytes);
+  extraRow().click();
+  await waitFor(() => qa.viewerSnapshot().selectedIndex === 1 && qa.viewerSnapshot().pages === 12 && !extraRow().querySelector('.spec-updated-dot'), 'opening the updated Extra spec');
+
+  // Sync state lives in memory for the session: a failing store must not bring dots back or hide updates.
+  const realStorageSetItem = dom.window.Storage.prototype.setItem;
+  const blockSyncWrites = () => {
+    dom.window.Storage.prototype.setItem = function setItem(key, value) {
+      if (key === 'spec-navigator-projects-v2') throw new dom.window.DOMException('Quota exceeded', 'QuotaExceededError');
+      return realStorageSetItem.call(this, key, value);
+    };
+  };
+  const allowSyncWrites = () => { dom.window.Storage.prototype.setItem = realStorageSetItem; };
+  const saveNote = doc.getElementById('projectSyncSaveNote');
+  blockSyncWrites();
+  doc.querySelector('#viewerSpecSpacer [data-viewer-index="2"]').click();
+  await waitFor(() => qa.viewerSnapshot().selectedIndex === 2 && qa.viewerSnapshot().pages === 12, 'a third spec open');
+  removeFakeFile(liveFolder, extraRevisionPath(2));
+  putFakeFile(dom.window, liveFolder, extraRevisionPath(3), extraBytes);
+  await rescanFromPanel('Extra r3 with sync writes failing');
+  if (!extraRow().querySelector('.spec-updated-dot') || !noticeText().includes('1 updated spec')) throw new Error('A change was not flagged while sync writes fail');
+  if (saveNote.hidden || !saveNote.textContent.includes('isn’t being saved')) throw new Error('The Project panel did not say update tracking is not being saved');
+  doc.getElementById('projectPanelClose').click();
+  extraRow().click();
+  await waitFor(() => qa.viewerSnapshot().selectedIndex === 1 && qa.viewerSnapshot().pages === 12 && !extraRow().querySelector('.spec-updated-dot'), 'opening Extra while sync writes fail');
+  await rescanFromPanel('rescan after opening Extra, writes failing');
+  doc.getElementById('projectPanelClose').click();
+  if (extraRow().querySelector('.spec-updated-dot') || noticeText().includes('updated')) throw new Error('A spec opened while sync writes fail got its dot back on the next scan');
+  allowSyncWrites();
+  await rescanFromPanel('sync writes recover');
+  if (!saveNote.hidden || syncRecord().unseen.length) throw new Error('The save note or a stale unseen set survived a successful write');
+  doc.getElementById('projectPanelClose').click();
+  // No record and the first write fails: the session's own snapshot still flags a later change.
+  dom.window.localStorage.removeItem('spec-navigator-projects-v2');
+  blockSyncWrites();
+  doc.getElementById('projectSwitcher').click();
+  projectMenu.querySelector('[data-project-action="close"]').click();
+  dom.window.showDirectoryPicker = async () => liveFolder;
+  doc.querySelector('#recentList [data-project-id]').dispatchEvent(new dom.window.MouseEvent('dblclick', { bubbles:true }));
+  await waitFor(() => doc.body.dataset.view === 'viewer' && qa.viewerSnapshot().pages === 12 && statusSync.textContent === '● Synced', 'reopen with sync writes failing');
+  dom.window.showDirectoryPicker = demoPicker;
+  if (dom.window.localStorage.getItem('spec-navigator-projects-v2') !== null || doc.querySelector('#viewerSpecSpacer .spec-updated-dot')) throw new Error('The first scan with failing writes stored a record or flagged specs');
+  extraRow().click();
+  await waitFor(() => qa.viewerSnapshot().selectedIndex === 1 && qa.viewerSnapshot().pages === 12, 'Extra open before the General change');
+  removeFakeFile(liveFolder, generalFolderPath);
+  putFakeFile(dom.window, liveFolder, 'DIVISION 01 - General Requirements/01_23_45_67 (12345) r4 General.pdf', generalBytes);
+  await rescanFromPanel('General r4 after a failed first write');
+  if (!generalRow().querySelector('.spec-updated-dot') || !noticeText().includes('1 updated spec') || saveNote.hidden) throw new Error('A change after a failed first write was not flagged in the session');
+  allowSyncWrites();
+  // Put the folder back as it was and clear the flags, so the checks below start clean.
+  removeFakeFile(liveFolder, 'DIVISION 01 - General Requirements/01_23_45_67 (12345) r4 General.pdf');
+  putFakeFile(dom.window, liveFolder, generalFolderPath, generalBytes);
+  removeFakeFile(liveFolder, extraRevisionPath(3));
+  putFakeFile(dom.window, liveFolder, extraPath, extraBytes);
+  await rescanFromPanel('folder restored');
+  doc.getElementById('projectPanelClose').click();
+  generalRow().click();
+  await waitFor(() => qa.viewerSnapshot().selectedIndex === 0 && qa.viewerSnapshot().pages === 12, 'General reopened after the restore');
+  extraRow().click();
+  await waitFor(() => qa.viewerSnapshot().selectedIndex === 1 && qa.viewerSnapshot().pages === 12 && !doc.querySelector('#viewerSpecSpacer .spec-updated-dot') && syncRecord().unseen.length === 0, 'flags cleared after the restore');
   // A scan still reading when the project closes is discarded.
   const scannedAtBeforeClose = syncRecord().lastScannedAt;
   const opensBeforeClose = hostCalls('open').length;
@@ -1263,7 +1349,7 @@ function makeDirectoryHandle(window, entries, rootName = 'Demo') {
   console.log('Shortcut overlay: PASS (⋯ → Keyboard shortcuts and ?, lists every §5.8 shortcut, Esc closes, blocks keys behind it, ? while typing is ignored)');
   console.log('Sidebar: PASS (Ctrl+P search by spaced number, Enter opens, filter chips with Match all/any, shown/total count, empty state with Clear, [ ] in filtered order, resizable 240–420 px, narrow overlay)');
   console.log('Status bar: PASS (● Synced / Scanning… / amber Folder unavailable, project source path, spec count)');
-  console.log('Synced folder: PASS (first scan flags nothing, r2 swap flags one spec with a dot and "1 updated spec · Review", Review filter, opening clears, open-spec change shows the Reload banner without reopening and Reload keeps the page, removed open spec stays with a note and is listed as removed, rule changes rescan in place without flagging, unavailable folder keeps the list, focus rescan throttled to 10 s, slow read shows Downloading from OneDrive, a scan after Close project is discarded)');
+  console.log('Synced folder: PASS (first scan flags nothing, r2 swap flags one spec with a dot and "1 updated spec · Review", Review filter, opening clears, open-spec change shows the Reload banner without reopening and Reload keeps the page, removed open spec stays with a note and is listed as removed, rule changes rescan in place without flagging, unavailable folder keeps the list, focus rescan throttled to 10 s, slow read shows Downloading from OneDrive, a scan during a PDF build runs after it and ends Synced, failing sync writes keep flags in memory with a panel note, a scan after Close project is discarded)');
   console.log('pdf.js rendering: PASS (33.5 MP canvas cap, no custom output scale, no translateX(-50%) pages, inline open error with Copy path)');
   console.log('Highlighter: PASS (v1.0.4 migration to project + spec number in yellow, H and color dropdown, selection to text-content rects equal to find-hit rects, one highlight per page, layer below the text layer with multiply, click and right-click popover recolor/delete, scanned spec disabled, revision re-anchoring with unplaced notice)');
   console.log('Viewer QoL: PASS (visible scroll rail, sidebar toggle, Escape keeps the viewer open, Close project returns to welcome)');
