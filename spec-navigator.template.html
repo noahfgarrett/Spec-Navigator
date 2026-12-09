@@ -194,7 +194,9 @@
     #windowClose:hover { background:#C42B1C; color:#fff; }
 
 
-    #welcomeScreen { position:relative; min-height:calc(100vh - 44px); display:grid; grid-template-columns:minmax(0,1.05fr) minmax(0,1fr); background:var(--bg); color:var(--ink); }
+    /* The left column keeps the mockup's 1.05 : 1 split (51.2%) up to the mockup's ~500 px, so on wide
+       screens the shortcut hints stay beside their labels and the recent list takes the rest. */
+    #welcomeScreen { position:relative; min-height:calc(100vh - 44px); display:grid; grid-template-columns:minmax(0,min(51.2%,500px)) minmax(0,1fr); background:var(--bg); color:var(--ink); }
     #welcomeScreen.dragover { box-shadow:inset 0 0 0 2px var(--accent); }
     .welcome-left { display:flex; flex-direction:column; min-width:0; padding:30px 38px 18px; }
     .welcome-ident { display:flex; align-items:center; gap:16px; }
@@ -631,7 +633,8 @@
     .search-summary-modal[hidden] { display:none; }
     .search-summary-card { width:min(880px, 100%); max-height:min(82vh, 900px); display:flex; flex-direction:column; border:1px solid var(--line); border-radius:10px; background:var(--side); box-shadow:var(--shadow); color:var(--ink); font-size:12.5px; overflow:hidden; }
     .search-summary-head { flex:none; display:flex; align-items:flex-start; justify-content:space-between; gap:16px; padding:14px 10px 12px 18px; border-bottom:1px solid var(--line); }
-    .search-summary-actions { display:flex; align-items:center; gap:6px; }
+    .search-summary-actions { flex-shrink:0; display:flex; align-items:center; gap:6px; }
+    .summary-export > .viewer-tool { white-space:nowrap; }
     .summary-export { position:relative; }
     .summary-export-menu { position:absolute; z-index:3; top:calc(100% + 4px); right:0; width:150px; padding:4px; border:1px solid var(--line); border-radius:9px; background:var(--bg); box-shadow:0 10px 28px rgba(0,0,0,.28); }
     .summary-export-menu[hidden] { display:none; }
@@ -3595,6 +3598,7 @@
       renderExceptions();
     }
 
+    // The original form (underscores): exports, the audit CSV and the combined PDF. On screen use displaySpecNumber.
     function displaySpec(item) { return item.specCode ? item.specCode + (item.suffix ? ` (${item.suffix})` : '') : 'No spec number'; }
 
     function openViewer() {
@@ -4129,7 +4133,7 @@
       el('specOpenError').hidden = true;
       const loading = el('viewerLoading');
       loading.hidden = false;
-      showViewerSkeleton(`Opening ${displaySpec(item)}`);
+      showViewerSkeleton(`Opening ${displaySpecNumber(item)}`);
       for (const name of ['slide-next','slide-prev']) stopMotion(loading,name);
       if (slide) playOnce(loading,`slide-${slide}`);
       let slowReadTimer = 0;
@@ -5206,7 +5210,7 @@
       }
       const token = ++viewer.textSearchToken;
       resetViewerSearchResults(queryKey,terms);
-      viewer.lastSearchScopeLabel = `${viewerScopeDetailedLabel()} · current spec ${displaySpec(currentItem)} · ${viewer.wordMode === 'standalone' ? 'standalone words' : 'within words'}`;
+      viewer.lastSearchScopeLabel = `${viewerScopeDetailedLabel()} · current spec ${displaySpecNumber(currentItem)} · ${viewer.wordMode === 'standalone' ? 'standalone words' : 'within words'}`;
       viewer.lastSearchSpecCount = 1;
       el('viewerFindStatus').textContent = 'Searching…';
       // Results are published at the end, so a step during the search can't land on a partial list.
@@ -5392,7 +5396,7 @@
       el('viewerSearchSummarySub').textContent = `${viewer.textMatches.length.toLocaleString()} occurrence${viewer.textMatches.length === 1 ? '' : 's'} for ${termLabel || 'this search'}, grouped by specification. Scope: ${viewer.lastSearchScopeLabel || 'All included specifications'}.`;
       body.innerHTML = [...groups.entries()].map(([specIndex,results]) => {
         const item = viewer.items[specIndex];
-        return `<section class="search-summary-spec"><div class="search-summary-spec-head">${escapeHtml(displaySpec(item))} · ${escapeHtml(item.specification || item.pdf.name)}<small>${results.length} match${results.length === 1 ? '' : 'es'}</small></div>${results.map(({match,index}) => `<button class="search-result-row ${index === viewer.textMatchIndex ? 'active' : ''}" type="button" data-search-result-index="${index}"><div class="search-result-number">#${index + 1}<br>Page ${match.pageIndex + 1}</div><div><div class="search-result-meta">${escapeHtml(match.term)} · occurrence ${index + 1} of ${viewer.textMatches.length}</div><div class="search-result-context">${highlightViewerSummaryTerm(match.snippet)}</div></div></button>`).join('')}</section>`;
+        return `<section class="search-summary-spec"><div class="search-summary-spec-head">${escapeHtml(displaySpecNumber(item))} · ${escapeHtml(item.specification || item.pdf.name)}<small>${results.length} match${results.length === 1 ? '' : 'es'}</small></div>${results.map(({match,index}) => `<button class="search-result-row ${index === viewer.textMatchIndex ? 'active' : ''}" type="button" data-search-result-index="${index}"><div class="search-result-number">#${index + 1}<br>Page ${match.pageIndex + 1}</div><div><div class="search-result-meta">${escapeHtml(match.term)} · occurrence ${index + 1} of ${viewer.textMatches.length}</div><div class="search-result-context">${highlightViewerSummaryTerm(match.snippet)}</div></div></button>`).join('')}</section>`;
       }).join('');
       requestAnimationFrame(() => {
         const active = body.querySelector('.search-result-row.active');
@@ -5569,11 +5573,11 @@
       const filtered = source.filter(item => !q || JSON.stringify(item).toLowerCase().includes(q));
       if (!filtered.length) { el('exceptionBody').innerHTML = `<div class="empty">${source.length ? 'No items fit that filter.' : 'Nothing to report in this tab.'}</div>`; return; }
       if (state.exceptionTab === 'missing') {
-        el('exceptionBody').innerHTML = filtered.map(item => `<div class="exception-row"><div><div class="mono">${escapeHtml(item.rawSpec || item.specCode || 'Unrecognized')}</div><div>Excel row ${item.rowNumber}</div></div><div><strong>${escapeHtml(item.specification || 'No description')}</strong><div class="reason">${escapeHtml(item.reason)}</div>${item.candidates?.length ? `<div class="exception-path">${item.candidates.map(escapeHtml).join('<br>')}</div>` : ''}</div><span class="status-pill">Needs review</span></div>`).join('');
+        el('exceptionBody').innerHTML = filtered.map(item => `<div class="exception-row"><div><div class="mono">${escapeHtml(SpecNav.formatSpecNumber(item.rawSpec || item.specCode) || 'Unrecognized')}</div><div>Excel row ${item.rowNumber}</div></div><div><strong>${escapeHtml(item.specification || 'No description')}</strong><div class="reason">${escapeHtml(item.reason)}</div>${item.candidates?.length ? `<div class="exception-path">${item.candidates.map(escapeHtml).join('<br>')}</div>` : ''}</div><span class="status-pill">Needs review</span></div>`).join('');
       } else if (state.exceptionTab === 'extra') {
-        el('exceptionBody').innerHTML = filtered.map(item => `<div class="exception-row"><div><div class="mono">${escapeHtml(item.specCode || 'No code found')}</div><div>${escapeHtml(item.division.label)}</div></div><div><strong>${escapeHtml(item.name)}</strong>${item.optionalLabels?.length ? `<div class="reason">Selected optional file · ${escapeHtml(item.optionalLabels.join(' + '))}</div>` : ''}<div class="exception-path">${escapeHtml(item.path)}</div></div><span class="status-pill extra">Included · ${escapeHtml(fileRevisionLabel(item))}</span></div>`).join('');
+        el('exceptionBody').innerHTML = filtered.map(item => `<div class="exception-row"><div><div class="mono">${escapeHtml(SpecNav.formatSpecNumber(item.specCode) || 'No code found')}</div><div>${escapeHtml(item.division.label)}</div></div><div><strong>${escapeHtml(item.name)}</strong>${item.optionalLabels?.length ? `<div class="reason">Selected optional file · ${escapeHtml(item.optionalLabels.join(' + '))}</div>` : ''}<div class="exception-path">${escapeHtml(item.path)}</div></div><span class="status-pill extra">Included · ${escapeHtml(fileRevisionLabel(item))}</span></div>`).join('');
       } else {
-        el('exceptionBody').innerHTML = filtered.map(item => `<div class="exception-row"><div><div class="mono">${escapeHtml(item.specCode || 'No code found')}</div><div>${escapeHtml(item.division.label)} · ${escapeHtml(fileRevisionLabel(item))}</div></div><div><strong>${escapeHtml(item.name)}</strong><div class="reason">${escapeHtml(item.exclusionReason)}</div><div class="exception-path">${escapeHtml(item.path)}</div></div><span class="status-pill">Excluded · ${escapeHtml(item.exclusionType)}</span></div>`).join('');
+        el('exceptionBody').innerHTML = filtered.map(item => `<div class="exception-row"><div><div class="mono">${escapeHtml(SpecNav.formatSpecNumber(item.specCode) || 'No code found')}</div><div>${escapeHtml(item.division.label)} · ${escapeHtml(fileRevisionLabel(item))}</div></div><div><strong>${escapeHtml(item.name)}</strong><div class="reason">${escapeHtml(item.exclusionReason)}</div><div class="exception-path">${escapeHtml(item.path)}</div></div><span class="status-pill">Excluded · ${escapeHtml(item.exclusionType)}</span></div>`).join('');
       }
     }
 
@@ -5633,7 +5637,7 @@
 
         for (let i = 0; i < compilationItems.length; i++) {
           const match = compilationItems[i];
-          setBuildProgress(8 + (i / compilationItems.length) * 72, `Adding ${displaySpec(match)} · ${i + 1} of ${compilationItems.length}`);
+          setBuildProgress(8 + (i / compilationItems.length) * 72, `Adding ${displaySpecNumber(match)} · ${i + 1} of ${compilationItems.length}`);
           await nextFrame();
           try {
             const bytes = await match.pdf.getBytes();

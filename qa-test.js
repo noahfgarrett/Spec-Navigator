@@ -513,6 +513,12 @@ function makeDirectoryHandle(window, entries, rootName = 'Demo') {
   doc.getElementById('skippedTab').click();
   if (doc.getElementById('skippedTab').getAttribute('aria-selected') !== 'true' || auditRows() !== 6) throw new Error('The Rule-excluded tab did not list six files');
   for (const reason of ['Hyphenated building file','Data sheet (DAT)','Appendix (APP)','Table (TBL)','Superseded revision']) if (!doc.getElementById('exceptionBody').textContent.includes(reason)) throw new Error(`The Rule-excluded tab is missing ${reason}`);
+  const auditNumbers = () => [...doc.querySelectorAll('#exceptionBody .exception-row .mono')].map(node => node.textContent);
+  for (const tab of ['skippedTab','extraTab','missingTab']) {
+    doc.getElementById(tab).click();
+    if (auditNumbers().some(text => /\d_\d/.test(text)) || !auditNumbers().some(text => /^\d\d \d\d \d\d \d\d/.test(text))) throw new Error(`Audit dialog spec numbers are not spaced on ${tab}: ${auditNumbers().join(' | ')}`);
+  }
+  doc.getElementById('skippedTab').click();
   const tabCsvBefore = captured.length;
   doc.getElementById('exportCsv').click();
   await waitFor(() => captured.length === tabCsvBefore + 1, 'audit tab CSV download');
@@ -820,6 +826,10 @@ function makeDirectoryHandle(window, entries, rootName = 'Demo') {
   if (cssValue('.viewer-viewport::-webkit-scrollbar:vertical', 'width') !== '0' && cssValue('.viewer-viewport::-webkit-scrollbar:vertical', 'width') !== '0px') throw new Error('The native vertical scrollbar still shows beside the rail');
   if (!(parseFloat(cssValue('.viewer-viewport::-webkit-scrollbar:horizontal', 'height')) >= 8)) throw new Error('The horizontal scrollbar was hidden too');
   if (cssValue('.viewer-viewport', 'scrollbar-width') || cssValue('.viewer-viewport', 'scrollbar-color')) throw new Error('scrollbar-width/-color on the viewport override the ::-webkit-scrollbar rules in Chromium');
+  // V1: the Summary's Export as… button keeps one line beside a two-line subtitle.
+  if (cssValue('.search-summary-actions', 'flex-shrink') !== '0' || cssValue('.summary-export > .viewer-tool', 'white-space') !== 'nowrap') throw new Error('The Summary export button can shrink and wrap');
+  // V7: the welcome window's left column stops at the mockup width (about 500 px) on wide screens.
+  if (!/min\(\s*51\.2%\s*,\s*500px\s*\)/.test(cssValue('#welcomeScreen', 'grid-template-columns'))) throw new Error(`The welcome left column is not capped: ${cssValue('#welcomeScreen', 'grid-template-columns')}`);
   // Deferred 3: chips and the count stay on one row; wrapping is allowed only in a very narrow sidebar.
   if (cssValue('.filter-chips', 'flex-wrap') !== 'nowrap' || cssValue('.filter-chips', 'flex-wrap', '279px') !== 'wrap') throw new Error('Filter chips do not keep one row at the default sidebar width');
   if (cssValue('.filter-chip', 'min-width') !== '0') throw new Error('Filter chips cannot shrink (ellipsis) before wrapping');
@@ -1055,6 +1065,9 @@ function makeDirectoryHandle(window, entries, rootName = 'Demo') {
   delete viewportElement.scrollHeight;
   dom.window.document.getElementById('viewerSearchSummary').click();
   if (dom.window.document.getElementById('viewerSearchSummaryModal').hidden || dom.window.document.querySelectorAll('.search-result-row').length !== 5) throw new Error('Search summary did not list every occurrence');
+  // V6: spec numbers in the Summary read with spaces (spec §5.1).
+  const summaryHeads = [...doc.querySelectorAll('.search-summary-spec-head')].map(head => head.textContent);
+  if (!summaryHeads.some(text => text.startsWith('01 23 45 67')) || summaryHeads.some(text => /\d_\d/.test(text)) || /\d_\d/.test(doc.getElementById('viewerSearchSummarySub').textContent)) throw new Error(`Summary spec numbers are not spaced: ${summaryHeads.join(' | ')} / ${doc.getElementById('viewerSearchSummarySub').textContent}`);
   if (!dom.window.document.getElementById('viewerSearchSummaryBody').textContent.includes('Needle is first and needle is second.')) throw new Error('Search summary did not retain sentence context');
   const repeatedNeedleMark = dom.window.document.querySelectorAll('.search-result-row')[1].querySelector('mark');
   if (!repeatedNeedleMark || !repeatedNeedleMark.previousSibling?.textContent.includes('Needle is first and ')) throw new Error('Search summary did not emphasize the specifically numbered repeated occurrence');
@@ -1363,7 +1376,7 @@ function makeDirectoryHandle(window, entries, rootName = 'Demo') {
   doc.querySelector('#viewerSpecSpacer [data-viewer-index="1"]').click();
   await waitFor(() => qa.viewerSnapshot().selectedIndex === 1 && qa.viewerSnapshot().pages === 12, 'leave General before the slow read');
   generalRow().click();
-  await waitFor(() => doc.getElementById('viewerLoading').textContent.includes('Opening 01_23_45_67'), 'page skeleton while General opens');
+  await waitFor(() => doc.getElementById('viewerLoading').textContent.includes('Opening 01 23 45 67'), 'page skeleton while General opens (spaced spec number, V6)');
   if (!doc.querySelector('#viewerLoading .viewer-skeleton-page') || doc.getElementById('viewerLoading').hidden) throw new Error('Opening a spec did not show the page skeleton');
   await waitFor(() => doc.getElementById('viewerLoading').textContent.includes('Downloading from OneDrive'), 'Downloading from OneDrive on a slow read');
   await waitFor(() => qa.viewerSnapshot().selectedIndex === 0 && qa.viewerSnapshot().pages === 12 && doc.getElementById('viewerLoading').hidden, 'slow General finishes opening');
