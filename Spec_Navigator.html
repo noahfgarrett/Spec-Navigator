@@ -2831,13 +2831,84 @@
     .mark svg { width: 24px; height: 24px; }
 
     #appBar { position:sticky; top:0; z-index:5; display:flex; align-items:stretch; height:44px; background:var(--chrome); border-bottom:1px solid var(--line); user-select:none; }
-    .app-bar-drag { flex:1; min-width:0; display:flex; align-items:center; gap:9px; padding:0 14px; }
+    .app-bar-drag { flex:1; min-width:0; display:flex; align-items:center; gap:9px; padding:0 12px; }
     .app-bar-drag > * { pointer-events:none; }
-    #appBar .mark { flex:none; width:20px; height:20px; border-radius:6px; }
-    #appBar .mark svg { width:12px; height:12px; }
-    .app-bar-name, .app-bar-project { font-size:13px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-    .app-bar-project { color:var(--ink); }
-    body[data-view="viewer"] .app-bar-name, body[data-view="welcome"] .app-bar-project { display:none; }
+    #appBar .mark { flex:none; width:22px; height:22px; border-radius:6px; }
+    #appBar .mark svg { width:15px; height:15px; }
+    .app-bar-name { font-size:13px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    body[data-view="viewer"] .app-bar-drag { flex:none; padding-right:0; }
+    body[data-view="viewer"] .app-bar-name, body[data-view="welcome"] .viewer-bar { display:none; }
+    .viewer-bar { flex:1; min-width:0; display:flex; align-items:center; gap:10px; padding:0 12px 0 10px; }
+    .viewer-bar button:focus-visible, .viewer-bar input:focus-visible { outline:2px solid var(--accent); outline-offset:-2px; }
+    .bar-icon { flex:none; width:30px; height:30px; padding:0; border:0; border-radius:7px; display:grid; place-items:center; background:transparent; color:var(--muted); }
+    .bar-icon svg { width:17px; height:17px; }
+    .bar-icon:hover:not(:disabled) { background:var(--hover); color:var(--ink); }
+    .bar-icon:disabled { opacity:.38; cursor:default; }
+    #viewerHighlightTool[aria-pressed="true"], #findToggle[aria-expanded="true"], #moreMenuButton[aria-expanded="true"] { background:var(--tint); color:var(--accent); box-shadow:inset 0 0 0 1px var(--tint-line); }
+    .bar-project { flex:0 1 auto; min-width:64px; max-width:260px; height:30px; display:flex; align-items:center; gap:7px; padding:0 10px; border:0; border-radius:7px; background:var(--ctl); color:var(--ink); font-size:12.5px; font-weight:500; }
+    .bar-project:hover, .bar-project[aria-expanded="true"] { background:var(--hover); }
+    .bar-project-name { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .bar-project svg { flex:none; width:12px; height:12px; color:var(--muted); }
+    .bar-sep { flex:none; width:1px; height:20px; background:var(--line); pointer-events:none; }
+    .bar-current { flex:1; min-width:0; display:flex; align-items:center; justify-content:center; gap:6px; }
+    .bar-current-number { flex:none; font-family:var(--font-mono); font-size:12.5px; color:var(--accent); white-space:nowrap; pointer-events:none; }
+    .bar-current-title { min-width:0; height:26px; padding:0 4px; border:0; border-radius:5px; background:transparent; color:var(--ink); font-size:13px; font-weight:500; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .bar-current-title:hover { background:var(--hover); }
+    .bar-current-title:empty { display:none; }
+    .bar-group { flex:none; height:30px; display:flex; align-items:center; border-radius:7px; background:var(--ctl); }
+    .bar-group-icon { width:28px; height:30px; padding:0; border:0; border-radius:7px; display:grid; place-items:center; background:transparent; color:var(--muted); }
+    .bar-group-icon svg { width:17px; height:17px; }
+    .bar-group-icon:hover { color:var(--ink); }
+    .bar-group-text { min-width:44px; height:30px; padding:0 4px; border:0; background:transparent; color:var(--ink); font-family:var(--font-mono); font-size:12px; }
+    .bar-group-text:hover { color:var(--accent); }
+    .bar-page { gap:3px; padding:0 9px 0 4px; font-family:var(--font-mono); font-size:12px; color:var(--ink); cursor:text; }
+    .bar-page input { width:4ch; height:24px; padding:0 2px; border:0; border-radius:5px; background:transparent; color:var(--ink); font:inherit; text-align:right; appearance:textfield; -moz-appearance:textfield; }
+    .bar-page input::-webkit-outer-spin-button, .bar-page input::-webkit-inner-spin-button { -webkit-appearance:none; margin:0; }
+    .bar-page input:focus { background:var(--bg); box-shadow:inset 0 0 0 1px var(--tint-line); outline:none; }
+    .bar-page-total { color:var(--faint); white-space:nowrap; }
+    :root[data-theme="light"] .bar-project, :root[data-theme="light"] .bar-group { box-shadow:inset 0 0 0 1px var(--line); }
+
+    .bar-menu { position:fixed; z-index:60; min-width:220px; max-width:min(360px, calc(100vw - 16px)); padding:4px; background:var(--bg); border:1px solid var(--line); border-radius:9px; box-shadow:0 10px 28px rgba(0,0,0,.28); color:var(--ink); font-size:12.5px; }
+    .bar-menu[hidden] { display:none; }
+    .bar-menu-label { padding:6px 10px 4px; color:var(--faint); font-size:10.5px; font-weight:600; letter-spacing:.08em; text-transform:uppercase; }
+    .bar-menu-sep { height:1px; margin:4px 2px; background:var(--line); }
+    .bar-menu-item { width:100%; min-height:30px; display:flex; align-items:center; gap:9px; padding:0 10px; border:0; border-radius:6px; background:transparent; color:var(--ink); font-size:12.5px; text-align:left; }
+    .bar-menu-item:hover, .bar-menu-item:focus-visible { background:var(--hover); outline:none; }
+    .bar-menu-item[aria-disabled="true"] { color:var(--faint); background:transparent; cursor:default; }
+    .bar-menu-row { min-height:34px; display:flex; align-items:center; justify-content:space-between; gap:14px; padding:0 3px 0 10px; }
+    .menu-seg { display:flex; padding:2px; border-radius:7px; background:var(--chrome); }
+    .menu-seg button { height:24px; padding:0 9px; border:0; border-radius:5px; background:transparent; color:var(--muted); font-size:11.5px; }
+    .menu-seg button:hover { color:var(--ink); }
+    .menu-seg button[aria-checked="true"] { background:var(--ctl); color:var(--ink); box-shadow:0 1px 2px rgba(0,0,0,.18); }
+    .menu-seg button:focus-visible { outline:2px solid var(--accent); outline-offset:-2px; }
+    .project-menu-item { min-height:40px; padding:4px 10px; }
+    .project-menu-item .recent-icon { width:18px; height:18px; }
+    .project-menu-text { flex:1; min-width:0; }
+    .project-menu-name, .project-menu-path { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .project-menu-name { font-weight:500; }
+    .project-menu-path { margin-top:1px; font-family:var(--font-mono); font-size:10.5px; color:var(--faint); }
+    .project-menu-mark { flex:none; color:var(--accent); font-size:11px; }
+    .project-menu-mark.missing { color:var(--warn); }
+    .project-menu-empty { padding:4px 10px 6px; color:var(--faint); }
+    .facet-popover { width:280px; padding:0; }
+    .facet-head { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:8px 8px 8px 12px; border-bottom:1px solid var(--line); }
+    .facet-title { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-weight:600; }
+    .facet-mode { flex:none; display:inline-flex; padding:2px; border-radius:7px; background:var(--chrome); }
+    .facet-mode-option { position:relative; display:inline-flex; cursor:pointer; }
+    .facet-mode-option input { position:absolute; opacity:0; pointer-events:none; }
+    .facet-mode-option span { padding:3px 8px; border-radius:5px; color:var(--muted); font-size:11px; white-space:nowrap; }
+    .facet-mode-option input:checked + span { background:var(--ctl); color:var(--ink); box-shadow:0 1px 2px rgba(0,0,0,.18); }
+    .facet-mode-option input:focus-visible + span { outline:2px solid var(--accent); outline-offset:-2px; }
+    .facet-options { max-height:min(320px, 50vh); overflow:auto; padding:4px; }
+    .facet-option { display:flex; align-items:center; gap:9px; padding:6px 8px; border-radius:6px; cursor:pointer; }
+    .facet-option:hover { background:var(--hover); }
+    .facet-option-name { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .facet-option-count { flex:none; font-family:var(--font-mono); font-size:11px; color:var(--faint); }
+    .facet-empty { padding:10px; color:var(--faint); }
+    .facet-foot { display:flex; justify-content:flex-end; padding:5px 6px; border-top:1px solid var(--line); }
+    .facet-clear { height:26px; padding:0 9px; border:0; border-radius:6px; background:transparent; color:var(--accent); font-size:12px; }
+    .facet-clear:hover:not(:disabled) { background:var(--hover); }
+    .facet-clear:disabled { color:var(--faint); cursor:default; }
     .window-controls { display:flex; flex:none; }
     .window-control { width:46px; height:44px; display:grid; place-items:center; padding:0; border:0; background:transparent; color:var(--muted); }
     .window-control svg { width:10px; height:10px; fill:none; stroke:currentColor; stroke-width:1; }
@@ -2881,9 +2952,9 @@
     .welcome-option:hover { background:var(--hover); }
     .welcome-option-code { margin-left:auto; font-family:var(--font-mono); font-size:11.5px; color:var(--faint); }
     .welcome-check:checked ~ .welcome-option-code { color:var(--accent); }
-    .welcome-check { appearance:none; -webkit-appearance:none; flex:none; width:15px; height:15px; margin:0; border:1.5px solid var(--faint); border-radius:4px; background:transparent no-repeat center / 9px 9px; cursor:pointer; }
-    .welcome-check:checked { border-color:var(--accent-fill); background-color:var(--accent-fill); background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M1.8 5.2 4 7.3l4.2-4.6' fill='none' stroke='%23fff' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
-    .welcome-check:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+    .welcome-check, .facet-check { appearance:none; -webkit-appearance:none; flex:none; width:15px; height:15px; margin:0; border:1.5px solid var(--faint); border-radius:4px; background:transparent no-repeat center / 9px 9px; cursor:pointer; }
+    .welcome-check:checked, .facet-check:checked { border-color:var(--accent-fill); background-color:var(--accent-fill); background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M1.8 5.2 4 7.3l4.2-4.6' fill='none' stroke='%23fff' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
+    .welcome-check:focus-visible, .facet-check:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
 
     .welcome-foot { margin-top:auto; padding-top:14px; display:flex; align-items:center; justify-content:space-between; gap:12px; color:var(--muted); font-size:12px; }
     .welcome-foot label { display:flex; align-items:center; gap:8px; cursor:pointer; }
@@ -3037,74 +3108,87 @@
     .release-notes ul { margin:0; padding-left:18px; color:var(--muted); font-size:12px; line-height:1.55; }
     .update-privacy { margin-top:13px; padding:10px 12px; border:1px solid var(--line); border-radius:10px; background:var(--ctl); color:var(--muted); font-size:10px; line-height:1.45; }
 
-    #viewerApp { display:none; height:calc(100vh - 44px); height:calc(100dvh - 44px); overflow:hidden; background:var(--line); }
+    #viewerApp { --sidebar-width:322px; display:none; height:calc(100vh - 44px); height:calc(100dvh - 44px); overflow:hidden; background:var(--doc); }
     body[data-view="viewer"] { overflow:hidden; }
     body[data-view="viewer"] #viewerApp { display:block; }
     body[data-view="viewer"] #welcomeScreen, body[data-view="viewer"] .shell { display:none; }
     .viewer-app { height:100%; display:flex; flex-direction:column; min-width:0; }
-    .viewer-topbar { min-height:64px; padding:10px 14px; display:flex; align-items:center; gap:10px; background:var(--side); border-bottom:1px solid var(--line); box-shadow:0 2px 12px rgba(20,34,32,.08); z-index:4; }
-    .viewer-topbar .close { flex:0 0 auto; }
-    .viewer-identity { min-width:0; flex:1; }
-    .viewer-current-spec { font-weight:820; letter-spacing:-.015em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-    .viewer-current-title { color:var(--muted); font-size:11px; margin-top:2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-    .viewer-controls { display:flex; align-items:center; gap:6px; flex-wrap:wrap; justify-content:flex-end; }
     .viewer-tool { height:var(--control-height); min-height:var(--control-height); border:1px solid var(--line); border-radius:9px; background:var(--ctl); color:var(--ink); padding:0 10px; font-weight:720; line-height:1; display:inline-flex; align-items:center; justify-content:center; }
     .viewer-tool:hover { border-color:var(--tint-line); }
     .viewer-tool:disabled { opacity:.42; cursor:not-allowed; }
-    .viewer-review { color:var(--accent); background:var(--tint); border-color:var(--tint-line); }
-    .viewer-page-jump { display:flex; align-items:center; gap:5px; color:var(--muted); font-size:11px; }
-    .viewer-page-jump input { width:54px; height:var(--control-height); border:1px solid var(--line); border-radius:8px; padding:0 5px; text-align:center; }
-    .viewer-body { flex:1; min-height:0; display:grid; grid-template-columns:330px minmax(0,1fr); position:relative; }
-    .viewer-sidebar { min-height:0; background:var(--side); border-right:1px solid var(--line); display:flex; flex-direction:column; z-index:3; }
-    .viewer-sidebar-head { padding:14px 12px 10px; border-bottom:1px solid var(--line); }
-    .viewer-sidebar-head .search { width:100%; min-width:0; }
-    .viewer-sidebar-note { margin-top:8px; color:var(--muted); font-size:10px; line-height:1.45; }
-    .viewer-spec-list { flex:1; min-height:0; overflow:auto; position:relative; overscroll-behavior:contain; scrollbar-gutter:stable; scrollbar-color:var(--faint) var(--line); scrollbar-width:auto; }
+    .viewer-body { flex:1; min-height:0; display:flex; position:relative; }
+    .viewer-sidebar { flex:none; width:var(--sidebar-width); min-height:0; display:flex; flex-direction:column; background:var(--side); border-right:1px solid var(--line); z-index:3; }
+    .sidebar-top { flex:none; display:flex; flex-direction:column; gap:8px; padding:10px 10px 8px; border-bottom:1px solid var(--line); }
+    .sidebar-search { height:30px; display:flex; align-items:center; gap:7px; padding:0 9px; border:1px solid var(--line); border-radius:7px; background:var(--bg); color:var(--faint); cursor:text; }
+    .sidebar-search:focus-within { border-color:var(--accent); }
+    .sidebar-search svg { flex:none; width:13px; height:13px; }
+    .sidebar-search input { flex:1; min-width:0; height:100%; padding:0; border:0; outline:none; background:transparent; color:var(--ink); font-size:12.5px; }
+    .sidebar-search input::placeholder { color:var(--faint); }
+    .sidebar-search kbd { flex:none; padding:1px 5px; border-radius:4px; background:var(--ctl); color:var(--faint); font-family:var(--font-mono); font-size:10.5px; }
+    .sidebar-search input:not(:placeholder-shown) + kbd { display:none; }
+    .filter-chips { display:flex; flex-wrap:wrap; align-items:center; gap:4px; }
+    .filter-chip { max-width:150px; height:24px; display:inline-flex; align-items:center; gap:4px; padding:0 7px; border:1px solid var(--line); border-radius:6px; background:transparent; color:var(--muted); font-size:11.5px; white-space:nowrap; }
+    .filter-chip:hover, .filter-chip[aria-expanded="true"] { background:var(--hover); color:var(--ink); }
+    .filter-chip.on { border-color:var(--tint-line); background:var(--tint); color:var(--ink); }
+    .filter-chip:focus-visible { outline:2px solid var(--accent); outline-offset:-1px; }
+    .filter-chip-label { min-width:0; overflow:hidden; text-overflow:ellipsis; }
+    .filter-chip svg { flex:none; width:9px; height:9px; }
+    .filter-chip-clear { flex:none; width:15px; height:15px; margin-right:-4px; display:grid; place-items:center; border-radius:4px; }
+    .filter-chip-clear:hover { background:var(--tint-line); }
+    .filter-count { margin-left:auto; padding-left:4px; color:var(--faint); font-family:var(--font-mono); font-size:10.5px; white-space:nowrap; }
+    .viewer-spec-list { flex:1; min-height:0; overflow:auto; position:relative; overscroll-behavior:contain; scrollbar-gutter:stable; scrollbar-width:thin; scrollbar-color:var(--line) transparent; }
+    .viewer-spec-list::-webkit-scrollbar { width:8px; }
+    .viewer-spec-list::-webkit-scrollbar-track { background:transparent; }
+    .viewer-spec-list::-webkit-scrollbar-thumb { background:var(--line); border-radius:999px; }
+    .viewer-spec-list::-webkit-scrollbar-thumb:hover { background:var(--faint); }
+    .viewer-sticky-slot { position:sticky; top:0; z-index:2; height:0; }
     .viewer-spec-spacer { width:100%; position:relative; }
     .viewer-nav-row { position:absolute; left:0; right:0; }
-    .viewer-division-row { height:32px; padding:9px 12px 5px; background:var(--hover); color:var(--accent); font-size:10px; font-weight:820; letter-spacing:.035em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; border-bottom:1px solid var(--line); }
-    .viewer-spec-row { width:100%; height:72px; padding:10px 12px; text-align:left; border:0; border-bottom:1px solid var(--line); background:var(--side); color:var(--ink); display:block; }
+    .viewer-division-row { height:30px; display:flex; align-items:flex-end; justify-content:space-between; gap:10px; padding:0 14px 6px; background:var(--side); color:var(--muted); font-size:10.5px; font-weight:600; letter-spacing:.08em; text-transform:uppercase; white-space:nowrap; }
+    .viewer-division-name { min-width:0; overflow:hidden; text-overflow:ellipsis; }
+    .viewer-division-count { flex:none; color:var(--faint); font-family:var(--font-mono); font-weight:500; letter-spacing:0; }
+    .viewer-sticky-division { position:absolute; left:0; right:0; top:0; }
+    .viewer-sticky-division[hidden] { display:none; }
+    .viewer-spec-row { display:grid; grid-template-columns:82px minmax(0,1fr); column-gap:10px; row-gap:2px; align-content:start; padding:6px 14px; border:0; background:transparent; color:var(--ink); text-align:left; overflow:hidden; }
     .viewer-spec-row:hover { background:var(--hover); }
-    .viewer-spec-row.active { background:var(--tint); box-shadow:inset 4px 0 0 var(--accent); }
-    .viewer-spec-code { font-family:var(--font-mono); font-size:12px; font-weight:800; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-    .viewer-spec-name { font-size:11px; margin-top:4px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-    .viewer-spec-meta { color:var(--muted); font-size:9.5px; margin-top:4px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-    .viewer-main { min-width:0; min-height:0; overflow:hidden; display:flex; flex-direction:column; }
-    .viewer-meta { min-height:48px; display:flex; align-items:center; justify-content:flex-start; gap:13px; padding:6px 12px 6px 10px; background:var(--hover); border-bottom:1px solid var(--line); color:var(--muted); font-size:10px; overflow:hidden; }
-    .viewer-meta-info { display:flex; min-width:0; gap:13px; white-space:nowrap; overflow:hidden; }
-    .viewer-meta-info span { overflow:hidden; text-overflow:ellipsis; }
-    .viewer-find { flex:1 1 auto; min-width:0; display:flex; align-items:center; gap:5px; order:-1; }
-    .viewer-find input { flex:1 1 300px; min-width:180px; max-width:520px; height:34px; border:1px solid var(--line); border-radius:8px; background:var(--ctl); color:var(--ink); padding:0 9px; outline:none; font-size:11px; }
+    .viewer-spec-row.active { background:var(--tint); box-shadow:inset 2px 0 0 var(--accent); }
+    .viewer-spec-row:focus-visible { outline:2px solid var(--accent); outline-offset:-2px; }
+    .viewer-spec-code { grid-row:1 / span 2; color:var(--muted); font-family:var(--font-mono); font-size:11.5px; line-height:17px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .viewer-spec-suffix { display:block; color:var(--faint); font-size:10.5px; line-height:15px; }
+    .viewer-spec-row.active .viewer-spec-code { color:var(--accent); }
+    .viewer-spec-name { font-size:12.5px; line-height:17px; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+    .viewer-spec-meta { grid-column:2; color:var(--faint); font-size:11px; line-height:15px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .spec-badge { display:inline-block; margin-left:6px; padding:0 5px; border:1px solid var(--warn-line); border-radius:4px; color:var(--warn); font-size:10px; line-height:13px; vertical-align:1px; }
+    .spec-updated-dot { display:inline-block; width:6px; height:6px; margin:0 4px 0 6px; border-radius:50%; background:var(--ok); vertical-align:1px; }
+    .viewer-nav-empty { padding:28px 16px; color:var(--faint); font-size:12.5px; text-align:center; }
+    .viewer-nav-empty button { margin-left:4px; padding:0; border:0; background:none; color:var(--accent); font-size:12.5px; }
+    .viewer-nav-empty button:hover { text-decoration:underline; text-underline-offset:2px; }
+    .sidebar-resizer { position:absolute; z-index:4; top:0; bottom:0; left:calc(var(--sidebar-width) - 3px); width:6px; cursor:col-resize; touch-action:none; outline:none; }
+    .sidebar-resizer:hover, .sidebar-resizer:focus-visible, .sidebar-resizer.dragging { background:linear-gradient(90deg, transparent 2px, var(--accent) 2px, var(--accent) 4px, transparent 4px); }
+    #viewerApp.sidebar-collapsed .viewer-sidebar, #viewerApp.sidebar-collapsed .sidebar-resizer { display:none; }
+    .viewer-main { flex:1; min-width:0; min-height:0; overflow:hidden; display:flex; flex-direction:column; }
+    .viewer-meta { min-height:48px; display:flex; align-items:center; gap:13px; padding:6px 12px 6px 10px; background:var(--hover); border-bottom:1px solid var(--line); color:var(--muted); font-size:10px; overflow:hidden; }
+    .viewer-meta[hidden] { display:none; }
+    .viewer-find { flex:1 1 auto; min-width:0; display:flex; align-items:center; gap:5px; }
+    .viewer-find input[type="search"] { flex:1 1 300px; min-width:180px; max-width:520px; height:34px; border:1px solid var(--line); border-radius:8px; background:var(--ctl); color:var(--ink); padding:0 9px; outline:none; font-size:11px; }
     .viewer-find .viewer-tool { height:34px; min-height:34px; padding:0 8px; font-size:11px; }
     .viewer-find-status { min-width:124px; max-width:190px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-weight:720; color:var(--muted); }
     .viewer-summary-button { color:var(--accent); border-color:var(--tint-line) !important; }
-    .viewer-scope-button.active { color:var(--accent); background:var(--tint); border-color:var(--tint-line); }
     .viewer-search-scope { height:32px; display:inline-flex; align-items:center; gap:6px; padding:0 8px; border:1px solid var(--line); border-radius:8px; background:var(--ctl); color:var(--ink); font-size:10px; font-weight:730; white-space:nowrap; cursor:pointer; }
     .viewer-search-scope input { width:14px; height:14px; margin:0; accent-color:var(--accent); }
-    .viewer-scope-panel { flex:0 0 auto; padding:12px 14px 13px; border-bottom:1px solid var(--line); background:var(--side); box-shadow:0 8px 22px rgba(18,34,29,.10); z-index:3; }
-    .viewer-scope-panel[hidden] { display:none; }
-    .viewer-scope-head { display:flex; align-items:flex-start; justify-content:space-between; gap:16px; margin-bottom:10px; }
-    .viewer-scope-title { color:var(--ink); font-size:13px; font-weight:810; }
-    .viewer-scope-summary { margin-top:2px; color:var(--muted); font-size:10px; }
-    .viewer-scope-mode { display:flex; align-items:center; gap:7px; margin-top:8px; color:var(--muted); font-size:10px; font-weight:720; }
     .viewer-scope-mode-options { display:inline-flex; padding:2px; border:1px solid var(--line); border-radius:8px; background:var(--hover); }
-    .viewer-scope-mode-option { position:relative; display:inline-flex; align-items:center; border-radius:6px; color:var(--muted); cursor:pointer; }
+    .viewer-scope-mode-option { position:relative; display:inline-flex; align-items:center; border-radius:6px; color:var(--muted); cursor:pointer; white-space:nowrap; }
     .viewer-scope-mode-option input { position:absolute; opacity:0; pointer-events:none; }
     .viewer-scope-mode-option span { display:block; padding:4px 7px; border-radius:6px; }
     .viewer-scope-mode-option input:checked + span { color:#fff; background:var(--accent-fill); }
-    .viewer-scope-actions { display:flex; gap:6px; }
-    .viewer-scope-actions .viewer-tool { height:32px; min-height:32px; padding:0 9px; font-size:10px; }
-    .viewer-filter-modes { display:flex; align-items:center; gap:16px; flex-wrap:wrap; margin-top:9px; }
-    .viewer-filter-choice { display:flex; align-items:center; gap:7px; color:var(--muted); font-size:10px; font-weight:720; }
-    .viewer-scope-grid { display:grid; grid-template-columns:repeat(4,minmax(150px,1fr)); gap:10px; }
-    .viewer-scope-group { min-width:0; border:1px solid var(--line); border-radius:10px; background:var(--hover); overflow:hidden; }
-    .viewer-scope-group-title { padding:8px 9px 6px; border-bottom:1px solid var(--line); color:var(--accent); font-size:10px; font-weight:810; letter-spacing:.018em; }
-    .viewer-scope-options { max-height:150px; overflow:auto; padding:4px; scrollbar-gutter:stable; }
-    .viewer-scope-option { display:grid; grid-template-columns:15px minmax(0,1fr) auto; align-items:center; gap:6px; padding:5px 6px; border-radius:6px; color:var(--ink); font-size:10px; cursor:pointer; }
-    .viewer-scope-option:hover { background:var(--hover); }
-    .viewer-scope-option input { width:14px; height:14px; margin:0; accent-color:var(--accent); }
-    .viewer-scope-option-name { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-    .viewer-scope-option-count { color:var(--muted); font-variant-numeric:tabular-nums; }
+    .status-bar { flex:none; height:26px; display:flex; align-items:center; gap:16px; padding:0 12px; background:var(--chrome); border-top:1px solid var(--line); color:var(--faint); font-size:11.5px; white-space:nowrap; overflow:hidden; }
+    .status-sync { flex:none; color:var(--muted); }
+    .status-sync:empty, .status-notice:empty { display:none; }
+    .status-path { flex:0 1 auto; min-width:0; display:flex; font-family:var(--font-mono); font-size:11px; }
+    .status-path-head { flex:0 1 auto; min-width:2ch; overflow:hidden; text-overflow:ellipsis; }
+    .status-path-tail { flex:none; max-width:420px; overflow:hidden; text-overflow:ellipsis; }
+    .status-count { flex:none; }
+    .status-notice { flex:none; margin-left:auto; color:var(--ink); }
     .zoom-popover { position:fixed; z-index:60; min-width:132px; padding:4px; background:var(--bg); border:1px solid var(--line); border-radius:9px; box-shadow:0 10px 28px rgba(0,0,0,.28); font-family:var(--font-sans); }
     .zoom-popover[hidden] { display:none; }
     .zoom-item { display:flex; align-items:center; gap:8px; width:100%; height:28px; padding:0 10px 0 6px; border:0; border-radius:6px; background:transparent; color:var(--ink); font:inherit; font-size:12px; text-align:left; cursor:pointer; }
@@ -3138,7 +3222,6 @@
     #viewerViewport .textLayer { z-index:2; }
     #viewerViewport .textLayer ::selection { background:var(--tint-line); }
     .hiddenCanvasElement { position:absolute; top:0; left:0; width:0; height:0; display:none; }
-    .viewer-highlight-tool.active { color:#fff; background:var(--accent-fill); border-color:var(--accent-fill); }
     @keyframes viewer-highlight-in { from { opacity:.15; transform:scaleY(.6); } to { opacity:1; transform:scaleY(1); } }
     .viewer-loading, .spec-open-error { position:absolute; inset:0 18px 0 0; display:grid; place-items:center; padding:30px; text-align:center; color:var(--muted); background:var(--doc); z-index:2; }
     .viewer-loading[hidden], .spec-open-error[hidden] { display:none; }
@@ -3149,8 +3232,6 @@
     .spec-open-error-reason { font-size:11px; }
     .viewer-performance { display:inline-flex; align-items:center; gap:6px; }
     .viewer-performance::before { content:""; width:7px; height:7px; border-radius:50%; background:var(--ok); }
-    #viewerApp.sidebar-collapsed .viewer-body { grid-template-columns:0 minmax(0,1fr); }
-    #viewerApp.sidebar-collapsed .viewer-sidebar { visibility:hidden; overflow:hidden; border-right:0; }
     .search-summary-modal { position:absolute; inset:0; z-index:10; display:grid; place-items:center; padding:22px; background:rgba(16,28,26,.58); backdrop-filter:blur(4px); }
     .search-summary-modal[hidden] { display:none; }
     .search-summary-card { width:min(920px, 100%); max-height:min(82vh, 900px); display:flex; flex-direction:column; border:1px solid var(--line); border-radius:18px; background:var(--side); box-shadow:0 28px 90px rgba(7,20,17,.35); overflow:hidden; }
@@ -3191,21 +3272,14 @@
       .exception-row { grid-template-columns: 110px 1fr; }
       .status-pill { grid-column: 2; }
       .spec-table th:nth-child(4), .spec-table td:nth-child(4), .spec-table th:nth-child(6), .spec-table td:nth-child(6) { display:none; }
-      .viewer-body { grid-template-columns:1fr; }
-      .viewer-sidebar { position:absolute; inset:0 auto 0 0; width:min(330px, 88vw); transform:translateX(-102%); transition:transform .18s ease; box-shadow:12px 0 40px rgba(17,30,27,.25); }
-      #viewerApp.sidebar-open .viewer-sidebar { transform:translateX(0); }
-      #viewerApp.sidebar-collapsed .viewer-body { grid-template-columns:1fr; }
-      #viewerApp.sidebar-collapsed .viewer-sidebar { visibility:visible; }
-      .viewer-current-title, .viewer-meta-info { display:none; }
-      .viewer-meta { justify-content:flex-end; }
       .viewer-find { width:100%; flex-wrap:wrap; }
-      .viewer-find input { flex:1; width:auto; min-width:190px; }
+      .viewer-find input[type="search"] { flex:1; width:auto; min-width:190px; }
       .viewer-find-status { display:none; }
-      .viewer-topbar { align-items:flex-start; flex-wrap:wrap; }
-      .viewer-identity { order:1; }
-      .viewer-topbar .close { order:2; }
-      .viewer-controls { order:5; width:100%; justify-content:flex-start; flex-wrap:nowrap; overflow-x:auto; padding-bottom:2px; }
-      .viewer-scope-grid { grid-template-columns:repeat(2,minmax(140px,1fr)); }
+    }
+    @media (max-width: 899px) {
+      .viewer-sidebar, #viewerApp.sidebar-collapsed .viewer-sidebar { display:none; position:absolute; top:0; bottom:0; left:0; width:min(var(--sidebar-width), 88vw); box-shadow:12px 0 40px rgba(0,0,0,.32); z-index:7; }
+      #viewerApp.sidebar-open .viewer-sidebar { display:flex; }
+      .sidebar-resizer { display:none; }
     }
     @media (max-width: 540px) {
       .shell { width:min(100% - 22px, 1180px); }
@@ -3219,11 +3293,31 @@
 </head>
 <body data-view="welcome">
   <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="logoMark" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.6" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="1.2"/><path d="M12 3.2v1.6M12 19.2v1.6M3.2 12h1.6M19.2 12h1.6" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="1.2" stroke-linecap="round"/><path d="M12 5.6 14.1 12H9.9z" fill="#fff"/><path d="M12 18.4 9.9 12h4.2z" fill="#9FBBFF" fill-opacity=".75"/></symbol></svg>
-  <header id="appBar">
-    <div class="app-bar-drag" id="appBarDrag">
+  <header id="appBar" data-drag-space>
+    <div class="app-bar-drag" id="appBarDrag" data-drag-space>
       <div class="mark" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="#logoMark"/></svg></div>
       <span class="app-bar-name">Spec Navigator</span>
-      <span class="app-bar-project" id="appBarProject"></span>
+    </div>
+    <div class="viewer-bar" id="viewerBar" data-drag-space>
+      <button id="sidebarToggle" class="bar-icon" type="button" aria-controls="viewerSidebar" aria-expanded="true" aria-label="Hide specification list" title="Specification list"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M9.5 4.5v15"/></svg></button>
+      <button id="projectSwitcher" class="bar-project" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="projectMenu" title="Switch project"><span id="projectSwitcherName" class="bar-project-name"></span><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="m3 4.5 3 3 3-3"/></svg></button>
+      <span class="bar-sep" aria-hidden="true"></span>
+      <div class="bar-current" data-drag-space>
+        <button id="viewerPrevSpec" class="bar-icon" type="button" aria-label="Previous spec" title="Previous spec ([)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m14.5 6-6 6 6 6"/></svg></button>
+        <span id="viewerCurrentSpec" class="bar-current-number"></span>
+        <button id="viewerCurrentTitle" class="bar-current-title" type="button" title="Show in the specification list"></button>
+        <button id="viewerNextSpec" class="bar-icon" type="button" aria-label="Next spec" title="Next spec (])"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m9.5 6 6 6-6 6"/></svg></button>
+      </div>
+      <button id="viewerHighlightTool" class="bar-icon" type="button" aria-pressed="false" aria-label="Highlighter" title="Highlighter (H)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="m14.5 4.5 5 5L10 19H5v-5z"/><path d="M4 21h16" stroke-opacity=".5"/></svg></button>
+      <div class="bar-group" role="group" aria-label="Zoom">
+        <button id="viewerZoomOut" class="bar-group-icon" type="button" aria-label="Zoom out 25 percent" title="Zoom out 25% (Ctrl/Cmd + -)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M6 12h12"/></svg></button>
+        <button id="viewerZoomMenu" class="bar-group-text" type="button" aria-haspopup="menu" aria-expanded="false" aria-label="Zoom 100 percent" title="Zoom presets (Ctrl/Cmd + 0 fits width)">100%</button>
+        <button id="viewerZoomIn" class="bar-group-icon" type="button" aria-label="Zoom in 25 percent" title="Zoom in 25% (Ctrl/Cmd + +)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M6 12h12M12 6v12"/></svg></button>
+      </div>
+      <label class="bar-group bar-page" title="Go to page"><input id="viewerPageInput" type="number" min="1" value="1" aria-label="Go to page"><span class="bar-page-total">/ <span id="viewerPageCount">0</span></span></label>
+      <span class="bar-sep" aria-hidden="true"></span>
+      <button id="findToggle" class="bar-icon" type="button" aria-controls="viewerFindRow" aria-expanded="false" aria-label="Find in specs" title="Find (Ctrl+F)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg></button>
+      <button id="moreMenuButton" class="bar-icon" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="moreMenu" aria-label="More" title="More"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="12" r="1.2"/><circle cx="12" cy="6" r="1.2"/><circle cx="12" cy="18" r="1.2"/></svg></button>
     </div>
     <div class="window-controls" id="windowControls" hidden>
       <button id="windowMinimize" class="window-control" type="button" aria-label="Minimize"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M0 5.5h10"/></svg></button>
@@ -3231,6 +3325,34 @@
       <button id="windowClose" class="window-control" type="button" aria-label="Close"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M0 0l10 10M10 0L0 10"/></svg></button>
     </div>
   </header>
+  <div id="projectMenu" class="bar-menu" role="menu" aria-label="Projects" hidden>
+    <div class="bar-menu-label">Recent projects</div>
+    <div id="projectMenuRecent" class="project-menu-recent"></div>
+    <div class="bar-menu-sep" role="separator"></div>
+    <button class="bar-menu-item" type="button" role="menuitem" data-project-action="folder">Open folder…</button>
+    <button class="bar-menu-item" type="button" role="menuitem" data-project-action="zip">Open ZIP…</button>
+    <div class="bar-menu-sep" role="separator"></div>
+    <button class="bar-menu-item" type="button" role="menuitem" data-project-action="details" aria-disabled="true">Project details…</button>
+  </div>
+  <div id="moreMenu" class="bar-menu" role="menu" aria-label="More" hidden>
+    <div class="bar-menu-row" role="group" aria-label="Theme"><span>Theme</span><span class="menu-seg"><button type="button" role="menuitemradio" aria-checked="false" data-theme-choice="dark">Dark</button><button type="button" role="menuitemradio" aria-checked="false" data-theme-choice="light">Light</button><button type="button" role="menuitemradio" aria-checked="false" data-theme-choice="system">System</button></span></div>
+    <div class="bar-menu-sep" role="separator"></div>
+    <button class="bar-menu-item" type="button" role="menuitem" data-more-action="reconciliation">Review reconciliation…</button>
+    <button class="bar-menu-item" type="button" role="menuitem" data-more-action="audit">Export audit CSV</button>
+    <button class="bar-menu-item" type="button" role="menuitem" data-more-action="build" aria-disabled="true">Build combined PDF…</button>
+    <div class="bar-menu-sep" role="separator"></div>
+    <button class="bar-menu-item" type="button" role="menuitem" data-more-action="shortcuts" aria-disabled="true">Keyboard shortcuts</button>
+    <button class="bar-menu-item" type="button" role="menuitem" data-more-action="about">About &amp; updates</button>
+  </div>
+  <div id="facetPopover" class="bar-menu facet-popover" role="dialog" aria-labelledby="facetTitle" hidden>
+    <div class="facet-head">
+      <span id="facetTitle" class="facet-title"></span>
+      <span class="facet-mode" role="radiogroup" aria-label="Combine filters"><label class="facet-mode-option" title="Show specs that match every filtered category"><input id="viewerScopeModeAnd" type="radio" name="viewerScopeMode" value="and" data-viewer-scope-mode checked><span>Match all</span></label><label class="facet-mode-option" title="Show specs that match any filtered category"><input id="viewerScopeModeOr" type="radio" name="viewerScopeMode" value="or" data-viewer-scope-mode><span>Match any</span></label></span>
+    </div>
+    <div id="facetOptions" class="facet-options"></div>
+    <div class="facet-foot"><button id="facetClear" class="facet-clear" type="button">Clear all filters</button></div>
+  </div>
+  <div id="viewerZoomPopover" class="zoom-popover" role="menu" aria-label="Zoom presets" hidden></div>
   <section id="welcomeScreen" aria-label="Spec Navigator start">
     <div class="welcome-left">
       <div class="welcome-ident">
@@ -3383,67 +3505,37 @@
     <div class="dialog-foot"><button id="doneDialog" class="btn primary" type="button">Done</button></div>
   </dialog>
 
-  <main id="viewerApp" aria-labelledby="viewerCurrentSpec">
+  <main id="viewerApp" aria-labelledby="viewerCurrentTitle">
     <div class="viewer-app">
-      <div class="viewer-topbar">
-        <button id="viewerReviewPackage" class="viewer-tool viewer-review" type="button" title="Review included, missing, and excluded files">Review package</button>
-        <button id="viewerNavToggle" class="viewer-tool" type="button" aria-label="Use full-page document view" title="Hide the specification list for a full-page document view">Full Page</button>
-        <div class="viewer-identity">
-          <div id="viewerCurrentSpec" class="viewer-current-spec">Spec Viewer</div>
-          <div id="viewerCurrentTitle" class="viewer-current-title">Choose a specification from the contents.</div>
-        </div>
-        <div class="viewer-controls">
-          <button id="viewerHighlightTool" class="viewer-tool viewer-highlight-tool" type="button" aria-pressed="false" title="Select embedded PDF text to add an in-app highlight">Highlight</button>
-          <button id="viewerThemeToggle" class="viewer-tool" type="button" title="Switch between light and dark mode">Dark</button>
-          <button id="viewerPrevSpec" class="viewer-tool" type="button" title="Previous specification ([)">Previous spec</button>
-          <button id="viewerNextSpec" class="viewer-tool" type="button" title="Next specification (])">Next spec</button>
-          <button id="viewerZoomOut" class="viewer-tool" type="button" aria-label="Zoom out 25 percent" title="Zoom out 25% (Ctrl/Cmd + -)">−</button>
-          <button id="viewerZoomMenu" class="viewer-tool viewer-zoom-menu" type="button" aria-haspopup="menu" aria-expanded="false" aria-label="Zoom 100 percent" title="Zoom presets (Ctrl/Cmd + 0 fits width)">100%</button>
-          <button id="viewerZoomIn" class="viewer-tool" type="button" aria-label="Zoom in 25 percent" title="Zoom in 25% (Ctrl/Cmd + +)">+</button>
-          <label class="viewer-page-jump">Page <input id="viewerPageInput" type="number" min="1" value="1" aria-label="Go to page"> / <span id="viewerPageCount">0</span></label>
-        </div>
-        <div id="viewerZoomPopover" class="zoom-popover" role="menu" aria-label="Zoom presets" hidden></div>
-        <button id="viewerClose" class="close" type="button" aria-label="Close viewer" title="Close viewer (Esc)">×</button>
-      </div>
       <div class="viewer-body">
-        <aside class="viewer-sidebar" aria-label="Virtualized specification table of contents">
-          <div class="viewer-sidebar-head">
-            <input id="viewerSearch" class="search" type="search" placeholder="Search number, title, discipline, rev…" aria-label="Search included specifications">
-            <div id="viewerListSummary" class="viewer-sidebar-note">The list exactly matches the included compilation manifest.</div>
+        <aside id="viewerSidebar" class="viewer-sidebar" aria-label="Specifications">
+          <div class="sidebar-top">
+            <label class="sidebar-search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg><input id="viewerSearch" type="search" placeholder="Go to spec number or title" aria-label="Go to spec number or title" autocomplete="off" spellcheck="false"><kbd>Ctrl+P</kbd></label>
+            <div id="filterChips" class="filter-chips" role="group" aria-label="Filters">
+              <button class="filter-chip" type="button" data-facet="discipline" aria-haspopup="dialog" aria-expanded="false" aria-controls="facetPopover"></button>
+              <button class="filter-chip" type="button" data-facet="division" aria-haspopup="dialog" aria-expanded="false" aria-controls="facetPopover"></button>
+              <button class="filter-chip" type="button" data-facet="source" aria-haspopup="dialog" aria-expanded="false" aria-controls="facetPopover"></button>
+              <button class="filter-chip" type="button" data-facet="section" aria-haspopup="dialog" aria-expanded="false" aria-controls="facetPopover"></button>
+              <span id="filterCount" class="filter-count" title="Specs shown / included">0 / 0</span>
+            </div>
           </div>
-          <div id="viewerSpecList" class="viewer-spec-list"><div id="viewerSpecSpacer" class="viewer-spec-spacer"></div></div>
+          <div id="viewerSpecList" class="viewer-spec-list">
+            <div class="viewer-sticky-slot"><div id="viewerStickyDivision" class="viewer-division-row viewer-sticky-division" aria-hidden="true" hidden></div></div>
+            <div id="viewerSpecSpacer" class="viewer-spec-spacer"></div>
+          </div>
         </aside>
+        <div id="sidebarResizer" class="sidebar-resizer" role="separator" aria-orientation="vertical" aria-controls="viewerSidebar" aria-label="Resize specification list" aria-valuemin="240" aria-valuemax="420" aria-valuenow="322" tabindex="0"></div>
         <section class="viewer-main" aria-label="Specification document">
-          <div class="viewer-meta">
+          <div id="viewerFindRow" class="viewer-meta" hidden>
             <div class="viewer-find">
               <input id="viewerDocSearch" type="search" placeholder="Find text… Use ; for multiple terms" aria-label="Find one or more values in the current specification">
-              <button id="viewerScopeButton" class="viewer-tool viewer-scope-button" type="button" aria-expanded="false" aria-controls="viewerScopePanel" title="Choose search filters, matching behavior, and current/all-spec search">Search Filters</button>
+              <label class="viewer-search-scope" title="Search every spec in the sidebar filters sequentially"><input id="viewerSearchAll" type="checkbox" data-viewer-search-all>All specs</label>
+              <span class="viewer-scope-mode-options" role="radiogroup" aria-label="Word matching mode"><label class="viewer-scope-mode-option" title="Match text even when it appears inside a longer word"><input id="viewerWordModeAnywhere" type="radio" name="viewerWordMode" value="anywhere" data-viewer-word-mode checked><span>Within words</span></label><label class="viewer-scope-mode-option" title="Match only standalone words or phrases"><input id="viewerWordModeStandalone" type="radio" name="viewerWordMode" value="standalone" data-viewer-word-mode><span>Standalone</span></label></span>
               <button id="viewerFind" class="viewer-tool" type="button">Find</button>
               <button id="viewerFindPrev" class="viewer-tool" type="button" aria-label="Previous text match" disabled>↑</button>
               <button id="viewerFindNext" class="viewer-tool" type="button" aria-label="Next text match" disabled>↓</button>
               <button id="viewerSearchSummary" class="viewer-tool viewer-summary-button" type="button" title="Show every occurrence with sentence context" disabled>Summary</button>
               <span id="viewerFindStatus" class="viewer-find-status" role="status" aria-live="polite">—</span>
-            </div>
-            <div class="viewer-meta-info"><span id="viewerDivision">—</span><span id="viewerRevision">—</span><span id="viewerPath">—</span></div>
-          </div>
-          <div id="viewerScopePanel" class="viewer-scope-panel" hidden>
-            <div class="viewer-scope-head">
-              <div>
-                <div class="viewer-scope-title">Search filters</div>
-                <div id="viewerScopeSummary" class="viewer-scope-summary">All included specifications are eligible.</div>
-                <div class="viewer-filter-modes">
-                  <label class="viewer-search-scope" title="Search every eligible source PDF sequentially"><input id="viewerSearchAll" type="checkbox" data-viewer-search-all>All specs</label>
-                  <div class="viewer-filter-choice"><span>Word matching</span><span class="viewer-scope-mode-options" role="radiogroup" aria-label="Word matching mode"><label class="viewer-scope-mode-option" title="Match text even when it appears inside a longer word"><input id="viewerWordModeAnywhere" type="radio" name="viewerWordMode" value="anywhere" data-viewer-word-mode checked><span>Within words</span></label><label class="viewer-scope-mode-option" title="Match only standalone words or phrases"><input id="viewerWordModeStandalone" type="radio" name="viewerWordMode" value="standalone" data-viewer-word-mode><span>Standalone</span></label></span></div>
-                  <div class="viewer-scope-mode"><span>Selected categories</span><span class="viewer-scope-mode-options" role="radiogroup" aria-label="Scope matching mode"><label class="viewer-scope-mode-option" title="Require every selected filter category"><input id="viewerScopeModeAnd" type="radio" name="viewerScopeMode" value="and" data-viewer-scope-mode checked><span>AND</span></label><label class="viewer-scope-mode-option" title="Accept any selected filter category"><input id="viewerScopeModeOr" type="radio" name="viewerScopeMode" value="or" data-viewer-scope-mode><span>OR</span></label></span></div>
-                </div>
-              </div>
-              <div class="viewer-scope-actions"><button id="viewerScopeClear" class="viewer-tool" type="button">Clear scope</button><button id="viewerScopeDone" class="viewer-tool viewer-review" type="button">Done</button></div>
-            </div>
-            <div class="viewer-scope-grid">
-              <section class="viewer-scope-group"><div class="viewer-scope-group-title">Divisions</div><div id="viewerScopeDivisions" class="viewer-scope-options"></div></section>
-              <section class="viewer-scope-group"><div class="viewer-scope-group-title">Upper-level sections (XX_XX)</div><div id="viewerScopeSections" class="viewer-scope-options"></div></section>
-              <section class="viewer-scope-group"><div class="viewer-scope-group-title">Disciplines</div><div id="viewerScopeDisciplines" class="viewer-scope-options"></div></section>
-              <section class="viewer-scope-group"><div class="viewer-scope-group-title">Included source</div><div id="viewerScopeSources" class="viewer-scope-options"></div></section>
             </div>
           </div>
           <div class="viewer-document-area">
@@ -3476,6 +3568,12 @@
             <div id="viewerSearchSummaryBody" class="search-summary-body"></div>
           </div>
         </div>
+      </div>
+      <div id="statusBar" class="status-bar">
+        <span id="statusSync" class="status-sync"></span>
+        <span id="statusPath" class="status-path"></span>
+        <span id="statusCount" class="status-count"></span>
+        <span id="statusNotice" class="status-notice"></span>
       </div>
     </div>
   </main>
@@ -3985,6 +4083,16 @@ startxref
     const viewerWheelZoom = { factor:1, origin:null, frame:0 };
     let viewerZoomHudTimer = 0;
     const VIEWER_ZOOM_PRESETS = new Set(['page-width','page-fit']);
+    const SIDEBAR_WIDTH = Object.freeze({min:240, max:420, initial:322, keyStep:16});
+    const SIDEBAR_OVERLAY_QUERY = '(max-width: 899px)';
+    // Fixed virtual-list geometry: CSS line-heights are pinned so these heights are exact.
+    const NAV_GEOMETRY = Object.freeze({divisionHeight:30, rowHeight:46, twoLineRowHeight:63, rowPaddingX:28, numberColumn:82, columnGap:10, titleFont:'12.5px'});
+    const FILTER_FACETS = Object.freeze({
+      discipline:{group:'disciplines', name:'Discipline'},
+      division:{group:'divisions', name:'Division'},
+      source:{group:'sources', name:'Source'},
+      section:{group:'sections', name:'Section (XX XX)', chipName:'Section'}
+    });
     const viewer = {
       items: [], selectedIndex: -1, navRows: [], navTotalHeight: 0,
       host: null, pageCount: 0, loadToken: 0, currentPage: 0, zoom: 1, zoomPreset: 'page-width',
@@ -3998,20 +4106,25 @@ startxref
       scopeMode:preferences.viewer?.scopeMode === 'or' ? 'or' : 'and', wordMode:preferences.viewer?.wordMode === 'standalone' ? 'standalone' : 'anywhere',
       searchAll:Boolean(preferences.viewer?.searchAll), highlightMode:false, userHighlights:normalizeStoredHighlights(preferences.highlights),
       scopeOptions: { divisions:[], sections:[], disciplines:[], sources:[] }, lastSearchScopeLabel: '', lastSearchSpecCount: 0,
-      scrollRailRaf:0, scrollDrag:null, highlightCaptureTimer:0, highlightDrag:null
+      scrollRailRaf:0, scrollDrag:null, highlightCaptureTimer:0, highlightDrag:null,
+      navOrder:[], navDivisions:[], stickyDivisionKey:'', navBuildRaf:0, titleWidths:new Map(), measureContext:undefined,
+      matchCountCache:{source:null, length:-1, counts:new Map()}, sidebarWidth:clampSidebarWidth(preferences.viewer?.sidebarWidth), resizeDrag:null
     };
+    // The one open bar popover (project switcher, ⋯ menu or facet popover) and its trigger.
+    let barPopover = null;
 
     const welcomeScreen = el('welcomeScreen');
 
     function setAppTitle(projectName) {
       document.title = projectName ? `${projectName} \u2014 Spec Navigator` : 'Spec Navigator';
-      el('appBarProject').textContent = projectName || '';
+      el('projectSwitcherName').textContent = projectName || '';
     }
 
+    // Tauri drags only from the element that receives the mousedown, so every empty bar region carries the attribute.
     function setupWindowControls() {
       const windowApi = globalThis.__SPEC_NAVIGATOR_DESKTOP__?.window;
       if (!windowApi) { el('windowControls').remove(); return; }
-      el('appBarDrag').setAttribute('data-tauri-drag-region', '');
+      document.querySelectorAll('[data-drag-space]').forEach(region => region.setAttribute('data-tauri-drag-region', ''));
       el('windowControls').hidden = false;
       const bind = (id, action) => el(id).addEventListener('click', () => {
         action().catch(error => { if (DEBUG) console.warn('[window] action failed', error); });
@@ -4038,10 +4151,12 @@ startxref
     el('viewerScopeModeAnd').checked = viewer.scopeMode === 'and';
     el('viewerScopeModeOr').checked = viewer.scopeMode === 'or';
     el('viewerDocSearch').value = String(preferences.viewer?.query || '');
+    applySidebarWidth();
+    renderFilterChips();
 
     el('versionButton').addEventListener('click', () => openUpdateDialog(updater.info ? 'update' : 'changelog', true));
     el('themeToggle').addEventListener('click', toggleTheme);
-    el('viewerThemeToggle').addEventListener('click', toggleTheme);
+    window.matchMedia?.('(prefers-color-scheme: dark)')?.addEventListener?.('change', () => { if (preferences.theme === 'system') applyTheme('system',false); });
     el('updateDialogClose').addEventListener('click', closeUpdateDialog);
     el('updateTab').addEventListener('click', () => setUpdateDialogTab('update'));
     el('changelogTab').addEventListener('click', () => setUpdateDialogTab('changelog'));
@@ -4093,20 +4208,40 @@ startxref
     el('exportManifestButton').addEventListener('click', exportManifestCsv);
     el('buildButton').addEventListener('click', buildPdf);
     el('openViewerButton').addEventListener('click', openViewer);
-    el('viewerClose').addEventListener('click', closeViewer);
-    el('viewerReviewPackage').addEventListener('click', reviewViewerPackage);
     el('specOpenErrorCopy').addEventListener('click', copySpecOpenErrorPath);
-    el('viewerNavToggle').addEventListener('click', toggleViewerSidebar);
+    el('sidebarToggle').addEventListener('click', toggleViewerSidebar);
+    el('projectSwitcher').addEventListener('click', () => toggleBarPopover(el('projectMenu'),el('projectSwitcher'),renderProjectMenu));
+    el('projectMenu').addEventListener('click', handleProjectMenuClick);
+    el('moreMenuButton').addEventListener('click', () => toggleBarPopover(el('moreMenu'),el('moreMenuButton'),syncThemeMenu));
+    el('moreMenu').addEventListener('click', handleMoreMenuClick);
+    el('filterChips').addEventListener('click', handleFilterChipClick);
+    el('facetPopover').addEventListener('change', changeViewerScopeFilter);
+    el('facetClear').addEventListener('click', clearViewerScopeFilters);
+    document.addEventListener('pointerdown', event => {
+      if (!barPopover || barPopover.popover.contains(event.target) || barPopover.trigger.contains(event.target)) return;
+      closeBarPopover();
+    });
+    document.addEventListener('pointerdown', event => {
+      if (!viewerApp.classList.contains('sidebar-open') || el('viewerSidebar').contains(event.target) || el('sidebarToggle').contains(event.target) || el('facetPopover').contains(event.target)) return;
+      setSidebarOverlayOpen(false);
+    });
+    window.addEventListener('blur', () => closeBarPopover());
+    el('viewerCurrentTitle').addEventListener('click', revealCurrentSpecInSidebar);
+    el('findToggle').addEventListener('click', () => { if (el('viewerFindRow').hidden) showViewerFindRow(); else hideViewerFindRow(); });
     el('viewerSearch').addEventListener('input', buildViewerNav);
-    el('viewerSpecList').addEventListener('scroll', scheduleViewerNavRender, { passive:true });
+    el('viewerSearch').addEventListener('keydown', handleViewerSearchKey);
+    el('viewerSpecList').addEventListener('scroll', () => { updateViewerStickyDivision(); scheduleViewerNavRender(); }, { passive:true });
     el('viewerSpecList').addEventListener('click', event => {
+      if (event.target.closest('#filterEmptyClear')) return clearViewerScopeFilters();
       const row = event.target.closest('[data-viewer-index]');
       if (row) selectViewerSpec(Number(row.dataset.viewerIndex));
     });
+    el('sidebarResizer').addEventListener('pointerdown', beginSidebarResize);
+    el('sidebarResizer').addEventListener('keydown', handleSidebarResizerKey);
     el('viewerViewport').addEventListener('scroll', scheduleViewerScrollRail, { passive:true });
     el('viewerViewport').addEventListener('wheel', handleViewerWheelZoom, { passive:false });
-    el('viewerPrevSpec').addEventListener('click', () => selectViewerSpec(viewer.selectedIndex - 1));
-    el('viewerNextSpec').addEventListener('click', () => selectViewerSpec(viewer.selectedIndex + 1));
+    el('viewerPrevSpec').addEventListener('click', () => stepViewerSpec(-1));
+    el('viewerNextSpec').addEventListener('click', () => stepViewerSpec(1));
     el('viewerZoomOut').addEventListener('click', () => setViewerZoom(SpecNav.stepZoom(viewer.zoom,-1)));
     el('viewerZoomIn').addEventListener('click', () => setViewerZoom(SpecNav.stepZoom(viewer.zoom,1)));
     el('viewerZoomMenu').addEventListener('click', () => { if (el('viewerZoomPopover').hidden) openViewerZoomMenu(); else closeViewerZoomMenu(); });
@@ -4128,10 +4263,7 @@ startxref
     el('viewerDocSearch').addEventListener('keydown', event => { if (event.key === 'Enter') { event.preventDefault(); searchViewerDocument(); } });
     el('viewerDocSearch').addEventListener('search', () => { if (!el('viewerDocSearch').value) clearViewerTextSearch(); });
     el('viewerSearchAll').addEventListener('change', changeViewerSearchScope);
-    el('viewerScopeButton').addEventListener('click', toggleViewerScopePanel);
-    el('viewerScopeDone').addEventListener('click', closeViewerScopePanel);
-    el('viewerScopeClear').addEventListener('click', clearViewerScopeFilters);
-    el('viewerScopePanel').addEventListener('change', changeViewerScopeFilter);
+    el('viewerFindRow').addEventListener('change', changeViewerWordMode);
     el('viewerHighlightTool').addEventListener('click', toggleViewerHighlightTool);
     el('viewerPages').addEventListener('pointerdown', beginViewerHighlightDrag);
     el('viewerPages').addEventListener('mousedown', beginViewerHighlightDrag);
@@ -4196,7 +4328,7 @@ startxref
         pdfPath:item && document.body.dataset.view === 'viewer' ? item.pdf.path : viewerPreferences.pdfPath || '',
         page:documentOpen ? viewer.currentPage : Number(viewerPreferences.page) || 0,
         scale:documentOpen ? viewer.zoomPreset || viewer.zoom : viewerPreferences.scale,
-        sidebarCollapsed:viewerApp.classList.contains('sidebar-collapsed'), query:el('viewerDocSearch').value,
+        sidebarCollapsed:viewerApp.classList.contains('sidebar-collapsed'), sidebarWidth:viewer.sidebarWidth, query:el('viewerDocSearch').value,
         searchAll:el('viewerSearchAll').checked, wordMode:viewer.wordMode, scopeMode:viewer.scopeMode,
         searchScope:Object.fromEntries(Object.entries(viewer.searchScope).map(([key,selection]) => [key,[...selection]]))
       };
@@ -4218,8 +4350,12 @@ startxref
       document.documentElement.dataset.theme = resolved;
       el('themeToggle').textContent = dark ? 'Light' : 'Dark';
       el('themeToggle').setAttribute('aria-label',dark ? 'Switch to light mode' : 'Switch to dark mode');
-      el('viewerThemeToggle').textContent = dark ? 'Light' : 'Dark';
+      syncThemeMenu();
       if (persist) savePreferences();
+    }
+
+    function syncThemeMenu() {
+      for (const choice of el('moreMenu').querySelectorAll('[data-theme-choice]')) choice.setAttribute('aria-checked',String(choice.dataset.themeChoice === preferences.theme));
     }
 
     function toggleTheme() {
@@ -4495,7 +4631,9 @@ startxref
       el('welcomeStatus').hidden = !message;
     }
 
+    // Errors live on the welcome screen; a failure started from the viewer's project menu returns there.
     function showWelcomeError(message) {
+      if (document.body.dataset.view === 'viewer') closeViewer();
       setWelcomeStatus('');
       el('welcomeErrorText').textContent = message;
       el('welcomeError').hidden = false;
@@ -4608,26 +4746,29 @@ startxref
     function handleViewerShortcuts(event) {
       if (document.body.dataset.view !== 'viewer') return;
       const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(event.target?.tagName) || event.target?.isContentEditable;
-      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'f') {
-        event.preventDefault();
-        el('viewerDocSearch').focus();
-        el('viewerDocSearch').select();
-      } else if ((event.ctrlKey || event.metaKey) && (event.key === '+' || event.key === '=')) {
+      const command = event.ctrlKey || event.metaKey;
+      if (command && event.key.toLowerCase() === 'f') {
+        event.preventDefault(); showViewerFindRow();
+      } else if (command && !event.shiftKey && event.key.toLowerCase() === 'p') {
+        event.preventDefault(); focusViewerSidebarSearch();
+      } else if (command && (event.key === '+' || event.key === '=')) {
         event.preventDefault(); setViewerZoom(SpecNav.stepZoom(viewer.zoom,1));
-      } else if ((event.ctrlKey || event.metaKey) && event.key === '-') {
+      } else if (command && event.key === '-') {
         event.preventDefault(); setViewerZoom(SpecNav.stepZoom(viewer.zoom,-1));
-      } else if ((event.ctrlKey || event.metaKey) && event.key === '0') {
+      } else if (command && event.key === '0') {
         event.preventDefault(); setViewerZoom('page-width');
       } else if (event.key === 'Escape' && !el('viewerZoomPopover').hidden) {
         event.preventDefault(); closeViewerZoomMenu(); el('viewerZoomMenu').focus();
+      } else if (event.key === 'Escape' && barPopover) {
+        event.preventDefault(); closeBarPopover(true);
+      } else if (event.key === 'Escape' && viewerApp.classList.contains('sidebar-open')) {
+        event.preventDefault(); setSidebarOverlayOpen(false); el('sidebarToggle').focus();
       } else if (!typing && event.key === '[') {
-        event.preventDefault(); selectViewerSpec(viewer.selectedIndex - 1);
+        event.preventDefault(); stepViewerSpec(-1);
       } else if (!typing && event.key === ']') {
-        event.preventDefault(); selectViewerSpec(viewer.selectedIndex + 1);
+        event.preventDefault(); stepViewerSpec(1);
       } else if (event.key === 'Escape' && !el('viewerSearchSummaryModal').hidden) {
         event.preventDefault(); closeViewerSearchSummary();
-      } else if (event.key === 'Escape' && !el('viewerScopePanel').hidden) {
-        event.preventDefault(); closeViewerScopePanel();
       } else if (event.key === 'Escape' && viewer.searchingAll) {
         event.preventDefault(); clearViewerTextSearch(false); el('viewerFindStatus').textContent = 'Cancelled';
       } else if (event.key === 'Escape' && !document.querySelector('dialog[open]')) {
@@ -4635,23 +4776,186 @@ startxref
       }
     }
 
+    function isSidebarOverlay() {
+      return Boolean(window.matchMedia?.(SIDEBAR_OVERLAY_QUERY)?.matches);
+    }
+
+    function isViewerSidebarVisible() {
+      return isSidebarOverlay() ? viewerApp.classList.contains('sidebar-open') : !viewerApp.classList.contains('sidebar-collapsed');
+    }
+
+    // Wide windows collapse the docked sidebar (persisted); below 900 px it is an overlay over the document.
     function toggleViewerSidebar() {
-      const mobile = window.matchMedia?.('(max-width: 820px)').matches;
-      if (mobile) viewerApp.classList.toggle('sidebar-open');
-      else viewerApp.classList.toggle('sidebar-collapsed');
-      const visible = mobile ? viewerApp.classList.contains('sidebar-open') : !viewerApp.classList.contains('sidebar-collapsed');
-      updateViewerNavToggleUi(visible);
+      if (isSidebarOverlay()) return setSidebarOverlayOpen(!viewerApp.classList.contains('sidebar-open'));
+      setViewerSidebarCollapsed(!viewerApp.classList.contains('sidebar-collapsed'));
+    }
+
+    function setViewerSidebarCollapsed(collapsed) {
+      viewerApp.classList.toggle('sidebar-collapsed',collapsed);
+      updateViewerNavToggleUi();
+      if (!collapsed) buildViewerNav();
       savePreferences();
     }
 
-    function updateViewerNavToggleUi(visible = null) {
-      const mobile = window.matchMedia?.('(max-width: 820px)').matches;
-      const sidebarVisible = visible === null ? (mobile ? viewerApp.classList.contains('sidebar-open') : !viewerApp.classList.contains('sidebar-collapsed')) : visible;
-      const button = el('viewerNavToggle');
-      button.textContent = sidebarVisible ? 'Full Page' : 'Show Contents';
-      button.setAttribute('aria-expanded',String(sidebarVisible));
-      button.setAttribute('aria-label',sidebarVisible ? 'Use full-page document view' : 'Show specification contents');
-      button.title = sidebarVisible ? 'Hide the specification list for a full-page document view' : 'Show the specification list';
+    function setSidebarOverlayOpen(open) {
+      viewerApp.classList.toggle('sidebar-open',open);
+      updateViewerNavToggleUi();
+      if (open) buildViewerNav();
+    }
+
+    function updateViewerNavToggleUi() {
+      if (!isSidebarOverlay()) viewerApp.classList.remove('sidebar-open');
+      const visible = isViewerSidebarVisible();
+      const button = el('sidebarToggle');
+      button.setAttribute('aria-expanded',String(visible));
+      button.setAttribute('aria-label',visible ? 'Hide specification list' : 'Show specification list');
+    }
+
+    function showViewerSidebar() {
+      if (isViewerSidebarVisible()) return;
+      if (isSidebarOverlay()) setSidebarOverlayOpen(true);
+      else setViewerSidebarCollapsed(false);
+    }
+
+    function focusViewerSidebarSearch() {
+      showViewerSidebar();
+      el('viewerSearch').focus();
+      el('viewerSearch').select();
+    }
+
+    function revealCurrentSpecInSidebar() {
+      showViewerSidebar();
+      keepViewerSelectionVisible();
+    }
+
+    function handleViewerSearchKey(event) {
+      if (event.key !== 'Enter') return;
+      event.preventDefault();
+      const first = viewer.navRows.find(row => row.type === 'spec');
+      if (first) selectViewerSpec(first.itemIndex);
+    }
+
+    // Until Task 8's floating find bar, the find toggle shows or hides the existing find row.
+    function showViewerFindRow() {
+      el('viewerFindRow').hidden = false;
+      el('findToggle').setAttribute('aria-expanded','true');
+      el('viewerDocSearch').focus();
+      el('viewerDocSearch').select();
+    }
+
+    function hideViewerFindRow() {
+      el('viewerFindRow').hidden = true;
+      el('findToggle').setAttribute('aria-expanded','false');
+    }
+
+    function clampSidebarWidth(value) {
+      if (typeof value !== 'number' || !Number.isFinite(value)) return SIDEBAR_WIDTH.initial;
+      return Math.round(Math.max(SIDEBAR_WIDTH.min,Math.min(SIDEBAR_WIDTH.max,value)));
+    }
+
+    function applySidebarWidth() {
+      viewerApp.style.setProperty('--sidebar-width',`${viewer.sidebarWidth}px`);
+      el('sidebarResizer').setAttribute('aria-valuenow',String(viewer.sidebarWidth));
+    }
+
+    function setSidebarWidth(value) {
+      const width = clampSidebarWidth(value);
+      if (width === viewer.sidebarWidth) return;
+      viewer.sidebarWidth = width;
+      applySidebarWidth();
+      scheduleViewerNavBuild();
+      schedulePreferencesSave();
+    }
+
+    function beginSidebarResize(event) {
+      if (event.button !== undefined && event.button !== 0) return;
+      event.preventDefault();
+      viewer.resizeDrag = {startX:event.clientX, startWidth:viewer.sidebarWidth};
+      el('sidebarResizer').classList.add('dragging');
+      document.addEventListener('pointermove',moveSidebarResize);
+      document.addEventListener('pointerup',endSidebarResize,{once:true});
+      document.addEventListener('pointercancel',endSidebarResize,{once:true});
+    }
+
+    function moveSidebarResize(event) {
+      if (viewer.resizeDrag) setSidebarWidth(viewer.resizeDrag.startWidth + event.clientX - viewer.resizeDrag.startX);
+    }
+
+    function endSidebarResize() {
+      viewer.resizeDrag = null;
+      el('sidebarResizer').classList.remove('dragging');
+      document.removeEventListener('pointermove',moveSidebarResize);
+      document.removeEventListener('pointerup',endSidebarResize);
+      document.removeEventListener('pointercancel',endSidebarResize);
+    }
+
+    function handleSidebarResizerKey(event) {
+      const step = event.key === 'ArrowRight' ? SIDEBAR_WIDTH.keyStep : event.key === 'ArrowLeft' ? -SIDEBAR_WIDTH.keyStep : 0;
+      if (!step) return;
+      event.preventDefault();
+      setSidebarWidth(viewer.sidebarWidth + step);
+    }
+
+    // Shared by the project switcher, the ⋯ menu and the facet popover: one open at a time,
+    // fixed under its trigger, closed on selection, outside pointerdown, blur or Escape.
+    function toggleBarPopover(popover, trigger, render) {
+      if (barPopover?.popover === popover && barPopover.trigger === trigger) return closeBarPopover();
+      openBarPopover(popover,trigger,render);
+    }
+
+    function openBarPopover(popover, trigger, render) {
+      closeBarPopover();
+      closeViewerZoomMenu();
+      render?.();
+      popover.hidden = false;
+      const rect = trigger.getBoundingClientRect();
+      const left = Math.min(rect.left,window.innerWidth - popover.offsetWidth - 8);
+      popover.style.left = `${Math.round(Math.max(8,left))}px`;
+      popover.style.top = `${Math.round(rect.bottom + 4)}px`;
+      trigger.setAttribute('aria-expanded','true');
+      barPopover = {popover,trigger};
+    }
+
+    function closeBarPopover(restoreFocus = false) {
+      if (!barPopover) return;
+      const {popover,trigger} = barPopover;
+      barPopover = null;
+      popover.hidden = true;
+      trigger.setAttribute('aria-expanded','false');
+      if (restoreFocus && trigger.isConnected) trigger.focus();
+    }
+
+    function renderProjectMenu() {
+      const currentId = state.project?.projectId || '';
+      const list = recentProjects();
+      el('projectMenuRecent').innerHTML = list.length ? list.map(entry => {
+        const mark = entry.projectId === currentId ? '<span class="project-menu-mark" aria-label="Open now">✓</span>' : entry.missing ? '<span class="project-menu-mark missing">Not found</span>' : '';
+        return `<button class="bar-menu-item project-menu-item" type="button" role="menuitem" data-project-id="${escapeHtml(entry.projectId)}" title="${escapeHtml(entry.path)}">${recentIcon(entry.sourceType)}<span class="project-menu-text"><span class="project-menu-name">${escapeHtml(entry.name)}</span><span class="project-menu-path">${escapeHtml(entry.path)}</span></span>${mark}</button>`;
+      }).join('') : '<div class="project-menu-empty">No recent projects</div>';
+    }
+
+    function handleProjectMenuClick(event) {
+      const item = event.target.closest('button');
+      if (!item || item.getAttribute('aria-disabled') === 'true') return;
+      closeBarPopover();
+      const projectId = item.dataset.projectId;
+      if (projectId) {
+        if (projectId !== state.project?.projectId) openRecentProject(projectId);
+        return;
+      }
+      if (item.dataset.projectAction === 'folder') chooseFolder();
+      else if (item.dataset.projectAction === 'zip') chooseZip();
+    }
+
+    function handleMoreMenuClick(event) {
+      const item = event.target.closest('button');
+      if (!item || item.getAttribute('aria-disabled') === 'true') return;
+      closeBarPopover();
+      if (item.dataset.themeChoice) return applyTheme(item.dataset.themeChoice);
+      const action = item.dataset.moreAction;
+      if (action === 'reconciliation') openExceptions();
+      else if (action === 'audit') exportManifestCsv();
+      else if (action === 'about') openUpdateDialog(updater.info ? 'update' : 'changelog',true);
     }
 
     function compareVersions(remote, local) {
@@ -5364,42 +5668,33 @@ startxref
       updateViewerNavToggleUi();
       el('viewerSearch').value = '';
       el('viewerDocSearch').value = String(preferences.viewer?.query || el('viewerDocSearch').value || '');
-      buildViewerNav();
-      buildViewerScopeOptions();
-      changeViewerSearchScope(false);
       closeRecentMenu();
       document.body.dataset.view = 'viewer';
+      buildViewerScopeOptions();
+      buildViewerNav();
+      changeViewerSearchScope(false);
+      renderViewerStatusBar();
       const restorePage = storedIndex >= 0 ? Number(preferences.viewer?.page) || 0 : 0;
       const restoreZoom = storedIndex >= 0 ? normalizeViewerZoom(preferences.viewer?.scale) : 'page-width';
       requestAnimationFrame(() => selectViewerSpec(viewer.selectedIndex,{targetPage:restorePage,targetZoom:restoreZoom}));
     }
 
-    function reviewViewerPackage() {
-      closeViewer();
-      requestAnimationFrame(() => workspace.scrollIntoView({behavior:'smooth',block:'start'}));
-    }
-
     // The view switches back synchronously; the host teardown is async and can never strand the UI.
     function closeViewer() {
       closeViewerZoomMenu();
+      closeBarPopover();
       savePreferences();
       document.body.dataset.view = 'welcome';
       viewerApp.classList.remove('sidebar-open','sidebar-collapsed','highlight-mode');
       viewer.highlightMode = false;
-      el('viewerHighlightTool').classList.remove('active');
       el('viewerHighlightTool').setAttribute('aria-pressed','false');
-      el('viewerHighlightTool').textContent = 'Highlight';
-      closeViewerScopePanel();
+      hideViewerFindRow();
       closeViewerSearchSummary();
       viewer.loadToken++;
       destroyViewerDocument();
       el('specOpenError').hidden = true;
       el('viewerLoading').hidden = false;
       el('viewerLoading').innerHTML = '<div><strong>Viewer closed</strong>The package remains loaded.</div>';
-    }
-
-    function viewerSearchText(item) {
-      return [item.specCode,item.rawSpec,item.specification,item.discipline,item.rev,item.date,item.pdf.path,item.division.label,fileRevisionLabel(item),...(item.pdf.optionalLabels || []),item.source === 'index' ? 'index matched' : 'folder only'].join(' ').toLowerCase();
     }
 
     function viewerDivisionScopeKey(item) {
@@ -5436,7 +5731,7 @@ startxref
     function buildViewerScopeOptions() {
       viewer.scopeOptions = {
         divisions:collectViewerScopeOptions(viewerDivisionScopeKey,item => item.division.label,(a,b) => Number(a.key.split('|')[0]) - Number(b.key.split('|')[0]) || a.label.localeCompare(b.label)),
-        sections:collectViewerScopeOptions(viewerSectionScopeKey,item => viewerSectionScopeKey(item) === '__unnumbered__' ? 'Unnumbered' : viewerSectionScopeKey(item)),
+        sections:collectViewerScopeOptions(viewerSectionScopeKey,item => viewerSectionScopeKey(item) === '__unnumbered__' ? 'Unnumbered' : SpecNav.formatSpecNumber(viewerSectionScopeKey(item))),
         disciplines:collectViewerScopeOptions(viewerDisciplineScopeKey,item => viewerDisciplineScopeKey(item) === '__unspecified__' ? 'Unspecified / folder only' : String(item.discipline).trim()),
         sources:collectViewerScopeOptions(viewerSourceScopeKey,item => item.source === 'index' ? 'Index matched' : 'Folder only')
       };
@@ -5448,21 +5743,66 @@ startxref
       updateViewerScopeUi();
     }
 
+    // Renders the open facet popover's options; the cascade (AND) narrows them to compatible choices.
     function renderViewerScopeControls() {
-      const destinations = { divisions:'viewerScopeDivisions', sections:'viewerScopeSections', disciplines:'viewerScopeDisciplines', sources:'viewerScopeSources' };
-      for (const [group,id] of Object.entries(destinations)) {
-        const selected = viewer.searchScope[group];
-        const destination = el(id);
-        const previousScrollTop = destination.scrollTop;
-        const options = getViewerScopeFacetOptions(group);
-        destination.innerHTML = options.map(option => `<label class="viewer-scope-option" title="${escapeHtml(option.label)} · ${option.count.toLocaleString()} matching spec${option.count === 1 ? '' : 's'}"><input type="checkbox" data-viewer-scope-group="${group}" data-viewer-scope-key="${escapeHtml(option.key)}" ${selected.has(option.key) ? 'checked' : ''}><span class="viewer-scope-option-name">${escapeHtml(option.label)}</span><span class="viewer-scope-option-count">${option.count.toLocaleString()}</span></label>`).join('') || '<div class="empty">No compatible options</div>';
-        destination.scrollTop = previousScrollTop;
-      }
       el('viewerScopeModeAnd').checked = viewer.scopeMode === 'and';
       el('viewerScopeModeOr').checked = viewer.scopeMode === 'or';
       el('viewerWordModeStandalone').checked = viewer.wordMode === 'standalone';
       el('viewerWordModeAnywhere').checked = viewer.wordMode !== 'standalone';
       el('viewerSearchAll').checked = viewer.searchAll;
+      const facet = FILTER_FACETS[el('facetPopover').dataset.facet];
+      if (!facet) return;
+      const destination = el('facetOptions');
+      const previousScrollTop = destination.scrollTop;
+      const selected = viewer.searchScope[facet.group];
+      const options = getViewerScopeFacetOptions(facet.group);
+      el('facetTitle').textContent = facet.name;
+      destination.innerHTML = options.map(option => `<label class="facet-option" title="${escapeHtml(facetOptionLabel(facet.group,option))} · ${option.count.toLocaleString()} matching spec${option.count === 1 ? '' : 's'}"><input class="facet-check" type="checkbox" data-viewer-scope-group="${facet.group}" data-viewer-scope-key="${escapeHtml(option.key)}" ${selected.has(option.key) ? 'checked' : ''} ${viewer.searchingAll ? 'disabled' : ''}><span class="facet-option-name">${escapeHtml(facetOptionLabel(facet.group,option))}</span><span class="facet-option-count">${option.count.toLocaleString()}</span></label>`).join('') || '<div class="facet-empty">No compatible options</div>';
+      destination.scrollTop = previousScrollTop;
+    }
+
+    function facetOptionLabel(group, option) {
+      return group === 'divisions' ? formatDivisionLabel(option.label) : option.label;
+    }
+
+    function formatDivisionLabel(label) {
+      return String(label || '').replace(/^DIVISION\b/i,'Division').replace(/\s+-\s+/,' · ');
+    }
+
+    function renderFilterChips() {
+      for (const chip of el('filterChips').querySelectorAll('[data-facet]')) {
+        const facet = FILTER_FACETS[chip.dataset.facet];
+        const selected = viewer.searchScope[facet.group];
+        const chipName = facet.chipName || facet.name;
+        let label = chipName;
+        if (selected.size === 1) {
+          const [key] = selected;
+          const option = viewer.scopeOptions[facet.group].find(value => value.key === key);
+          label = option ? facetOptionLabel(facet.group,option) : chipName;
+        } else if (selected.size > 1) label = `${chipName} · ${selected.size}`;
+        chip.classList.toggle('on',selected.size > 0);
+        chip.title = selected.size ? `${facet.name}: ${label}` : `Filter by ${facet.name.toLowerCase()}`;
+        chip.innerHTML = `<span class="filter-chip-label">${escapeHtml(label)}</span>${selected.size
+          ? `<span class="filter-chip-clear" data-facet-clear title="Clear ${escapeHtml(chipName.toLowerCase())} filter"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="m3 3 6 6M9 3 3 9"/></svg></span>`
+          : '<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="m3 4.5 3 3 3-3"/></svg>'}`;
+      }
+    }
+
+    function handleFilterChipClick(event) {
+      const chip = event.target.closest('[data-facet]');
+      if (!chip) return;
+      const facet = FILTER_FACETS[chip.dataset.facet];
+      if (event.target.closest('[data-facet-clear]')) {
+        if (viewer.searchingAll) return;
+        closeBarPopover();
+        viewer.searchScope[facet.group].clear();
+        applyViewerScopeChange();
+        return;
+      }
+      toggleBarPopover(el('facetPopover'),chip,() => {
+        el('facetPopover').dataset.facet = chip.dataset.facet;
+        renderViewerScopeControls();
+      });
     }
 
     function viewerScopeFilterCount() {
@@ -5513,100 +5853,169 @@ startxref
     }
 
     function updateViewerScopeUi() {
-      const filterCount = viewerScopeFilterCount();
-      const scopedCount = getViewerScopedEntries().length;
-      const button = el('viewerScopeButton');
-      const modeCount = (viewer.searchAll ? 1 : 0) + (viewer.wordMode === 'standalone' ? 1 : 0);
-      button.textContent = filterCount ? `Search Filters: ${scopedCount}/${viewer.items.length}` : modeCount ? `Search Filters (${modeCount})` : 'Search Filters';
-      button.classList.toggle('active',filterCount + modeCount > 0);
-      button.title = `${viewer.searchAll ? 'All eligible specs' : 'Current spec'} · ${viewer.wordMode === 'standalone' ? 'standalone words' : 'within words'} · ${viewerScopeDetailedLabel()}`;
-      el('viewerScopeSummary').textContent = filterCount
-        ? `${scopedCount.toLocaleString()} of ${viewer.items.length.toLocaleString()} specs eligible · ${viewerScopeDetailedLabel()} · ${viewer.wordMode === 'standalone' ? 'standalone words only' : 'matches may occur within words'}`
-        : `All ${viewer.items.length.toLocaleString()} included specifications are eligible · ${viewer.searchAll ? 'all-spec search' : 'current-spec search'} · ${viewer.wordMode === 'standalone' ? 'standalone words only' : 'matches may occur within words'}`;
-      el('viewerScopeClear').disabled = !filterCount || viewer.searchingAll;
+      renderFilterChips();
+      el('facetClear').disabled = !viewerScopeFilterCount() || viewer.searchingAll;
     }
 
-    function toggleViewerScopePanel() {
-      const panel = el('viewerScopePanel');
-      panel.hidden = !panel.hidden;
-      el('viewerScopeButton').setAttribute('aria-expanded',String(!panel.hidden));
-      if (!panel.hidden) panel.querySelector('input')?.focus();
-    }
-
-    function closeViewerScopePanel() {
-      el('viewerScopePanel').hidden = true;
-      el('viewerScopeButton').setAttribute('aria-expanded','false');
-    }
-
-    function changeViewerScopeFilter(event) {
-      const wordInput = event.target.closest('[data-viewer-word-mode]');
-      if (wordInput && !viewer.searchingAll) {
-        viewer.wordMode = wordInput.value === 'standalone' ? 'standalone' : 'anywhere';
-        clearViewerTextSearch(false);
-        updateViewerScopeUi();
-        savePreferences();
-        el('viewerFindStatus').textContent = viewer.wordMode === 'standalone' ? 'Standalone words only' : 'Matches within words';
-        return;
-      }
-      const modeInput = event.target.closest('[data-viewer-scope-mode]');
-      if (modeInput && !viewer.searchingAll) {
-        viewer.scopeMode = modeInput.value === 'or' ? 'or' : 'and';
-        clearViewerTextSearch(false);
-        renderViewerScopeControls();
-        updateViewerScopeUi();
-        const scopedCount = getViewerScopedEntries().length;
-        el('viewerFindStatus').textContent = `${viewer.scopeMode.toUpperCase()} scope · ${scopedCount.toLocaleString()} spec${scopedCount === 1 ? '' : 's'}`;
-        savePreferences();
-        return;
-      }
-      const input = event.target.closest('[data-viewer-scope-group]');
-      if (!input || viewer.searchingAll) return;
-      const selection = viewer.searchScope[input.dataset.viewerScopeGroup];
-      if (input.checked) selection.add(input.dataset.viewerScopeKey); else selection.delete(input.dataset.viewerScopeKey);
+    // A scope change re-filters the sidebar and drops results searched under the old scope.
+    function applyViewerScopeChange() {
       clearViewerTextSearch(false);
       renderViewerScopeControls();
       updateViewerScopeUi();
-      const scopedCount = getViewerScopedEntries().length;
-      el('viewerFindStatus').textContent = `${scopedCount.toLocaleString()} spec${scopedCount === 1 ? '' : 's'} in scope`;
+      buildViewerNav();
       savePreferences();
+    }
+
+    function changeViewerScopeFilter(event) {
+      if (viewer.searchingAll) return;
+      const modeInput = event.target.closest('[data-viewer-scope-mode]');
+      if (modeInput) {
+        viewer.scopeMode = modeInput.value === 'or' ? 'or' : 'and';
+        applyViewerScopeChange();
+        return;
+      }
+      const input = event.target.closest('[data-viewer-scope-group]');
+      if (!input) return;
+      const selection = viewer.searchScope[input.dataset.viewerScopeGroup];
+      if (!selection) return;
+      if (input.checked) selection.add(input.dataset.viewerScopeKey); else selection.delete(input.dataset.viewerScopeKey);
+      applyViewerScopeChange();
+    }
+
+    function changeViewerWordMode(event) {
+      const wordInput = event.target.closest('[data-viewer-word-mode]');
+      if (!wordInput || viewer.searchingAll) return;
+      viewer.wordMode = wordInput.value === 'standalone' ? 'standalone' : 'anywhere';
+      clearViewerTextSearch(false);
+      savePreferences();
+      el('viewerFindStatus').textContent = viewer.wordMode === 'standalone' ? 'Standalone words only' : 'Matches within words';
     }
 
     function clearViewerScopeFilters() {
       if (viewer.searchingAll) return;
       for (const selection of Object.values(viewer.searchScope)) selection.clear();
-      renderViewerScopeControls();
-      clearViewerTextSearch(false);
-      updateViewerScopeUi();
-      el('viewerFindStatus').textContent = 'Scope cleared';
-      savePreferences();
+      applyViewerScopeChange();
+    }
+
+    function viewerSpecTitle(item) {
+      return item.specification || item.pdf.name;
+    }
+
+    function displaySpecNumber(item) {
+      return SpecNav.formatSpecNumber(displaySpec(item));
+    }
+
+    // Sidebar search: a spec-number prefix (any spacing/underscores) or a title substring.
+    function viewerItemMatchesQuery(item, query) {
+      if (!query) return true;
+      return SpecNav.specMatchesQuery(item.specCode,query) || viewerSpecTitle(item).toLowerCase().includes(query.toLowerCase());
+    }
+
+    function viewerRevisionLabel(item) {
+      if (item.source !== 'index') return item.pdf.fileRevision === null || item.pdf.fileRevision === undefined ? 'No rev' : `Rev ${item.pdf.fileRevision}`;
+      return item.rev ? `Rev ${item.rev}` : 'No rev';
+    }
+
+    function viewerMeasureContext() {
+      if (viewer.measureContext !== undefined) return viewer.measureContext;
+      viewer.measureContext = null;
+      if (typeof OffscreenCanvas !== 'function') return null;
+      const context = new OffscreenCanvas(1,1).getContext('2d');
+      if (!context) return null;
+      context.font = `${NAV_GEOMETRY.titleFont} ${getComputedStyle(document.documentElement).getPropertyValue('--font-sans').trim() || 'sans-serif'}`;
+      viewer.measureContext = context;
+      return context;
+    }
+
+    // Rows are virtualized at fixed heights, so a title's line count (1 or 2, clamped) is decided by
+    // measuring it against the title column. Widths are cached per title; only the column changes.
+    function viewerTitleWidth(title) {
+      let width = viewer.titleWidths.get(title);
+      if (width === undefined) {
+        const context = viewerMeasureContext();
+        width = context ? context.measureText(title).width : title.length * 6.6;
+        viewer.titleWidths.set(title,width);
+      }
+      return width;
+    }
+
+    function viewerTitleColumnWidth() {
+      const listWidth = el('viewerSpecList').clientWidth || viewer.sidebarWidth - 9;
+      return Math.max(60,listWidth - NAV_GEOMETRY.rowPaddingX - NAV_GEOMETRY.numberColumn - NAV_GEOMETRY.columnGap);
+    }
+
+    function viewerMatchCounts() {
+      const cache = viewer.matchCountCache;
+      if (cache.source !== viewer.textMatches || cache.length !== viewer.textMatches.length) {
+        const counts = new Map();
+        for (const match of viewer.textMatches) counts.set(match.specIndex,(counts.get(match.specIndex) || 0) + 1);
+        viewer.matchCountCache = {source:viewer.textMatches, length:viewer.textMatches.length, counts};
+      }
+      return viewer.matchCountCache.counts;
     }
 
     function buildViewerNav() {
-      const query = el('viewerSearch').value.trim().toLowerCase();
-      const filtered = viewer.items.map((item,index) => ({item,index})).filter(entry => !query || viewerSearchText(entry.item).includes(query));
+      const query = el('viewerSearch').value.trim();
+      const filtered = viewer.items.map((item,index) => ({item,index})).filter(entry => viewerItemInSearchScope(entry.item) && viewerItemMatchesQuery(entry.item,query));
+      const titleColumn = viewerTitleColumnWidth();
+      const divisionCounts = new Map();
+      for (const entry of filtered) {
+        const key = viewerDivisionScopeKey(entry.item);
+        divisionCounts.set(key,(divisionCounts.get(key) || 0) + 1);
+      }
       const rows = [];
+      const divisions = [];
       let top = 0;
       let lastDivision = '';
       for (const entry of filtered) {
-        const divisionKey = `${entry.item.division.number}|${entry.item.division.label}`;
+        const divisionKey = viewerDivisionScopeKey(entry.item);
         if (divisionKey !== lastDivision) {
-          rows.push({ type:'division', label:entry.item.division.label, top, height:32 });
-          top += 32;
+          const division = { type:'division', key:divisionKey, label:formatDivisionLabel(entry.item.division.label), count:divisionCounts.get(divisionKey), top, height:NAV_GEOMETRY.divisionHeight };
+          rows.push(division);
+          divisions.push(division);
+          top += NAV_GEOMETRY.divisionHeight;
           lastDivision = divisionKey;
         }
-        rows.push({ type:'spec', item:entry.item, itemIndex:entry.index, top, height:72 });
-        top += 72;
+        const height = viewerTitleWidth(viewerSpecTitle(entry.item)) > titleColumn - 2 ? NAV_GEOMETRY.twoLineRowHeight : NAV_GEOMETRY.rowHeight;
+        rows.push({ type:'spec', item:entry.item, itemIndex:entry.index, top, height });
+        top += height;
       }
       viewer.navRows = rows;
+      viewer.navDivisions = divisions;
+      viewer.navOrder = filtered.map(entry => entry.index);
       viewer.navTotalHeight = top;
+      viewer.stickyDivisionKey = '';
       el('viewerSpecSpacer').style.height = `${Math.max(top, 1)}px`;
-      el('viewerListSummary').textContent = `${filtered.length.toLocaleString()} of ${viewer.items.length.toLocaleString()} included specs · same filtered manifest as PDF export`;
+      el('filterCount').textContent = `${filtered.length.toLocaleString()} / ${viewer.items.length.toLocaleString()}`;
+      updateViewerSpecStepButtons();
       renderViewerNav();
+    }
+
+    function scheduleViewerNavBuild() {
+      if (viewer.navBuildRaf) return;
+      viewer.navBuildRaf = requestAnimationFrame(() => { viewer.navBuildRaf = 0; buildViewerNav(); });
     }
 
     function scheduleViewerNavRender() {
       if (viewer.navRaf) return;
       viewer.navRaf = requestAnimationFrame(() => { viewer.navRaf = 0; renderViewerNav(); });
+    }
+
+    function renderViewerNavRow(row, matchCounts) {
+      if (row.type === 'division') return `<div class="viewer-nav-row viewer-division-row" style="top:${row.top}px">${viewerDivisionHeaderHtml(row)}</div>`;
+      const item = row.item;
+      const matchCount = matchCounts.get(row.itemIndex) || 0;
+      const suffix = item.specCode && item.suffix ? `<span class="viewer-spec-suffix"> (${escapeHtml(item.suffix)})</span>` : '';
+      const number = item.specCode ? escapeHtml(SpecNav.formatSpecNumber(item.specCode)) + suffix : 'No number';
+      let meta = escapeHtml(viewerRevisionLabel(item));
+      if (matchCount) meta += ` · ${matchCount.toLocaleString()} match${matchCount === 1 ? '' : 'es'}`;
+      if (item.unseen) meta += '<span class="spec-updated-dot" aria-hidden="true"></span>updated';
+      if (item.source !== 'index') meta += '<span class="spec-badge">Folder only</span>';
+      return `<button class="viewer-nav-row viewer-spec-row${row.itemIndex === viewer.selectedIndex ? ' active' : ''}" style="top:${row.top}px;height:${row.height}px" type="button" data-viewer-index="${row.itemIndex}" title="${escapeHtml(item.pdf.path)}"><span class="viewer-spec-code">${number}</span><span class="viewer-spec-name">${escapeHtml(viewerSpecTitle(item))}</span><span class="viewer-spec-meta">${meta}</span></button>`;
+    }
+
+    function viewerDivisionHeaderHtml(row) {
+      return `<span class="viewer-division-name" title="${escapeHtml(row.label)}">${escapeHtml(row.label)}</span><span class="viewer-division-count">${row.count.toLocaleString()}</span>`;
     }
 
     function renderViewerNav() {
@@ -5616,20 +6025,79 @@ startxref
       const viewportHeight = list.clientHeight || 720;
       const min = Math.max(0, scrollTop - 300);
       const max = scrollTop + viewportHeight + 300;
+      const matchCounts = viewerMatchCounts();
       const visible = viewer.navRows.filter(row => row.top + row.height >= min && row.top <= max);
-      spacer.innerHTML = visible.map(row => row.type === 'division'
-        ? `<div class="viewer-nav-row viewer-division-row" style="top:${row.top}px" title="${escapeHtml(row.label)}">${escapeHtml(row.label)}</div>`
-        : `<button class="viewer-nav-row viewer-spec-row ${row.itemIndex === viewer.selectedIndex ? 'active' : ''}" style="top:${row.top}px" type="button" data-viewer-index="${row.itemIndex}" title="${escapeHtml(row.item.pdf.path)}"><div class="viewer-spec-code">${escapeHtml(displaySpec(row.item))}</div><div class="viewer-spec-name">${escapeHtml(row.item.specification || row.item.pdf.name)}</div><div class="viewer-spec-meta">${escapeHtml(row.item.source === 'index' ? 'Index matched' : 'Folder only')} · ${escapeHtml(fileRevisionLabel(row.item))} · ${escapeHtml(row.item.discipline || row.item.division.label)}</div></button>`).join('');
-      if (!visible.length && !viewer.navRows.length) spacer.innerHTML = '<div class="empty">No included specifications fit that search.</div>';
+      spacer.innerHTML = visible.map(row => renderViewerNavRow(row,matchCounts)).join('');
+      if (!viewer.navRows.length && viewer.items.length) {
+        spacer.innerHTML = viewerScopeFilterCount()
+          ? '<div class="viewer-nav-empty">No specs match these filters ·<button id="filterEmptyClear" type="button">Clear</button></div>'
+          : '<div class="viewer-nav-empty">No specs match that search</div>';
+      }
+      updateViewerStickyDivision();
+    }
+
+    // The division header pinned to the top of the list; the next header pushes it up as it arrives.
+    function updateViewerStickyDivision() {
+      const sticky = el('viewerStickyDivision');
+      const divisions = viewer.navDivisions;
+      if (!divisions.length) { sticky.hidden = true; viewer.stickyDivisionKey = ''; return; }
+      const scrollTop = el('viewerSpecList').scrollTop;
+      let low = 0;
+      let high = divisions.length - 1;
+      while (low < high) {
+        const mid = Math.ceil((low + high) / 2);
+        if (divisions[mid].top <= scrollTop) low = mid; else high = mid - 1;
+      }
+      const current = divisions[low];
+      const next = divisions[low + 1];
+      const offset = next ? Math.min(0,next.top - scrollTop - NAV_GEOMETRY.divisionHeight) : 0;
+      if (viewer.stickyDivisionKey !== current.key) {
+        sticky.innerHTML = viewerDivisionHeaderHtml(current);
+        viewer.stickyDivisionKey = current.key;
+      }
+      sticky.style.transform = offset ? `translateY(${offset}px)` : '';
+      sticky.hidden = false;
     }
 
     function keepViewerSelectionVisible() {
       const row = viewer.navRows.find(value => value.type === 'spec' && value.itemIndex === viewer.selectedIndex);
       if (!row) return;
       const list = el('viewerSpecList');
-      if (row.top < list.scrollTop) list.scrollTop = row.top;
+      // The pinned division header covers the top of the list, so keep the row below it.
+      const visibleTop = list.scrollTop + NAV_GEOMETRY.divisionHeight;
+      if (row.top < visibleTop) list.scrollTop = Math.max(0,row.top - NAV_GEOMETRY.divisionHeight);
       else if (row.top + row.height > list.scrollTop + list.clientHeight) list.scrollTop = Math.max(0, row.top + row.height - list.clientHeight);
       renderViewerNav();
+    }
+
+    // ‹ › and [ ] follow the sidebar's filtered order. If the open spec is filtered out, they move to
+    // the nearest listed spec in that direction.
+    function viewerAdjacentSpecIndex(direction) {
+      const order = viewer.navOrder;
+      const position = order.indexOf(viewer.selectedIndex);
+      if (position >= 0) return order[position + direction] ?? -1;
+      const adjacent = direction > 0 ? order.find(index => index > viewer.selectedIndex) : order.findLast(index => index < viewer.selectedIndex);
+      return adjacent ?? -1;
+    }
+
+    function stepViewerSpec(direction) {
+      const index = viewerAdjacentSpecIndex(direction);
+      if (index >= 0) selectViewerSpec(index);
+    }
+
+    function updateViewerSpecStepButtons() {
+      el('viewerPrevSpec').disabled = viewerAdjacentSpecIndex(-1) < 0;
+      el('viewerNextSpec').disabled = viewerAdjacentSpecIndex(1) < 0;
+    }
+
+    function renderViewerStatusBar() {
+      const item = viewer.items[viewer.selectedIndex];
+      el('statusSync').textContent = state.project ? (state.project.sourceType === 'zip' ? '● Snapshot' : '● Folder') : '';
+      el('statusCount').textContent = viewer.items.length ? `${viewer.items.length.toLocaleString()} spec${viewer.items.length === 1 ? '' : 's'}` : '';
+      const path = item?.pdf.path || '';
+      const split = path.lastIndexOf('/') + 1;
+      el('statusPath').title = path;
+      el('statusPath').innerHTML = path ? `<span class="status-path-head">${escapeHtml(path.slice(0,split))}</span><span class="status-path-tail">${escapeHtml(path.slice(split))}</span>` : '';
     }
 
     function ensurePdfJsWorker() {
@@ -5669,15 +6137,11 @@ startxref
       const item = viewer.items[index];
       renderViewerNav();
       keepViewerSelectionVisible();
-      if (window.matchMedia?.('(max-width: 820px)').matches) viewerApp.classList.remove('sidebar-open');
-      el('viewerCurrentSpec').textContent = displaySpec(item);
-      el('viewerCurrentTitle').textContent = `${item.specification || item.pdf.name} · Spec ${index + 1} of ${viewer.items.length}`;
-      el('viewerDivision').textContent = item.division.label;
-      el('viewerRevision').textContent = item.source === 'index' ? `Index rev ${item.rev || '—'} · file ${fileRevisionLabel(item)}` : `Folder only · file ${fileRevisionLabel(item)}`;
-      el('viewerPath').textContent = item.pdf.path;
-      el('viewerPath').title = item.pdf.path;
-      el('viewerPrevSpec').disabled = index === 0;
-      el('viewerNextSpec').disabled = index === viewer.items.length - 1;
+      if (viewerApp.classList.contains('sidebar-open')) setSidebarOverlayOpen(false);
+      el('viewerCurrentSpec').textContent = displaySpecNumber(item);
+      el('viewerCurrentTitle').textContent = viewerSpecTitle(item);
+      updateViewerSpecStepButtons();
+      renderViewerStatusBar();
       el('viewerPageInput').value = '1';
       el('viewerPageInput').max = '1';
       el('viewerPageCount').textContent = '0';
@@ -5821,9 +6285,7 @@ startxref
       viewer.highlightMode = !viewer.highlightMode;
       viewerApp.classList.toggle('highlight-mode',viewer.highlightMode);
       const button = el('viewerHighlightTool');
-      button.classList.toggle('active',viewer.highlightMode);
       button.setAttribute('aria-pressed',String(viewer.highlightMode));
-      button.textContent = viewer.highlightMode ? 'Highlighting' : 'Highlight';
       if (!viewer.highlightMode) globalThis.getSelection?.()?.removeAllRanges();
       toast(viewer.highlightMode ? 'Drag across embedded PDF text to highlight it.' : 'Highlight tool off. Click a saved highlight to remove it.');
     }
@@ -6203,9 +6665,9 @@ startxref
       el('viewerFind').textContent = busy ? 'Cancel' : viewer.searchAll ? 'Search all' : 'Find';
       el('viewerSearchAll').disabled = busy;
       el('viewerDocSearch').disabled = busy;
-      el('viewerScopeButton').disabled = busy;
-      el('viewerScopeClear').disabled = busy || !viewerScopeFilterCount();
-      el('viewerScopePanel').querySelectorAll('input').forEach(input => { input.disabled = busy; });
+      el('facetClear').disabled = busy || !viewerScopeFilterCount();
+      el('facetPopover').querySelectorAll('input').forEach(input => { input.disabled = busy; });
+      el('viewerFindRow').querySelectorAll('[data-viewer-word-mode]').forEach(input => { input.disabled = busy; });
     }
 
     function clearViewerTextSearch(clearInput = false) {
@@ -6230,6 +6692,7 @@ startxref
       el('viewerFindNext').disabled = true;
       el('viewerSearchSummary').disabled = true;
       el('viewerSearchSummary').textContent = 'Summary';
+      renderViewerNav();
     }
 
     async function searchViewerDocument() {
@@ -6338,6 +6801,7 @@ startxref
             if (temporaryTask?.destroy) await Promise.resolve(temporaryTask.destroy()).catch(() => {});
             if (viewer.searchLoadingTask === temporaryTask) viewer.searchLoadingTask = null;
           }
+          renderViewerNav();
           await nextFrame();
         }
         if (token !== viewer.textSearchToken) return;
@@ -6357,6 +6821,7 @@ startxref
 
     function finishViewerTextSearch(allSpecs) {
       setViewerSearchBusy(false);
+      renderViewerNav();
       if (!viewer.textMatches.length) {
         el('viewerFindStatus').textContent = 'No matches';
         el('viewerSearchSummary').disabled = true;
@@ -6967,9 +7432,8 @@ startxref
       viewer.scopeOptions={ divisions:[], sections:[], disciplines:[], sources:[] };
       viewer.lastSearchScopeLabel=''; viewer.lastSearchSpecCount=0;
       el('matchSearch').value=''; el('exceptionSearch').value=''; el('viewerSearch').value=''; el('viewerDocSearch').value='';
-      el('viewerSearchAll').checked=viewer.searchAll; closeViewerScopePanel();
-      el('viewerScopeButton').textContent='Search Filters'; el('viewerScopeButton').classList.remove('active'); el('viewerScopeButton').disabled=false;
-      el('viewerScopeSummary').textContent='All included specifications are eligible.';
+      viewer.navOrder=[]; viewer.navDivisions=[]; viewer.stickyDivisionKey=''; viewer.titleWidths.clear();
+      el('viewerSearchAll').checked=viewer.searchAll; closeBarPopover(); updateViewerScopeUi(); renderViewerStatusBar();
       el('viewerScopeModeAnd').checked=viewer.scopeMode === 'and'; el('viewerScopeModeOr').checked=viewer.scopeMode === 'or';
       el('viewerWordModeStandalone').checked=viewer.wordMode === 'standalone'; el('viewerWordModeAnywhere').checked=viewer.wordMode !== 'standalone';
       ['statIndex','statMatched','statMissing','statExtra','statSkipped'].forEach(id => el(id).textContent='0');
