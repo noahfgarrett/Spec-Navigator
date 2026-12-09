@@ -65,6 +65,42 @@ async function blobBytes(window, blob) {
   });
 }
 
+// A fake FileSystemFileHandle. `delayMs` makes arrayBuffer() slow, like an online-only OneDrive file.
+function fakeFile(window, name, bytes, { delayMs = 0 } = {}) {
+  return {
+    kind: 'file',
+    name,
+    async getFile() {
+      return {
+        name,
+        size: bytes.length,
+        type: /\.pdf$/i.test(name) ? 'application/pdf' : 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        arrayBuffer: async () => {
+          if (delayMs) await new Promise(resolve => setTimeout(resolve, delayMs));
+          return new window.Uint8Array(bytes).buffer;
+        },
+      };
+    },
+  };
+}
+
+// Edits a fake folder in place (the app keeps the handle it was given and re-reads it on a rescan).
+function fakeFolderEntry(root, relativePath) {
+  const parts = relativePath.split('/');
+  const name = parts.pop();
+  let directory = root;
+  for (const part of parts) directory = directory.children.get(part);
+  return { directory, name };
+}
+function putFakeFile(window, root, relativePath, bytes, options) {
+  const { directory, name } = fakeFolderEntry(root, relativePath);
+  directory.children.set(name, fakeFile(window, name, bytes, options));
+}
+function removeFakeFile(root, relativePath) {
+  const { directory, name } = fakeFolderEntry(root, relativePath);
+  if (!directory.children.delete(name)) throw new Error(`Fake folder has no ${relativePath}`);
+}
+
 function makeDirectoryHandle(window, entries, rootName = 'Demo') {
   const root = { kind: 'directory', name: rootName, children: new Map() };
   for (const entry of entries) {
@@ -76,18 +112,7 @@ function makeDirectoryHandle(window, entries, rootName = 'Demo') {
       directory = directory.children.get(parts[i]);
     }
     const name = parts.at(-1);
-    directory.children.set(name, {
-      kind: 'file',
-      name,
-      async getFile() {
-        return {
-          name,
-          size: entry.bytes.length,
-          type: /\.pdf$/i.test(name) ? 'application/pdf' : 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-          arrayBuffer: async () => new window.Uint8Array(entry.bytes).buffer,
-        };
-      },
-    });
+    directory.children.set(name, fakeFile(window, name, entry.bytes));
   }
   const attachIterator = directory => {
     directory.values = async function* values() { yield* directory.children.values(); };
@@ -339,12 +364,15 @@ function makeDirectoryHandle(window, entries, rootName = 'Demo') {
   if (detailsItem.hasAttribute('aria-disabled')) throw new Error('Project details… is still disabled');
   detailsItem.click();
   if (projectPanel.hidden || !doc.getElementById('projectMenu').hidden || !projectPanel.contains(doc.activeElement)) throw new Error('Project details… did not open the Project panel with focus inside it');
-  for (const id of ['projectSource','projectSyncState','projectLastScanned','rescanNow','projectCounts','projectRemoved','reviewReconciliation','exportManifestButton','openBuildPdf','changeSource']) if (!doc.getElementById(id)?.closest('#projectPanel')) throw new Error(`${id} is not in the Project panel`);
+  for (const id of ['projectSource','projectSourceType','projectSyncState','projectLastScanned','rescanNow','projectCounts','projectRemoved','reviewReconciliation','exportManifestButton','openBuildPdf','changeSource']) if (!doc.getElementById(id)?.closest('#projectPanel')) throw new Error(`${id} is not in the Project panel`);
   if (projectCountValues() !== '4,2,3,2,6') throw new Error(`Unexpected reconciliation counts: ${projectCountValues()}`);
   for (const label of ['Index rows','Matched','Folder only','Index rows not found','Rule-excluded']) if (!doc.getElementById('projectCounts').textContent.includes(label)) throw new Error(`Project counts are missing ${label}`);
-  if (doc.getElementById('projectSource').textContent !== 'Demo' || doc.getElementById('projectSyncState').textContent !== 'Folder' || doc.getElementById('projectLastScanned').textContent !== 'Just now') throw new Error(`Project source details are wrong: ${doc.getElementById('projectSource').textContent} / ${doc.getElementById('projectSyncState').textContent} / ${doc.getElementById('projectLastScanned').textContent}`);
+  if (doc.getElementById('projectSource').textContent !== 'Demo' || doc.getElementById('projectSourceType').textContent !== 'Folder' || doc.getElementById('projectSyncState').textContent !== 'Synced' || doc.getElementById('projectLastScanned').textContent !== 'Just now') throw new Error(`Project source details are wrong: ${doc.getElementById('projectSource').textContent} / ${doc.getElementById('projectSourceType').textContent} / ${doc.getElementById('projectSyncState').textContent} / ${doc.getElementById('projectLastScanned').textContent}`);
   if (doc.getElementById('rescanNow').disabled || doc.getElementById('changeSource').disabled || doc.getElementById('openBuildPdf').disabled || doc.getElementById('exportManifestButton').disabled || doc.getElementById('reviewReconciliation').disabled) throw new Error('A Project panel action is disabled for a loaded folder project');
-  if (!doc.getElementById('projectRemoved').hidden || doc.getElementById('projectRemoved').textContent) throw new Error('The removed-specs line should stay empty until synced folders exist');
+  if (!doc.getElementById('projectRemoved').hidden || doc.getElementById('projectRemoved').textContent) throw new Error('The removed-specs line should stay empty after the first scan of a project');
+  const firstSyncRecord = JSON.parse(dom.window.localStorage.getItem('spec-navigator-projects-v2'))?.[firstProjectId];
+  if (!firstSyncRecord || Object.keys(firstSyncRecord.snapshot).length !== 5 || firstSyncRecord.unseen.length || !(firstSyncRecord.lastScannedAt > 0)) throw new Error(`The first scan did not store a 5-spec snapshot with nothing unseen: ${JSON.stringify(firstSyncRecord)}`);
+  if (doc.querySelector('#viewerSpecSpacer .spec-updated-dot') || doc.getElementById('statusNotice').textContent.includes('updated')) throw new Error('The first scan of a project flagged specs as updated');
   if (!projectPanel.textContent.includes('For a OneDrive or SharePoint folder, right-click it in File Explorer and choose Always keep on this device.')) throw new Error('The Project panel is missing the OneDrive help note');
   const welcomeRuleIds = ['includeRuleDat','includeRuleApp','includeRuleHyphen','includeRuleTbl'];
   const panelRuleIds = ['panelRuleDat','panelRuleApp','panelRuleHyphen','panelRuleTbl'];
@@ -359,7 +387,18 @@ function makeDirectoryHandle(window, entries, rootName = 'Demo') {
       input.dispatchEvent(new dom.window.Event('change',{bubbles:true}));
     }
   };
+  // An optional-file change rescans in place: no host close/reopen, and the find bar keeps its results.
+  doc.getElementById('findToggle').click();
+  const ruleFindInput = doc.getElementById('viewerDocSearch');
+  ruleFindInput.value = 'needle';
+  keydown(ruleFindInput, { key:'Enter' });
+  await waitFor(() => doc.getElementById('viewerFindStatus').textContent === '1 of 3', 'find results before an optional-file change');
+  const closesBeforeRules = hostCalls('close').length;
+  const opensBeforeRules = hostCalls('open').length;
   setPanelRules(true);
+  if (hostCalls('close').length !== closesBeforeRules || hostCalls('open').length !== opensBeforeRules) throw new Error('An optional-file change closed or reopened the viewer');
+  if (doc.getElementById('findBar').hidden || qa.viewerSnapshot().textMatches.length !== 3 || doc.getElementById('viewerFindStatus').textContent !== '1 of 3' || ruleFindInput.value !== 'needle') throw new Error(`An optional-file change dropped the find bar or its results: ${doc.getElementById('viewerFindStatus').textContent}`);
+  if (doc.querySelector('#viewerSpecSpacer .spec-updated-dot') || doc.getElementById('statusNotice').textContent.includes('updated')) throw new Error('An optional-file change flagged specs as updated');
   if (projectCountValues() !== '4,2,8,2,1') throw new Error(`Selected optional files were not included with duplicates preserved: ${projectCountValues()}`);
   if (doc.body.dataset.view !== 'viewer' || projectPanel.hidden) throw new Error('An optional-file change in the Project panel left the viewer or closed the panel');
   if (!welcomeRuleIds.every(id => doc.getElementById(id).checked)) throw new Error('The welcome checkboxes did not follow the Project panel');
@@ -367,7 +406,11 @@ function makeDirectoryHandle(window, entries, rootName = 'Demo') {
   setPanelRules(false);
   if (projectCountValues() !== '4,2,3,2,6') throw new Error(`Default optional exclusions were not restored: ${projectCountValues()}`);
   if (welcomeRuleIds.some(id => doc.getElementById(id).checked) || doc.getElementById('filterCount').textContent !== '5 / 5') throw new Error('Clearing the panel checkboxes did not restore the welcome checkboxes and the sidebar');
-  await waitFor(() => qa.viewerSnapshot().selectedIndex === 0 && qa.viewerSnapshot().pages === 12, 'the open spec reopens after an optional-file rescan');
+  if (qa.viewerSnapshot().selectedIndex !== 0 || qa.viewerSnapshot().pages !== 12 || hostCalls('close').length !== closesBeforeRules || hostCalls('open').length !== opensBeforeRules) throw new Error('The open spec did not stay open through optional-file rescans');
+  if (qa.viewerSnapshot().textMatches.length !== 3 || doc.querySelector('#viewerSpecSpacer .spec-updated-dot') || !doc.getElementById('specChangedBanner').hidden) throw new Error('Optional-file rescans lost the find results, flagged a spec or raised the changed-spec banner');
+  ruleFindInput.value = '';
+  ruleFindInput.dispatchEvent(new dom.window.Event('search', { bubbles:true }));
+  doc.getElementById('findClose').click();
 
   doc.getElementById('openBuildPdf').click();
   const buildDialog = doc.getElementById('buildPdfDialog');
@@ -488,7 +531,7 @@ function makeDirectoryHandle(window, entries, rootName = 'Demo') {
   const filterCount = () => doc.getElementById('filterCount').textContent;
   const visibleSpecRows = () => [...doc.querySelectorAll('#viewerSpecSpacer .viewer-spec-row')];
   if (doc.getElementById('statusCount').textContent !== '5 specs') throw new Error(`Status bar spec count is wrong: ${doc.getElementById('statusCount').textContent}`);
-  if (doc.getElementById('statusSync').textContent !== '● Folder') throw new Error(`Status bar source state is wrong for a folder project: ${doc.getElementById('statusSync').textContent}`);
+  if (doc.getElementById('statusSync').textContent !== '● Synced' || !doc.getElementById('statusSync').classList.contains('ok')) throw new Error(`Status bar sync state is wrong for a folder project: ${doc.getElementById('statusSync').textContent}`);
   if (doc.getElementById('statusPath').textContent !== 'Demo' || doc.getElementById('statusPath').title !== 'Demo') throw new Error(`Status bar does not show the project source path: ${doc.getElementById('statusPath').textContent}`);
   if (doc.getElementById('statusNotice').textContent !== '') throw new Error('Status bar notice is not empty');
   if (filterCount() !== '5 / 5') throw new Error(`Sidebar filter count is wrong: ${filterCount()}`);
@@ -988,16 +1031,29 @@ function makeDirectoryHandle(window, entries, rootName = 'Demo') {
   await waitFor(() => doc.body.dataset.view === 'viewer' && qa.viewerSnapshot().pages === 12, 'viewer reopen from the recent list');
   if (doc.title !== 'Demo \u2014 Spec Navigator') throw new Error(`Reopening the viewer did not restore the window title: ${doc.title}`);
   if (!findBar.hidden) throw new Error('The find bar stayed open across Close project');
-  // Rescan now re-reads the folder through the reopen path; Change source… picks a new folder under the same identity.
-  const opensBeforeRescan = hostCalls('open').length;
-  doc.getElementById('statusPath').click();
-  doc.getElementById('rescanNow').click();
-  await waitFor(() => hostCalls('open').length > opensBeforeRescan && doc.body.dataset.view === 'viewer' && qa.viewerSnapshot().pages === 12, 'Rescan now reloads the folder');
+  // Rescan now re-reads the open folder in place (no reopen); Change source… picks a new folder under the same identity.
+  const statusSync = doc.getElementById('statusSync');
   const projectEntries = () => JSON.parse(dom.window.localStorage.getItem('spec-navigator-preferences-v1')).recentProjects || [];
+  const syncRecord = () => JSON.parse(dom.window.localStorage.getItem('spec-navigator-projects-v2'))?.[firstProjectId];
+  const rescanFromPanel = async label => {
+    if (projectPanel.hidden) doc.getElementById('statusPath').click();
+    doc.getElementById('rescanNow').click();
+    if (statusSync.textContent !== '● Scanning…') throw new Error(`Rescan now did not show the scanning state (${label}): ${statusSync.textContent}`);
+    await waitFor(() => statusSync.textContent !== '● Scanning…', `rescan finished (${label})`);
+  };
+  const opensBeforeRescan = hostCalls('open').length;
+  const closesBeforeRescan = hostCalls('close').length;
+  await rescanFromPanel('unchanged folder');
+  if (statusSync.textContent !== '● Synced' || hostCalls('open').length !== opensBeforeRescan || hostCalls('close').length !== closesBeforeRescan || doc.body.dataset.view !== 'viewer' || qa.viewerSnapshot().pages !== 12) throw new Error('Rescan now did not rescan in place');
+  if (projectPanel.hidden || doc.getElementById('projectSyncState').textContent !== 'Synced' || doc.getElementById('projectLastScanned').textContent !== 'Just now') throw new Error('Rescan now closed the panel or did not update its sync rows');
   if (projectEntries().length !== 1 || projectEntries()[0].projectId !== firstProjectId) throw new Error('Rescan now changed the project identity');
+  doc.getElementById('projectPanelClose').click();
   const demoPicker = dom.window.showDirectoryPicker;
+  let liveFolder = null;
   const changeSourceTo = async rootName => {
-    dom.window.showDirectoryPicker = async () => makeDirectoryHandle(dom.window, pkg.entries, rootName);
+    // The same files under another folder name: a moved copy of the project.
+    const movedEntries = pkg.entries.map(entry => ({ ...entry, path:entry.path.replace(/^Demo\//, `${rootName}/`) }));
+    dom.window.showDirectoryPicker = async () => (liveFolder = makeDirectoryHandle(dom.window, movedEntries, rootName));
     const opensBefore = hostCalls('open').length;
     doc.getElementById('statusPath').click();
     doc.getElementById('changeSource').click();
@@ -1007,6 +1063,120 @@ function makeDirectoryHandle(window, entries, rootName = 'Demo') {
   await changeSourceTo('Moved');
   if (projectEntries().length !== 1 || projectEntries()[0].projectId !== firstProjectId || projectEntries()[0].path !== 'Moved') throw new Error(`Change source… did not keep the project identity: ${JSON.stringify(projectEntries())}`);
   await changeSourceTo('Demo');
+  if (doc.querySelector('#viewerSpecSpacer .spec-updated-dot') || syncRecord().unseen.length) throw new Error(`Change source… to a moved copy flagged specs as updated: ${JSON.stringify(syncRecord().unseen)}`);
+
+  // Synced folder (§5.5): rescans notice new revisions and never pull the open document away.
+  const generalRow = () => doc.querySelector('#viewerSpecSpacer [data-viewer-index="0"]');
+  const generalFolderPath = 'DIVISION 01 - General Requirements/01_23_45_67 (12345) General.pdf';
+  const generalBytes = pkg.entries.find(entry => entry.path === generalPdfPath).bytes;
+  const banner = doc.getElementById('specChangedBanner');
+  const noticeText = () => doc.getElementById('statusNotice').textContent;
+  doc.querySelector('#viewerSpecSpacer [data-viewer-index="1"]').click();
+  await waitFor(() => qa.viewerSnapshot().selectedIndex === 1 && qa.viewerSnapshot().pages === 12, 'a spec other than General is open');
+  removeFakeFile(liveFolder, generalFolderPath);
+  putFakeFile(dom.window, liveFolder, 'DIVISION 01 - General Requirements/01_23_45_67 (12345) r2 General.pdf', generalBytes);
+  let opensBeforeSwap = hostCalls('open').length;
+  await rescanFromPanel('General r2');
+  doc.getElementById('projectPanelClose').click();
+  if (!generalRow().querySelector('.spec-updated-dot') || !noticeText().includes('1 updated spec') || noticeText().includes('1 updated specs')) throw new Error(`A new r2 file did not flag General: ${noticeText()}`);
+  if (doc.querySelectorAll('#viewerSpecSpacer .spec-updated-dot').length !== 1 || JSON.stringify(syncRecord().unseen) !== '["01_23_45_67"]') throw new Error(`The rescan flagged the wrong specs: ${JSON.stringify(syncRecord().unseen)}`);
+  if (hostCalls('open').length !== opensBeforeSwap || qa.viewerSnapshot().selectedIndex !== 1 || !banner.hidden) throw new Error('A rescan that changed another spec disturbed the open document');
+  doc.getElementById('reviewUpdates').click();
+  if (filterCount() !== '1 / 5' || doc.getElementById('reviewChip').hidden || !doc.getElementById('reviewChip').textContent.includes('Updated · 1')) throw new Error(`Review did not filter the list to the updated spec: ${filterCount()}`);
+  generalRow().click();
+  await waitFor(() => qa.viewerSnapshot().selectedIndex === 0 && qa.viewerSnapshot().pages === 12, 'opening the updated General spec');
+  if (generalRow().querySelector('.spec-updated-dot') || noticeText().includes('updated') || syncRecord().unseen.length) throw new Error(`Opening General did not clear its dot and the notice: ${noticeText()}`);
+  if (filterCount() !== '1 / 5') throw new Error('Opening a reviewed spec dropped it from the Review list');
+  doc.getElementById('reviewChip').click();
+  if (filterCount() !== '5 / 5' || !doc.getElementById('reviewChip').hidden) throw new Error('The Updated chip did not clear the Review filter');
+  // With General open, a newer file shows the banner instead of reloading; Reload keeps the page.
+  const pageInput = doc.getElementById('viewerPageInput');
+  pageInput.value = '5';
+  pageInput.dispatchEvent(new dom.window.Event('change', { bubbles:true }));
+  await waitFor(() => qa.viewerSnapshot().currentPage === 4, 'General on page 5');
+  removeFakeFile(liveFolder, 'DIVISION 01 - General Requirements/01_23_45_67 (12345) r2 General.pdf');
+  putFakeFile(dom.window, liveFolder, 'DIVISION 01 - General Requirements/01_23_45_67 (12345) r3 General.pdf', generalBytes);
+  opensBeforeSwap = hostCalls('open').length;
+  const closesBeforeSwap = hostCalls('close').length;
+  await rescanFromPanel('General r3 while open');
+  doc.getElementById('projectPanelClose').click();
+  if (banner.hidden || banner.textContent !== 'A newer version of this spec is available·Reload' || doc.getElementById('specChangedReload').hidden) throw new Error(`The changed-spec banner did not appear: ${banner.hidden} ${banner.textContent}`);
+  if (hostCalls('open').length !== opensBeforeSwap || hostCalls('close').length !== closesBeforeSwap || qa.viewerSnapshot().currentPage !== 4 || qa.viewerSnapshot().selectedIndex !== 0) throw new Error('The open spec was reloaded or moved without Reload');
+  if (!generalRow().querySelector('.spec-updated-dot') || !noticeText().includes('1 updated spec')) throw new Error('The open spec’s new file was not flagged');
+  doc.getElementById('specChangedReload').click();
+  await waitFor(() => hostCalls('open').length === opensBeforeSwap + 1 && qa.viewerSnapshot().pages === 12, 'Reload opens the new file');
+  if (hostCalls('open').at(-1).opts.page !== 5 || !banner.hidden || generalRow().querySelector('.spec-updated-dot') || noticeText().includes('updated')) throw new Error(`Reload did not keep the page or clear the banner and flag: ${JSON.stringify(hostCalls('open').at(-1).opts)}`);
+  // The open spec leaving the folder keeps it open with a note; it is listed as removed in the panel.
+  removeFakeFile(liveFolder, 'DIVISION 01 - General Requirements/01_23_45_67 (12345) r3 General.pdf');
+  opensBeforeSwap = hostCalls('open').length;
+  await rescanFromPanel('General removed');
+  if (banner.hidden || doc.getElementById('specChangedText').textContent !== 'This spec is no longer in the folder' || !doc.getElementById('specChangedReload').hidden || qa.viewerSnapshot().selectedIndex !== -1 || qa.viewerSnapshot().pages !== 12 || hostCalls('open').length !== opensBeforeSwap) throw new Error(`A removed open spec was not kept open with the removed note: ${banner.textContent}`);
+  if (doc.getElementById('statusCount').textContent !== '4 specs' || filterCount() !== '4 / 4' || !doc.getElementById('projectRemoved').textContent.includes('01 23 45 67') || doc.getElementById('projectRemoved').hidden) throw new Error(`The removed spec was not dropped from the list and reported: ${doc.getElementById('projectRemoved').textContent}`);
+  if (noticeText().includes('updated')) throw new Error('A removed spec was counted as updated');
+  putFakeFile(dom.window, liveFolder, generalFolderPath, generalBytes);
+  await rescanFromPanel('General restored');
+  doc.getElementById('projectPanelClose').click();
+  if (banner.hidden || doc.getElementById('specChangedReload').hidden || qa.viewerSnapshot().selectedIndex !== 0 || !doc.getElementById('projectRemoved').hidden) throw new Error('A restored spec did not offer Reload or stayed listed as removed');
+  doc.getElementById('specChangedReload').click();
+  await waitFor(() => banner.hidden && qa.viewerSnapshot().pages === 12 && !noticeText().includes('updated'), 'Reload of the restored General spec');
+  // Optional-file rule changes rescan without flagging anything.
+  const tblRule = doc.getElementById('panelRuleTbl');
+  for (const checked of [true, false]) {
+    tblRule.checked = checked;
+    tblRule.dispatchEvent(new dom.window.Event('change', { bubbles:true }));
+    if (doc.querySelector('#viewerSpecSpacer .spec-updated-dot') || noticeText().includes('updated') || syncRecord().unseen.length) throw new Error('Toggling the TBL rule flagged specs as updated');
+  }
+  if (doc.getElementById('statusCount').textContent !== '5 specs') throw new Error('Toggling the TBL rule did not restore the list');
+  // Folder unavailable (OneDrive offline): amber state, last good list and open document kept, retry later.
+  const folderValues = liveFolder.values;
+  liveFolder.values = async function* values() { throw new dom.window.DOMException('The folder is offline', 'NotFoundError'); };
+  opensBeforeSwap = hostCalls('open').length;
+  await rescanFromPanel('folder unavailable');
+  if (statusSync.textContent !== '● Folder unavailable' || !statusSync.classList.contains('warn') || doc.getElementById('projectSyncState').textContent !== 'Folder unavailable') throw new Error(`An unreadable folder did not show the unavailable state: ${statusSync.textContent}`);
+  if (doc.getElementById('statusCount').textContent !== '5 specs' || qa.viewerSnapshot().pages !== 12 || hostCalls('open').length !== opensBeforeSwap || doc.body.dataset.view !== 'viewer') throw new Error('An unavailable folder dropped the list or the open document');
+  liveFolder.values = folderValues;
+  await rescanFromPanel('folder back');
+  doc.getElementById('projectPanelClose').click();
+  if (statusSync.textContent !== '● Synced' || statusSync.classList.contains('warn')) throw new Error('The sync state did not recover after the folder came back');
+  // The browser rescans on window focus, at most once every 10 s.
+  dom.window.dispatchEvent(new dom.window.Event('focus'));
+  if (statusSync.textContent !== '● Synced') throw new Error('Window focus rescanned within 10 s of the last scan');
+  const realDateNow = dom.window.Date.now;
+  dom.window.Date.now = () => realDateNow() + 11000;
+  dom.window.dispatchEvent(new dom.window.Event('focus'));
+  dom.window.Date.now = realDateNow;
+  if (statusSync.textContent !== '● Scanning…') throw new Error('Window focus did not rescan the folder');
+  await waitFor(() => statusSync.textContent === '● Synced', 'focus rescan');
+  // A slow (online-only) read shows the OneDrive state on the page skeleton.
+  putFakeFile(dom.window, liveFolder, generalFolderPath, generalBytes, { delayMs:1500 });
+  await rescanFromPanel('slow General');
+  doc.getElementById('projectPanelClose').click();
+  doc.querySelector('#viewerSpecSpacer [data-viewer-index="1"]').click();
+  await waitFor(() => qa.viewerSnapshot().selectedIndex === 1 && qa.viewerSnapshot().pages === 12, 'leave General before the slow read');
+  generalRow().click();
+  await waitFor(() => doc.getElementById('viewerLoading').textContent.includes('Opening 01_23_45_67'), 'page skeleton while General opens');
+  if (!doc.querySelector('#viewerLoading .viewer-skeleton-page') || doc.getElementById('viewerLoading').hidden) throw new Error('Opening a spec did not show the page skeleton');
+  await waitFor(() => doc.getElementById('viewerLoading').textContent.includes('Downloading from OneDrive'), 'Downloading from OneDrive on a slow read');
+  await waitFor(() => qa.viewerSnapshot().selectedIndex === 0 && qa.viewerSnapshot().pages === 12 && doc.getElementById('viewerLoading').hidden, 'slow General finishes opening');
+  putFakeFile(dom.window, liveFolder, generalFolderPath, generalBytes);
+  await rescanFromPanel('General fast again');
+  doc.getElementById('projectPanelClose').click();
+  // A scan still reading when the project closes is discarded.
+  const scannedAtBeforeClose = syncRecord().lastScannedAt;
+  const opensBeforeClose = hostCalls('open').length;
+  let slowListingDone = false;
+  liveFolder.values = async function* values() { await new Promise(resolve => setTimeout(resolve, 150)); yield* folderValues.call(liveFolder); slowListingDone = true; };
+  doc.getElementById('statusPath').click();
+  doc.getElementById('rescanNow').click();
+  if (statusSync.textContent !== '● Scanning…') throw new Error('The slow rescan did not start');
+  doc.getElementById('projectSwitcher').click();
+  projectMenu.querySelector('[data-project-action="close"]').click();
+  await waitFor(() => slowListingDone, 'the slow listing finishes after Close project');
+  await new Promise(resolve => setTimeout(resolve, 50));
+  liveFolder.values = folderValues;
+  if (doc.body.dataset.view !== 'welcome' || syncRecord().lastScannedAt !== scannedAtBeforeClose || hostCalls('open').length !== opensBeforeClose || statusSync.textContent === '● Scanning…') throw new Error(`A scan that finished after Close project touched the closed project: ${doc.body.dataset.view} ${statusSync.textContent}`);
+  doc.querySelector('#recentList [data-project-id]').dispatchEvent(new dom.window.MouseEvent('dblclick', { bubbles:true }));
+  await waitFor(() => doc.body.dataset.view === 'viewer' && qa.viewerSnapshot().pages === 12, 'reopen after the synced-folder checks');
   keydown(doc, { key:'f', ctrlKey:true });
   findScopeButton('all').click();
   documentSearch.value = 'needle';
@@ -1089,10 +1259,11 @@ function makeDirectoryHandle(window, entries, rootName = 'Demo') {
   console.log('Lossless stream deduplication: PASS');
   console.log('In-app Spec Viewer: PASS (pdf.js viewer host, close-before-open spec switching, virtualized 500-spec contents, opt-in all-spec sequential search, bounded PDF loading)');
   console.log('Merged viewer bar: PASS (mockup item order, project switcher menu with Project details… and Close project, focus moves into popovers, ⋯ menu theme/reconciliation/audit/build/shortcuts, Ctrl+F find toggle, uniform 30px icons, no drag region in the browser)');
-  console.log('Project panel: PASS (no dashboard, opens from Project details… and the status bar path, counts 4/2/3/2/6, source/sync/last scanned, synced optional-file checkboxes rescan in place, audit dialog tabs and CSV, build dialog, Rescan now and Change source… keep the project identity, Esc/outside/× close with focus return)');
+  console.log('Project panel: PASS (no dashboard, opens from Project details… and the status bar path, counts 4/2/3/2/6, source/sync/last scanned, synced optional-file checkboxes rescan in place, audit dialog tabs and CSV, build dialog, Rescan now rescans in place and Change source… keeps the project identity, Esc/outside/× close with focus return)');
   console.log('Shortcut overlay: PASS (⋯ → Keyboard shortcuts and ?, lists every §5.8 shortcut, Esc closes, blocks keys behind it, ? while typing is ignored)');
   console.log('Sidebar: PASS (Ctrl+P search by spaced number, Enter opens, filter chips with Match all/any, shown/total count, empty state with Clear, [ ] in filtered order, resizable 240–420 px, narrow overlay)');
-  console.log('Status bar: PASS (source state, project source path, spec count)');
+  console.log('Status bar: PASS (● Synced / Scanning… / amber Folder unavailable, project source path, spec count)');
+  console.log('Synced folder: PASS (first scan flags nothing, r2 swap flags one spec with a dot and "1 updated spec · Review", Review filter, opening clears, open-spec change shows the Reload banner without reopening and Reload keeps the page, removed open spec stays with a note and is listed as removed, rule changes rescan in place without flagging, unavailable folder keeps the list, focus rescan throttled to 10 s, slow read shows Downloading from OneDrive, a scan after Close project is discarded)');
   console.log('pdf.js rendering: PASS (33.5 MP canvas cap, no custom output scale, no translateX(-50%) pages, inline open error with Copy path)');
   console.log('Highlighter: PASS (v1.0.4 migration to project + spec number in yellow, H and color dropdown, selection to text-content rects equal to find-hit rects, one highlight per page, layer below the text layer with multiply, click and right-click popover recolor/delete, scanned spec disabled, revision re-anchoring with unplaced notice)');
   console.log('Viewer QoL: PASS (visible scroll rail, sidebar toggle, Escape keeps the viewer open, Close project returns to welcome)');

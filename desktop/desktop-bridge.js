@@ -1,7 +1,7 @@
 import { basename as pathBasename, join } from '@tauri-apps/api/path';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import { open } from '@tauri-apps/plugin-dialog';
-import { readDir, readFile, stat } from '@tauri-apps/plugin-fs';
+import { readDir, readFile, stat, watch } from '@tauri-apps/plugin-fs';
 import { relaunch } from '@tauri-apps/plugin-process';
 import { check } from '@tauri-apps/plugin-updater';
 
@@ -16,27 +16,37 @@ function mimeType(name) {
   })[extension] || 'application/octet-stream';
 }
 
+function timeOf(value) {
+  const time = value instanceof Date ? value.getTime() : Number(value);
+  return Number.isFinite(time) && time > 0 ? time : 0;
+}
+
+// Lists a folder tree with stat only (bytes are read when a spec opens). Each `join`/`stat` is an IPC
+// round trip, so a directory's entries are resolved concurrently, then kept in listing order.
 async function collectFiles(rootPath, currentPath, relativeParent, output) {
-  const entries = await readDir(currentPath);
-  for (const entry of entries) {
-    if (entry.isSymlink) continue;
+  const entries = (await readDir(currentPath)).filter(entry => !entry.isSymlink && (entry.isDirectory || entry.isFile));
+  const resolved = await Promise.all(entries.map(async entry => {
     const absolutePath = await join(currentPath, entry.name);
+    const details = entry.isFile ? await stat(absolutePath) : null;
+    return {entry, absolutePath, details};
+  }));
+  for (const {entry, absolutePath, details} of resolved) {
     const relativePath = relativeParent ? `${relativeParent}/${entry.name}` : entry.name;
     if (entry.isDirectory) {
       await collectFiles(rootPath, absolutePath, relativePath, output);
-    } else if (entry.isFile) {
-      const details = await stat(absolutePath);
-      output.push({
-        name:entry.name,
-        size:Number(details.size || 0),
-        type:mimeType(entry.name),
-        __relativePath:relativePath,
-        arrayBuffer:async () => {
-          const bytes = await readFile(absolutePath);
-          return bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength);
-        }
-      });
+      continue;
     }
+    output.push({
+      name:entry.name,
+      size:Number(details.size || 0),
+      lastModified:timeOf(details.mtime),
+      type:mimeType(entry.name),
+      __relativePath:relativePath,
+      arrayBuffer:async () => {
+        const bytes = await readFile(absolutePath);
+        return bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength);
+      }
+    });
   }
   return output;
 }
@@ -75,6 +85,29 @@ async function readDirectory(path) {
   return collectFiles(path, path, name, []);
 }
 
+// A missing path (folder moved, OneDrive not running) resolves {exists:false}; other failures reject.
+async function statPath(path) {
+  try {
+    const details = await stat(path);
+    return {exists:true, mtime:timeOf(details.mtime), size:Number(details.size || 0)};
+  } catch (error) {
+    if (/not found|no such file|cannot find|os error [23]\b/i.test(String(error?.message || error || ''))) return {exists:false, mtime:0, size:0};
+    throw error;
+  }
+}
+
+// Reads (opening a PDF, OneDrive hydrating a file) can raise access events; they are not changes.
+function isAccessEvent(event) {
+  return Boolean(event?.type && typeof event.type === 'object' && 'access' in event.type);
+}
+
+// Recursive, debounced by the plugin (500 ms); the app debounces again before it rescans.
+// Resolves to a function that stops watching.
+async function watchDirectory(path, onChange) {
+  const unwatch = await watch(path, event => { if (!isAccessEvent(event)) onChange(); }, {recursive:true, delayMs:500});
+  return () => { unwatch(); };
+}
+
 async function checkForUpdate() {
   pendingUpdate = await check();
   if (!pendingUpdate) return null;
@@ -106,6 +139,8 @@ globalThis.__SPEC_NAVIGATOR_DESKTOP__ = Object.freeze({
   chooseZip,
   readDirectory,
   readZipFile,
+  statPath,
+  watchDirectory,
   checkForUpdate,
   installUpdate
 });

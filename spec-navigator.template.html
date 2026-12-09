@@ -427,6 +427,8 @@
     .filter-chip svg { flex:none; width:9px; height:9px; }
     .filter-chip-clear { flex:none; width:15px; height:15px; margin-right:-4px; display:grid; place-items:center; border-radius:4px; }
     .filter-chip-clear:hover { background:var(--tint-line); }
+    .filter-chip[hidden] { display:none; }
+    .review-chip .filter-chip-label::before { content:""; display:inline-block; width:6px; height:6px; margin-right:5px; border-radius:50%; background:var(--ok); vertical-align:1px; }
     .filter-count { margin-left:auto; padding-left:4px; color:var(--faint); font-family:var(--font-mono); font-size:10.5px; white-space:nowrap; }
     .viewer-spec-list { flex:1; min-height:0; overflow:auto; position:relative; overscroll-behavior:contain; scrollbar-gutter:stable; scrollbar-width:thin; scrollbar-color:var(--line) transparent; }
     .viewer-spec-list::-webkit-scrollbar { width:8px; }
@@ -498,6 +500,8 @@
     .search-progress[hidden] { display:none; }
     .status-bar { flex:none; height:26px; display:flex; align-items:center; gap:16px; padding:0 12px; background:var(--chrome); border-top:1px solid var(--line); color:var(--faint); font-size:11.5px; white-space:nowrap; overflow:hidden; }
     .status-sync { flex:none; color:var(--muted); }
+    .status-sync.ok { color:var(--ok); }
+    .status-sync.warn { color:var(--warn); }
     .status-sync:empty, .status-notice:empty { display:none; }
     .status-path { flex:0 1 auto; min-width:0; height:20px; display:flex; align-items:center; margin:0 -6px; padding:0 6px; border:0; border-radius:5px; background:transparent; color:inherit; font-family:var(--font-mono); font-size:11px; }
     .status-path:empty { display:none; }
@@ -506,7 +510,24 @@
     .status-path-head { flex:0 1 auto; min-width:2ch; overflow:hidden; text-overflow:ellipsis; }
     .status-path-tail { flex:none; max-width:420px; overflow:hidden; text-overflow:ellipsis; }
     .status-count { flex:none; }
-    .status-notice { flex:none; margin-left:auto; color:var(--ink); }
+    .status-notice { flex:none; margin-left:auto; display:flex; align-items:center; gap:14px; color:var(--ink); }
+    .status-notice-part { display:inline-flex; align-items:center; }
+    .status-updates { height:20px; padding:0 0 0 8px; border:1px solid color-mix(in srgb, var(--ok) 32%, transparent); border-radius:5px; background:color-mix(in srgb, var(--ok) 12%, transparent); }
+    .status-updates-mark { margin-right:6px; color:var(--ok); }
+    .status-updates .status-notice-button { height:18px; margin-left:2px; }
+    .pp-row dd.warn { color:var(--warn); }
+    .spec-changed-banner { position:absolute; top:12px; left:50%; z-index:7; transform:translateX(-50%); max-width:calc(100% - 40px); height:32px; display:flex; align-items:center; gap:8px; padding:0 6px 0 12px; border:1px solid var(--tint-line); border-radius:8px; background:var(--side); box-shadow:var(--shadow); color:var(--ink); font-size:12.5px; white-space:nowrap; }
+    .spec-changed-banner[hidden] { display:none; }
+    .spec-changed-banner::before { content:""; flex:none; width:7px; height:7px; border-radius:50%; background:var(--accent); }
+    .spec-changed-banner.removed { padding-right:12px; border-color:var(--warn-line); }
+    .spec-changed-banner.removed::before { background:var(--warn); }
+    #viewerApp:not(.find-closed) .spec-changed-banner { top:60px; }
+    #specChangedText { min-width:0; overflow:hidden; text-overflow:ellipsis; }
+    #specChangedSep { color:var(--faint); }
+    #specChangedSep[hidden], #specChangedReload[hidden] { display:none; }
+    #specChangedReload { height:24px; padding:0 9px; border:0; border-radius:6px; background:var(--tint); color:var(--accent); font:inherit; font-weight:600; }
+    #specChangedReload:hover { background:var(--hover); }
+    #specChangedReload:focus-visible { outline:2px solid var(--accent); outline-offset:-2px; }
     .zoom-popover { position:fixed; z-index:60; min-width:132px; padding:4px; background:var(--bg); border:1px solid var(--line); border-radius:9px; box-shadow:0 10px 28px rgba(0,0,0,.28); font-family:var(--font-sans); }
     .zoom-popover[hidden] { display:none; }
     .zoom-item { display:flex; align-items:center; gap:8px; width:100%; height:28px; padding:0 10px 0 6px; border:0; border-radius:6px; background:transparent; color:var(--ink); font:inherit; font-size:12px; text-align:left; cursor:pointer; }
@@ -551,6 +572,16 @@
     .viewer-loading, .spec-open-error { position:absolute; inset:0 14px 0 0; display:grid; place-items:center; padding:30px; text-align:center; color:var(--muted); background:var(--doc); z-index:2; }
     .viewer-loading[hidden], .spec-open-error[hidden] { display:none; }
     .viewer-loading strong, .spec-open-error strong { display:block; color:var(--ink); font-size:17px; margin-bottom:6px; }
+    .viewer-loading.is-skeleton { padding:12px 0 20px; place-items:start center; overflow:hidden; }
+    .viewer-skeleton { display:flex; flex-direction:column; align-items:center; gap:14px; }
+    .viewer-skeleton-page { height:min(720px, calc(100vh - 150px)); aspect-ratio:8.5 / 11; max-width:calc(100vw - 80px); display:flex; flex-direction:column; gap:14px; padding:9% 11%; border:1px solid var(--line); border-radius:3px; background:var(--side); animation:viewer-skeleton-pulse 1.6s ease-in-out infinite; }
+    .viewer-skeleton-line { display:block; height:8px; border-radius:4px; background:var(--line); }
+    .viewer-skeleton-line:first-child { width:46%; height:12px; margin-bottom:10px; }
+    .viewer-skeleton-line:nth-child(3n) { width:82%; }
+    .viewer-skeleton-line:nth-child(4n) { width:64%; }
+    .viewer-skeleton-caption { color:var(--muted); font-size:12px; line-height:1.5; }
+    .viewer-skeleton-caption strong { margin:0; font-size:13px; font-weight:600; }
+    @keyframes viewer-skeleton-pulse { 50% { opacity:.55; } }
     .spec-open-error-card { max-width:min(640px, 100%); display:grid; gap:8px; justify-items:center; }
     .spec-open-error-name { color:var(--ink); font-weight:720; overflow-wrap:anywhere; }
     .spec-open-error-path { max-width:100%; padding:6px 9px; border:1px solid var(--line); border-radius:7px; background:var(--ctl); color:var(--muted); font-family:var(--font-mono); font-size:11px; overflow-wrap:anywhere; user-select:text; }
@@ -606,6 +637,7 @@
     }
     @media (prefers-reduced-motion: reduce) {
       .project-panel { animation:none; }
+      .viewer-skeleton-page { animation:none; }
       .build-track-fill { transition:none; }
     }
   </style>
@@ -811,6 +843,7 @@
         <h3 id="ppSourceTitle" class="pp-label">Source</h3>
         <code id="projectSource" class="pp-path"></code>
         <dl class="pp-rows">
+          <div class="pp-row"><dt>Type</dt><dd id="projectSourceType"></dd></div>
           <div class="pp-row"><dt>Sync</dt><dd id="projectSyncState"></dd></div>
           <div class="pp-row"><dt>Last scanned</dt><dd id="projectLastScanned"></dd></div>
         </dl>
@@ -879,6 +912,7 @@
               <button class="filter-chip" type="button" data-facet="division" aria-haspopup="dialog" aria-expanded="false" aria-controls="facetPopover"></button>
               <button class="filter-chip" type="button" data-facet="source" aria-haspopup="dialog" aria-expanded="false" aria-controls="facetPopover"></button>
               <button class="filter-chip" type="button" data-facet="section" aria-haspopup="dialog" aria-expanded="false" aria-controls="facetPopover"></button>
+              <button id="reviewChip" class="filter-chip on review-chip" type="button" title="Showing only updated specs · Show all" hidden><span class="filter-chip-label">Updated</span><span class="filter-chip-clear" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6"><path d="m3 3 6 6M9 3 3 9"/></svg></span></button>
               <span id="filterCount" class="filter-count" title="Specs shown / included">0 / 0</span>
             </div>
           </div>
@@ -902,6 +936,7 @@
               <button id="viewerSearchSummary" class="find-text" type="button" title="Show every occurrence with sentence context" disabled>Summary</button>
               <button id="findClose" class="find-icon" type="button" aria-label="Close find" title="Close (Esc)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m7 7 10 10M17 7 7 17"/></svg></button>
             </div>
+            <div id="specChangedBanner" class="spec-changed-banner" role="status" hidden><span id="specChangedText">A newer version of this spec is available</span><span id="specChangedSep" aria-hidden="true">·</span><button id="specChangedReload" type="button">Reload</button></div>
             <div id="zoomHud" class="zoom-hud" role="status" aria-live="polite" aria-atomic="true">100%</div>
             <div id="viewerLoading" class="viewer-loading"><div><strong>Choose a specification</strong>Use the searchable contents to start browsing.</div></div>
             <div id="specOpenError" class="spec-open-error" role="alert" hidden>
@@ -963,6 +998,11 @@
     const DIRECTORY_DB_NAME = 'spec-navigator-session';
     const DIRECTORY_STORE_NAME = 'handles';
     const LEGACY_DIRECTORY_KEY = 'last-directory';
+    // Per project: {snapshot, unseen, lastScannedAt} for synced-folder change detection (spec §5.5).
+    const PROJECT_SYNC_KEY = 'spec-navigator-projects-v2';
+    const RESCAN_DEBOUNCE_MS = 2000;
+    const SLOW_READ_NOTICE_MS = 1000;
+    const FOCUS_RESCAN_INTERVAL_MS = 10000;
     const DEFAULT_INCLUSION_RULES = Object.freeze({hyphen:false,dat:false,app:false,tbl:false});
     const LOCAL_CHANGELOG = /*__SPEC_NAVIGATOR_CHANGELOG__*/;
     const preferences = loadPreferences();
@@ -1003,13 +1043,20 @@
         disciplines:new Set(preferences.viewer?.searchScope?.disciplines || []), sources:new Set(preferences.viewer?.searchScope?.sources || [])
       },
       scopeMode:preferences.viewer?.scopeMode === 'or' ? 'or' : 'and', wordMode:preferences.viewer?.wordMode === 'standalone' ? 'standalone' : 'anywhere',
-      searchAll:Boolean(preferences.viewer?.searchAll), highlightMode:false, highlights:loadHighlights(), specHighlights:[], openFileKey:'',
+      searchAll:Boolean(preferences.viewer?.searchAll), highlightMode:false, highlights:loadHighlights(), specHighlights:[], openFileKey:'', openItem:null,
       highlightColor:SpecNav.isHighlightColor(preferences.highlightColor) ? preferences.highlightColor : SpecNav.DEFAULT_HIGHLIGHT_COLOR,
       highlightTextAvailable:true, highlightSaveFailed:false, editingHighlightId:'',
       scopeOptions: { divisions:[], sections:[], disciplines:[], sources:[] }, lastSearchScopeLabel: '', lastSearchSpecCount: 0,
       scrollRailRaf:0, scrollDrag:null,
       navOrder:[], navDivisions:[], stickyDivisionKey:'', navBuildRaf:0, titleWidths:new Map(), measureContext:undefined,
       matchCountCache:{source:null, length:-1, counts:new Map()}, sidebarWidth:clampSidebarWidth(preferences.viewer?.sidebarWidth), resizeDrag:null
+    };
+    // Synced-folder state for the open project. `source` is the folder that rescans read: a browser
+    // directory handle or {__desktopDirectory, path}; null for ZIPs and folders picked without a handle.
+    // `status`: 'idle' | 'synced' | 'scanning' | 'unavailable'. `reviewKeys` is the Review filter.
+    const sync = {
+      status:'idle', source:null, scheduler:null, unwatch:null, watchToken:0, scanToken:0, lastScanAt:0,
+      unseen:new Set(), removed:[], reviewKeys:null, banner:'none'
     };
     // The one open bar popover (project switcher, ⋯ menu or facet popover) and its trigger.
     let barPopover = null;
@@ -1116,7 +1163,10 @@
     el('buildPdfCancel').addEventListener('click', () => closeModalDialog(buildDialog));
     el('openBuildPdf').addEventListener('click', openBuildPdfDialog);
     el('reviewReconciliation').addEventListener('click', openExceptions);
-    el('rescanNow').addEventListener('click', rescanProject);
+    el('rescanNow').addEventListener('click', () => { rescanProject().catch(error => { if (DEBUG) console.warn('[sync] rescan failed', error); }); });
+    el('specChangedReload').addEventListener('click', reloadChangedSpec);
+    el('reviewChip').addEventListener('click', clearReviewFilter);
+    window.addEventListener('focus', handleWindowFocusRescan);
     el('changeSource').addEventListener('click', changeProjectSource);
     el('projectPanelClose').addEventListener('click', () => closeProjectPanel(true));
     el('statusPath').addEventListener('click', () => { if (projectPanel.hidden) openProjectPanel(el('statusPath')); else closeProjectPanel(true); });
@@ -1195,6 +1245,7 @@
     el('statusNotice').addEventListener('click', event => {
       const trigger = event.target.closest('#unplacedHighlightsShow');
       if (trigger) toggleUnplacedHighlights(trigger);
+      else if (event.target.closest('#reviewUpdates')) reviewUpdatedSpecs();
     });
     syncHighlightColorButton();
     el('viewerScrollRail').addEventListener('pointerdown', beginViewerScrollDrag);
@@ -1256,7 +1307,7 @@
       }
       if (saved !== !viewer.highlightSaveFailed) {
         viewer.highlightSaveFailed = !saved;
-        renderHighlightNotice();
+        renderStatusNotice();
       }
       return saved;
     }
@@ -1313,8 +1364,8 @@
       }
     }
 
-    // Re-reconciles the loaded project. From the viewer this is the panel's rescan: the viewer reopens on
-    // the same spec and page with the new list, and the panel stays open.
+    // Re-reconciles the loaded project in place: the open spec, find results, filters and sidebar
+    // position stay. Rule changes are not content updates, so the snapshot is re-taken without flagging.
     function changeInclusionRules(event) {
       const rule = event.target?.dataset?.inclusionRule;
       if (!Object.hasOwn(DEFAULT_INCLUSION_RULES,rule)) return;
@@ -1322,28 +1373,13 @@
       syncInclusionRuleControls();
       savePreferences();
       if (!state.rows.length || state.busy) return;
-      const inViewer = document.body.dataset.view === 'viewer';
-      const panelOpen = !projectPanel.hidden;
-      const panelReturnFocus = projectPanelReturnFocus;
-      if (inViewer) closeViewer();
       reconcile();
-      renderAll();
-      if (state.project) {
-        const specCount = getCompilationItems().length;
-        saveRecentProjects(recentProjects().map(entry => entry.projectId === state.project.projectId ? {...entry, specCount} : entry));
-      }
-      if (inViewer && !getCompilationItems().length) {
+      if (document.body.dataset.view === 'viewer' && !getCompilationItems().length) {
+        renderAll();
         showWelcomeError('No specification PDFs are included with these optional file choices. Tick a file type below, then open the project again.');
         return;
       }
-      if (inViewer) {
-        openViewer();
-        if (panelOpen && document.body.dataset.view === 'viewer') {
-          projectPanelReturnFocus = panelReturnFocus;
-          showProjectPanel();
-          if (projectPanel.contains(event.target)) event.target.focus();
-        }
-      }
+      applyProjectRescan({flag:false});
       toast('Optional file choices updated.');
     }
 
@@ -1391,6 +1427,48 @@
       if (!db) return;
       try { for (const projectId of projectIds) await directoryStoreRequest(db,'readwrite',store => store.delete(projectId)); }
       finally { db.close(); }
+    }
+
+    // Synced-folder records live in localStorage (jsdom and some WebViews have no IndexedDB here),
+    // one entry per projectId. Storage failures leave change detection running for this session only.
+    function readProjectSyncRecords() {
+      try {
+        const value = JSON.parse(localStorage.getItem(PROJECT_SYNC_KEY) || '{}');
+        return value && typeof value === 'object' && !Array.isArray(value) ? value : {};
+      } catch (error) {
+        if (DEBUG) console.warn('[sync] records unreadable', error);
+        return {};
+      }
+    }
+
+    function writeProjectSyncRecords(records) {
+      try { localStorage.setItem(PROJECT_SYNC_KEY,JSON.stringify(records)); }
+      catch (error) { if (DEBUG) console.warn('[sync] records not saved', error); }
+    }
+
+    function readProjectSyncRecord(projectId) {
+      const record = projectId ? readProjectSyncRecords()[projectId] : null;
+      if (!record || typeof record !== 'object') return null;
+      return {
+        snapshot:record.snapshot && typeof record.snapshot === 'object' && !Array.isArray(record.snapshot) ? record.snapshot : null,
+        unseen:Array.isArray(record.unseen) ? record.unseen.filter(key => typeof key === 'string') : [],
+        lastScannedAt:Number(record.lastScannedAt) || 0
+      };
+    }
+
+    function writeProjectSyncRecord(projectId, record) {
+      if (!projectId) return;
+      const records = readProjectSyncRecords();
+      records[projectId] = record;
+      writeProjectSyncRecords(records);
+    }
+
+    function deleteProjectSyncRecords(projectIds) {
+      if (!projectIds.length) return;
+      const records = readProjectSyncRecords();
+      let changed = false;
+      for (const projectId of projectIds) if (Object.hasOwn(records,projectId)) { delete records[projectId]; changed = true; }
+      if (changed) writeProjectSyncRecords(records);
     }
 
     function recentProjects() {
@@ -1447,6 +1525,7 @@
       const next = SpecNav.upsertRecentProject(previous,entry);
       const evicted = previous.filter(item => !next.some(kept => kept.projectId === item.projectId)).map(item => item.projectId);
       saveRecentProjects(next);
+      deleteProjectSyncRecords(evicted);
       writeDirectoryHandle(entry.projectId,handle)
         .then(() => deleteDirectoryHandles(evicted))
         .catch(error => console.warn('Recent project folder access could not be saved.',error));
@@ -1459,6 +1538,7 @@
     function removeRecentProject(projectId) {
       if (selectedRecentId === projectId) selectedRecentId = '';
       saveRecentProjects(SpecNav.removeRecentProject(recentProjects(),projectId));
+      deleteProjectSyncRecords([projectId]);
       deleteDirectoryHandles([projectId]).catch(error => console.warn('Saved folder access could not be removed.',error));
     }
 
@@ -1963,7 +2043,9 @@
       el('projectPanelTitle').textContent = project?.name || 'Project';
       el('projectSource').textContent = project?.path || '';
       el('projectSource').title = project?.path || '';
+      el('projectSourceType').textContent = projectTypeLabel();
       el('projectSyncState').textContent = projectSyncLabel();
+      el('projectSyncState').classList.toggle('warn',sync.status === 'unavailable');
       el('projectLastScanned').textContent = projectLastScannedLabel();
       el('rescanNow').disabled = !canRescanProject();
       el('changeSource').disabled = !project;
@@ -1976,10 +2058,17 @@
       el('openBuildPdf').disabled = !compilationCount;
     }
 
-    // Source state for the panel. Synced folders (Task 11) replace these four with live sync data.
+    function projectTypeLabel() {
+      if (!state.project) return '';
+      return state.project.sourceType === 'zip' ? 'ZIP snapshot' : 'Folder';
+    }
+
+    // ZIPs are snapshots. A browser folder picked without a directory handle can't be re-read silently.
     function projectSyncLabel() {
       if (!state.project) return '';
-      return state.project.sourceType === 'zip' ? 'Snapshot (ZIP)' : 'Folder';
+      if (state.project.sourceType === 'zip') return '—';
+      if (!sync.source) return 'Not watched';
+      return {scanning:'Scanning…', unavailable:'Folder unavailable'}[sync.status] || 'Synced';
     }
 
     function projectLastScannedLabel() {
@@ -1990,16 +2079,45 @@
       return state.project?.sourceType === 'folder';
     }
 
-    // Specs that disappeared since the last scan; nothing reports them until synced folders exist.
-    function renderProjectRemoved() {
-      el('projectRemoved').textContent = '';
-      el('projectRemoved').hidden = true;
+    // Spec keys are spec numbers (plus optional-file markers); unnumbered files are keyed by path.
+    function specKeyLabel(key) {
+      const text = String(key || '');
+      if (text.startsWith('file:')) return basename(text.slice(5).split(':')[0]);
+      return SpecNav.formatSpecNumber(text.split(':')[0]);
     }
 
-    // Re-reads the folder through the same path as reopening it from the recent list.
-    function rescanProject() {
+    // Specs that disappeared from the folder during this session (or since the project was last open).
+    function renderProjectRemoved() {
+      const removed = el('projectRemoved');
+      const labels = sync.removed.map(specKeyLabel);
+      const shown = labels.slice(0,8).join(', ');
+      removed.textContent = labels.length ? `Removed since last scan: ${shown}${labels.length > 8 ? ` and ${(labels.length - 8).toLocaleString()} more` : ''}` : '';
+      removed.title = labels.join(', ');
+      removed.hidden = !labels.length;
+    }
+
+    // A folder with live access rescans in place (no reopen). A browser folder picked through the
+    // fallback input has no handle to re-read, so Rescan now asks for the folder again.
+    async function rescanProject() {
       if (!canRescanProject()) return;
       if (state.busy) return toast('Please wait for the current task to finish.');
+      const source = sync.source;
+      if (source && sync.scheduler) {
+        if (!source.__desktopDirectory && typeof source.queryPermission === 'function') {
+          try {
+            let permission = await source.queryPermission({mode:'read'});
+            if (permission !== 'granted' && typeof source.requestPermission === 'function') permission = await source.requestPermission({mode:'read'});
+            if (permission !== 'granted') {
+              setSyncStatus('unavailable');
+              return toast(`Access to ${state.project?.name || 'the folder'} was not granted.`);
+            }
+          } catch (error) {
+            if (DEBUG) console.warn('[sync] permission request failed', error);
+          }
+        }
+        if (sync.source === source) sync.scheduler?.request({immediate:true});
+        return;
+      }
       const projectId = state.project.projectId;
       closeProjectPanel(false);
       if (recentProjects().some(entry => entry.projectId === projectId)) openRecentProject(projectId);
@@ -2014,6 +2132,357 @@
       closeProjectPanel(false);
       if (sourceType === 'zip') chooseZip({projectId});
       else chooseFolder({projectId});
+    }
+
+    // ---- Synced folder (spec §5.5) ----
+    // A spec's change-detection key: its highlight key (spec number plus optional-file markers, or the
+    // path below the project folder for an unnumbered file) and the index suffix, so suffixed rows of one
+    // number stay apart. The folder's own name is left out so a moved project keeps its keys.
+    function specChangeKey(item) {
+      if (!item) return '';
+      const root = `${state.packageName}/`;
+      const path = item.pdf?.path || '';
+      const keyed = !item.specCode && state.packageName && path.startsWith(root) ? {...item, pdf:{...item.pdf, path:path.slice(root.length)}} : item;
+      const key = SpecNav.highlightSpecKey(keyed);
+      return key && item.suffix ? `${key} (${item.suffix})` : key;
+    }
+
+    function entriesFromFiles(files) {
+      return files.filter(f => !isJunkPath(filePath(f))).map(f => ({
+        name: f.name, path: normalizePath(filePath(f)), size: Number(f.size) || 0, mtime: Number(f.lastModified) || 0, getBytes: () => f.arrayBuffer()
+      }));
+    }
+
+    function pickIndexEntry(entries) {
+      const candidates = entries.filter(e => /\.xlsx?$/i.test(e.name) && !/^~\$/i.test(e.name));
+      return candidates.sort((a,b) => indexScore(b) - indexScore(a) || a.path.length - b.path.length)[0] || null;
+    }
+
+    function sameEntryFile(a, b) {
+      return Boolean(a && b) && a.path === b.path && a.size === b.size && a.mtime === b.mtime;
+    }
+
+    // Compares every included spec's selected file with the project's stored snapshot, then replaces
+    // the snapshot. `flag` adds updated specs to the unseen set (false for optional-file rule changes).
+    // An empty list is never stored: it would flag every spec on the next scan.
+    function recordScan(flag) {
+      const projectId = state.project?.projectId;
+      const items = getCompilationItems();
+      if (!projectId || !items.length) return;
+      const snapshot = SpecNav.buildSnapshot(items.map(item => ({
+        specNumber:specChangeKey(item), filename:item.pdf.name, size:item.pdf.size, mtime:item.pdf.mtime,
+        rev:item.pdf.fileRevision === null || item.pdf.fileRevision === undefined ? '' : `r${item.pdf.fileRevision}`
+      })));
+      const record = readProjectSyncRecord(projectId);
+      const diff = SpecNav.diffSnapshots(record?.snapshot || null, snapshot);
+      const unseen = SpecNav.nextUnseen(record ? record.unseen : [...sync.unseen], diff, {flag});
+      sync.unseen = new Set(unseen);
+      if (flag) sync.removed = [...new Set([...sync.removed.filter(key => !Object.hasOwn(snapshot,key)), ...diff.removed])];
+      writeProjectSyncRecord(projectId,{snapshot, unseen, lastScannedAt:state.scannedAt || Date.now()});
+      if (DEBUG) console.debug(`[sync] scan flag=${flag} updated=${diff.updated.length} removed=${diff.removed.length} unseen=${unseen.length}`);
+    }
+
+    function persistUnseen() {
+      const projectId = state.project?.projectId;
+      const record = readProjectSyncRecord(projectId);
+      if (record?.snapshot) writeProjectSyncRecord(projectId,{...record, unseen:[...sync.unseen]});
+    }
+
+    function markUnseenItems(items) {
+      for (const item of items) item.unseen = sync.unseen.has(specChangeKey(item));
+    }
+
+    // Opening a spec takes it out of the unseen set.
+    function markSpecSeen(item) {
+      const key = item ? specChangeKey(item) : '';
+      if (!key || !sync.unseen.has(key)) return;
+      sync.unseen.delete(key);
+      for (const other of viewer.items) if (other.unseen && specChangeKey(other) === key) other.unseen = false;
+      persistUnseen();
+      renderStatusNotice();
+    }
+
+    function unseenIncludedKeys() {
+      const keys = new Set();
+      for (const item of viewer.items) if (item.unseen) keys.add(specChangeKey(item));
+      return keys;
+    }
+
+    // Starts rescans for a newly loaded folder project: the desktop watches the folder, the browser
+    // rescans on focus. ZIP projects are snapshots and never rescan.
+    // resetData() has already cleared the previous project's sync state; recordScan() has filled the unseen set.
+    function startProjectSync(source) {
+      stopScanning();
+      if (!state.project) return;
+      sync.lastScanAt = Date.now();
+      const live = state.project.sourceType === 'folder' && Boolean(source) && (source.__desktopDirectory || typeof source.values === 'function');
+      sync.source = live ? source : null;
+      sync.status = live ? 'synced' : 'idle';
+      if (live) {
+        sync.scheduler = SpecNav.createScanScheduler({debounceMs:RESCAN_DEBOUNCE_MS, run:runFolderScan});
+        if (source.__desktopDirectory) startFolderWatcher(source.path);
+      }
+      renderViewerStatusBar();
+    }
+
+    // Closing or switching projects: no scan, watcher event or late result may touch the next project.
+    function stopProjectSync() {
+      stopScanning();
+      sync.unseen = new Set();
+      sync.removed = [];
+      sync.reviewKeys = null;
+      renderSpecChangedBanner('none');
+      renderViewerStatusBar();
+    }
+
+    function stopScanning() {
+      sync.scanToken++;
+      stopFolderWatcher();
+      sync.scheduler?.dispose();
+      sync.scheduler = null;
+      sync.source = null;
+      sync.status = 'idle';
+    }
+
+    function startFolderWatcher(path) {
+      const bridge = globalThis.__SPEC_NAVIGATOR_DESKTOP__;
+      if (typeof bridge?.watchDirectory !== 'function') return;
+      stopFolderWatcher();
+      const token = sync.watchToken;
+      bridge.watchDirectory(path,() => { if (token === sync.watchToken) sync.scheduler?.request(); })
+        .then(unwatch => {
+          if (token === sync.watchToken) sync.unwatch = unwatch;
+          else releaseWatcher(unwatch);
+        })
+        .catch(error => { if (DEBUG) console.warn('[sync] watch failed; focus rescans take over', error); });
+    }
+
+    function stopFolderWatcher() {
+      sync.watchToken++;
+      const unwatch = sync.unwatch;
+      sync.unwatch = null;
+      if (unwatch) releaseWatcher(unwatch);
+    }
+
+    function releaseWatcher(unwatch) {
+      try { Promise.resolve(unwatch()).catch(error => { if (DEBUG) console.warn('[sync] unwatch failed', error); }); }
+      catch (error) { if (DEBUG) console.warn('[sync] unwatch failed', error); }
+    }
+
+    // The browser has no watcher, so it rescans when the window regains focus (at most every 10 s).
+    // The desktop does too while its watcher is down (folder unavailable or the watch failed).
+    function handleWindowFocusRescan() {
+      if (!sync.scheduler || !sync.source || document.body.dataset.view !== 'viewer' || state.busy) return;
+      if (sync.source.__desktopDirectory && sync.unwatch && sync.status !== 'unavailable') return;
+      if (Date.now() - sync.lastScanAt < FOCUS_RESCAN_INTERVAL_MS) return;
+      sync.scheduler.request({immediate:true});
+    }
+
+    // Directory listings and stat only; PDF bytes are read when a spec opens.
+    async function readProjectSource(source) {
+      if (source.__desktopDirectory) {
+        const bridge = globalThis.__SPEC_NAVIGATOR_DESKTOP__;
+        if (typeof bridge?.statPath === 'function') {
+          const info = await bridge.statPath(source.path);
+          if (!info?.exists) throw new Error('The project folder was not found.');
+        }
+        return bridge.readDirectory(source.path);
+      }
+      if (typeof source.queryPermission === 'function' && await source.queryPermission({mode:'read'}) !== 'granted') throw new Error('Access to the project folder was not granted.');
+      const files = [];
+      await readHandle(source,'',files);
+      return files;
+    }
+
+    // The scheduler's run: one rescan of the open folder project. A failure keeps the last good list
+    // and the open document and turns the status amber; the next focus, watch event or Rescan now retries.
+    async function runFolderScan() {
+      const project = state.project;
+      const source = sync.source;
+      if (!project || !source || state.busy || document.body.dataset.view !== 'viewer') return;
+      const token = sync.scanToken;
+      const isCurrent = () => token === sync.scanToken && state.project === project && sync.source === source && !state.busy;
+      const wasUnavailable = sync.status === 'unavailable';
+      sync.lastScanAt = Date.now();
+      setSyncStatus('scanning');
+      let entries;
+      try {
+        entries = entriesFromFiles(await readProjectSource(source));
+      } catch (error) {
+        if (DEBUG) console.warn('[sync] folder unavailable', error);
+        if (isCurrent()) setSyncStatus('unavailable');
+        return;
+      }
+      if (!isCurrent()) return;
+      let rows = state.rows;
+      let indexEntry = pickIndexEntry(entries) || state.indexEntry;
+      if (indexEntry && indexEntry !== state.indexEntry && !sameEntryFile(indexEntry,state.indexEntry)) {
+        try {
+          const bytes = await indexEntry.getBytes();
+          if (!isCurrent()) return;
+          rows = parseWorkbook(bytes,indexEntry.name);
+        } catch (error) {
+          if (DEBUG) console.warn('[sync] index unreadable; keeping the last good index', error);
+          if (!isCurrent()) return;
+          indexEntry = state.indexEntry;
+        }
+      }
+      const previous = {entries:state.entries, rows:state.rows, indexEntry:state.indexEntry};
+      Object.assign(state,{entries, rows, indexEntry});
+      reconcile();
+      if (!getCompilationItems().length) {
+        // A folder emptied mid-sync reads like an unavailable one: keep the last good list.
+        Object.assign(state,previous);
+        reconcile();
+        setSyncStatus('unavailable');
+        return;
+      }
+      state.scannedAt = Date.now();
+      applyProjectRescan({flag:true});
+      setSyncStatus('synced');
+      if (wasUnavailable && source.__desktopDirectory) startFolderWatcher(source.path);
+    }
+
+    // Applies a reconciliation that is already in `state`: records the snapshot, then refreshes the
+    // panel, the recent-project count and (in place) the viewer.
+    function applyProjectRescan({flag}) {
+      recordScan(flag);
+      renderAll();
+      const specCount = getCompilationItems().length;
+      const recent = recentProjects();
+      if (state.project && recent.some(entry => entry.projectId === state.project.projectId && entry.specCount !== specCount)) {
+        saveRecentProjects(recent.map(entry => entry.projectId === state.project.projectId ? {...entry, specCount} : entry));
+      }
+      if (document.body.dataset.view === 'viewer') refreshViewerInPlace();
+    }
+
+    // Swaps in the new item list without closing the viewer. The open document stays; if its spec got a
+    // new file the banner offers Reload, and if the spec is gone it stays open with a note.
+    function refreshViewerInPlace() {
+      const previousItems = viewer.items;
+      const previousIndex = viewer.selectedIndex;
+      const items = getCompilationItems();
+      markUnseenItems(items);
+      const openItem = viewer.openItem || previousItems[previousIndex] || null;
+      let nextIndex = -1;
+      if (openItem) {
+        nextIndex = items.findIndex(item => item.pdf.path === openItem.pdf.path);
+        if (nextIndex < 0) {
+          const key = specChangeKey(openItem);
+          nextIndex = items.findIndex(item => specChangeKey(item) === key);
+        }
+      }
+      const sameOrder = previousItems.length === items.length && previousItems.every((item,index) => item.pdf.path === items[index].pdf.path);
+      if (!sameOrder || nextIndex !== previousIndex) {
+        // A running All specs search holds indexes into the old list; it can't continue against the new one.
+        if (viewer.searchingAll) cancelViewerSearch();
+        else remapViewerTextMatches(previousItems,items,previousIndex,nextIndex);
+      }
+      viewer.items = items;
+      viewer.selectedIndex = nextIndex;
+      renderReviewChip();
+      buildViewerScopeOptions();
+      buildViewerNav();
+      renderViewerStatusBar();
+      renderStatusNotice();
+      if (!openItem) renderSpecChangedBanner('none');
+      else if (nextIndex < 0) renderSpecChangedBanner('removed');
+      else {
+        const next = items[nextIndex].pdf;
+        const changed = next.name !== openItem.pdf.name || next.size !== openItem.pdf.size || next.mtime !== openItem.pdf.mtime;
+        renderSpecChangedBanner(changed ? 'changed' : 'none');
+      }
+      schedulePreferencesSave();
+    }
+
+    // Keeps find results whose spec is still listed, re-pointed at the spec's new position.
+    function remapViewerTextMatches(previousItems, items, previousIndex, nextIndex) {
+      if (!viewer.textMatches.length) return;
+      const indexByPath = new Map(items.map((item,index) => [item.pdf.path,index]));
+      const mapIndex = specIndex => specIndex === previousIndex ? nextIndex : indexByPath.get(previousItems[specIndex]?.pdf.path) ?? -1;
+      const active = viewer.textMatches[viewer.textMatchIndex] || null;
+      let nextActive = null;
+      const kept = [];
+      for (const match of viewer.textMatches) {
+        const specIndex = mapIndex(match.specIndex);
+        if (specIndex < 0) continue;
+        const moved = specIndex === match.specIndex ? match : {...match, specIndex};
+        if (match === active) nextActive = moved;
+        kept.push(moved);
+      }
+      kept.sort((a,b) => a.specIndex - b.specIndex || a.pageIndex - b.pageIndex);
+      viewer.textMatches = kept;
+      viewer.textMatchIndex = nextActive ? kept.indexOf(nextActive) : kept.length ? 0 : -1;
+      if (viewer.activeHighlight) viewer.activeHighlight = kept[viewer.textMatchIndex] || null;
+      const hasMatches = kept.length > 0;
+      el('viewerFindStatus').textContent = hasMatches ? `${(viewer.textMatchIndex + 1).toLocaleString()} of ${kept.length.toLocaleString()}` : viewer.lastTextQuery ? 'No matches' : '';
+      el('viewerFindPrev').disabled = !hasMatches;
+      el('viewerFindNext').disabled = !hasMatches;
+      el('viewerSearchSummary').disabled = !hasMatches;
+      if (!el('viewerSearchSummaryModal').hidden) {
+        if (hasMatches) renderViewerSearchSummary(); else closeViewerSearchSummary();
+      }
+      drawViewerFindHits();
+      scheduleViewerRailTicks();
+    }
+
+    // 'changed': the open spec's selected file changed on disk. 'removed': the spec left the folder.
+    function renderSpecChangedBanner(kind) {
+      sync.banner = kind;
+      const banner = el('specChangedBanner');
+      banner.hidden = kind === 'none';
+      banner.classList.toggle('removed',kind === 'removed');
+      el('specChangedText').textContent = kind === 'removed' ? 'This spec is no longer in the folder' : 'A newer version of this spec is available';
+      el('specChangedReload').hidden = kind !== 'changed';
+      el('specChangedSep').hidden = kind !== 'changed';
+    }
+
+    // Opens the new file at the same page (pdf.js keeps page 1 if that page no longer exists) and zoom.
+    function reloadChangedSpec() {
+      if (sync.banner !== 'changed' || viewer.selectedIndex < 0) return;
+      clearViewerTextSearch(false);
+      selectViewerSpec(viewer.selectedIndex,{targetPage:viewer.currentPage, preserveSearch:true});
+    }
+
+    function setSyncStatus(status) {
+      sync.status = status;
+      renderViewerStatusBar();
+      if (!projectPanel.hidden) {
+        el('projectSyncState').textContent = projectSyncLabel();
+        el('projectSyncState').classList.toggle('warn',status === 'unavailable');
+        el('projectLastScanned').textContent = projectLastScannedLabel();
+      }
+    }
+
+    // Review: filters the sidebar to the specs that were unseen when it was clicked. Opening one clears
+    // its dot but keeps it listed, so the reader can work down the list.
+    function reviewUpdatedSpecs() {
+      const keys = unseenIncludedKeys();
+      if (!keys.size) return;
+      sync.reviewKeys = keys;
+      if (!isViewerSidebarVisible()) showViewerSidebar();
+      renderReviewChip();
+      buildViewerNav();
+      el('viewerSpecList').scrollTop = 0;
+      renderViewerNav();
+    }
+
+    function clearReviewFilter() {
+      if (!sync.reviewKeys) return;
+      sync.reviewKeys = null;
+      renderReviewChip();
+      buildViewerNav();
+    }
+
+    function viewerItemInReview(item) {
+      return !sync.reviewKeys || sync.reviewKeys.has(specChangeKey(item));
+    }
+
+    function renderReviewChip() {
+      const chip = el('reviewChip');
+      chip.hidden = !sync.reviewKeys;
+      const count = sync.reviewKeys ? viewer.items.filter(viewerItemInReview).length : 0;
+      chip.querySelector('.filter-chip-label').textContent = sync.reviewKeys ? `Updated · ${count.toLocaleString()}` : 'Updated';
     }
 
     function toggleShortcutOverlay(open) {
@@ -2306,6 +2775,8 @@
         }
       }
       pendingPickerProjectId = projectId;
+      // Cleared first so picking the same folder again still fires `change`.
+      folderInput.value = '';
       folderInput.click();
     }
 
@@ -2325,6 +2796,8 @@
         return;
       }
       pendingPickerProjectId = projectId;
+      // Cleared first so picking the same file again still fires `change`.
+      zipInput.value = '';
       zipInput.click();
     }
 
@@ -2378,7 +2851,7 @@
       const path = parent ? `${parent}/${handle.name}` : handle.name;
       if (handle.kind === 'file') {
         const file = await handle.getFile();
-        out.push({ name: file.name, size: file.size, type: file.type, __relativePath: path, arrayBuffer: () => file.arrayBuffer() });
+        out.push({ name: file.name, size: file.size, lastModified: file.lastModified, type: file.type, __relativePath: path, arrayBuffer: () => file.arrayBuffer() });
       } else {
         for await (const child of handle.values()) await readHandle(child, path, out);
       }
@@ -2388,7 +2861,7 @@
       const path = parent ? `${parent}/${entry.name}` : entry.name;
       if (entry.isFile) {
         const file = await new Promise((resolve, reject) => entry.file(resolve, reject));
-        out.push({ name: file.name, size: file.size, type: file.type, __relativePath: path, arrayBuffer: () => file.arrayBuffer() });
+        out.push({ name: file.name, size: file.size, lastModified: file.lastModified, type: file.type, __relativePath: path, arrayBuffer: () => file.arrayBuffer() });
       } else if (entry.isDirectory) {
         const reader = entry.createReader();
         while (true) {
@@ -2414,17 +2887,21 @@
         const zipEntries = Object.values(zip.files).filter(z => !z.dir && !isJunkPath(z.name));
         state.entries = zipEntries.map(z => ({
           name: basename(z.name), path: normalizePath(z.name), size: z._data?.uncompressedSize || 0,
-          getBytes: () => z.async('arraybuffer')
+          mtime: z.date instanceof Date ? z.date.getTime() || 0 : 0, getBytes: () => z.async('arraybuffer')
         }));
         state.packageName = packageName;
         setWelcomeStatus(`Indexed ${state.entries.length.toLocaleString()} files…`);
         await analyzePackage();
+        recordScan(true);
         rememberProject(null);
         loaded = true;
       } catch (error) {
         failLoad(error, 'That ZIP could not be opened');
       } finally { state.busy = false; }
-      if (loaded) openViewer();
+      if (loaded) {
+        startProjectSync(null);
+        openViewer();
+      }
     }
 
     async function loadFiles(files, packageName, source = {}) {
@@ -2437,18 +2914,20 @@
       try {
         state.project = await resolveProject({sourceType:'folder', name:packageName, path:source.path || packageName, handle:source.handle || null, projectId:source.projectId});
         setAppTitle(state.project.name);
-        state.entries = files.filter(f => !isJunkPath(filePath(f))).map(f => ({
-          name: f.name, path: normalizePath(filePath(f)), size: f.size, getBytes: () => f.arrayBuffer()
-        }));
+        state.entries = entriesFromFiles(files);
         state.packageName = packageName;
         setWelcomeStatus(`Indexed ${state.entries.length.toLocaleString()} files…`);
         await analyzePackage();
+        recordScan(true);
         rememberProject(source.handle || null);
         loaded = true;
       } catch (error) {
         failLoad(error, 'That folder could not be read');
       } finally { state.busy = false; }
-      if (loaded) openViewer();
+      if (loaded) {
+        startProjectSync(source.handle || null);
+        openViewer();
+      }
     }
 
     function filePath(file) { return file.webkitRelativePath || file.__relativePath || file.name; }
@@ -2457,9 +2936,8 @@
     function isJunkPath(path) { return /(^|\/)(__MACOSX|\.DS_Store|Thumbs\.db)(\/|$)/i.test(normalizePath(path)); }
 
     async function analyzePackage() {
-      const workbookCandidates = state.entries.filter(e => /\.xlsx?$/i.test(e.name) && !/^~\$/i.test(e.name));
-      if (!workbookCandidates.length) throw new Error('No specifications index was found. The project needs “Current Project Specifications Index.xlsx” (or another .xlsx or .xls index) in its folder.');
-      state.indexEntry = workbookCandidates.sort((a,b) => indexScore(b) - indexScore(a) || a.path.length - b.path.length)[0];
+      state.indexEntry = pickIndexEntry(state.entries);
+      if (!state.indexEntry) throw new Error('No specifications index was found. The project needs “Current Project Specifications Index.xlsx” (or another .xlsx or .xls index) in its folder.');
       setWelcomeStatus('Reading the specification index…');
       const bytes = await state.indexEntry.getBytes();
       state.rows = parseWorkbook(bytes, state.indexEntry.name);
@@ -2715,6 +3193,7 @@
       if (state.busy) return toast('Please wait for the current task to finish.');
       if (!items.length) return toast('Load a package with eligible specifications first.');
       viewer.items = items;
+      markUnseenItems(items);
       migrateLegacyViewerHighlights(items);
       const storedIndex = items.findIndex(item => item.pdf.path === preferences.viewer?.pdfPath);
       viewer.selectedIndex = storedIndex >= 0 ? storedIndex : Math.min(Math.max(0,viewer.selectedIndex),items.length - 1);
@@ -2726,11 +3205,13 @@
       setAppTitle(state.project?.name || null);
       document.body.dataset.view = 'viewer';
       buildViewerScopeOptions();
+      renderReviewChip();
       buildViewerNav();
       syncFindScopeUi();
       updateViewerScopeUi();
       savePreferences();
       renderViewerStatusBar();
+      renderStatusNotice();
       const restorePage = storedIndex >= 0 ? Number(preferences.viewer?.page) || 0 : 0;
       const restoreZoom = storedIndex >= 0 ? normalizeViewerZoom(preferences.viewer?.scale) : 'page-width';
       requestAnimationFrame(() => selectViewerSpec(viewer.selectedIndex,{targetPage:restorePage,targetZoom:restoreZoom}));
@@ -2742,6 +3223,8 @@
       closeBarPopover();
       closeProjectPanel(false);
       savePreferences();
+      stopProjectSync();
+      viewer.openItem = null;
       document.body.dataset.view = 'welcome';
       viewerApp.classList.remove('sidebar-open','sidebar-collapsed','highlight-mode');
       viewer.highlightMode = false;
@@ -2752,6 +3235,7 @@
       destroyViewerDocument();
       el('specOpenError').hidden = true;
       el('viewerLoading').hidden = false;
+      el('viewerLoading').classList.remove('is-skeleton');
       el('viewerLoading').innerHTML = '<div><strong>Viewer closed</strong>The package remains loaded.</div>';
     }
 
@@ -2953,6 +3437,8 @@
     function clearViewerScopeFilters() {
       if (viewer.searchingAll) return;
       for (const selection of Object.values(viewer.searchScope)) selection.clear();
+      sync.reviewKeys = null;
+      renderReviewChip();
       applyViewerScopeChange();
     }
 
@@ -3015,7 +3501,7 @@
 
     function buildViewerNav() {
       const query = el('viewerSearch').value.trim();
-      const filtered = viewer.items.map((item,index) => ({item,index})).filter(entry => viewerItemInSearchScope(entry.item) && viewerItemMatchesQuery(entry.item,query));
+      const filtered = viewer.items.map((item,index) => ({item,index})).filter(entry => viewerItemInSearchScope(entry.item) && viewerItemInReview(entry.item) && viewerItemMatchesQuery(entry.item,query));
       const titleColumn = viewerTitleColumnWidth();
       const divisionCounts = new Map();
       for (const entry of filtered) {
@@ -3088,7 +3574,7 @@
       const visible = viewer.navRows.filter(row => row.top + row.height >= min && row.top <= max);
       spacer.innerHTML = visible.map(row => renderViewerNavRow(row,matchCounts)).join('');
       if (!viewer.navRows.length && viewer.items.length) {
-        spacer.innerHTML = viewerScopeFilterCount()
+        spacer.innerHTML = viewerScopeFilterCount() || sync.reviewKeys
           ? '<div class="viewer-nav-empty">No specs match these filters ·<button id="filterEmptyClear" type="button">Clear</button></div>'
           : '<div class="viewer-nav-empty">No specs match that search</div>';
       }
@@ -3151,7 +3637,18 @@
 
     // Project-level: the source folder or ZIP (absolute on desktop; the browser only knows its name).
     function renderViewerStatusBar() {
-      el('statusSync').textContent = state.project ? (state.project.sourceType === 'zip' ? '● Snapshot' : '● Folder') : '';
+      const statusSync = el('statusSync');
+      let syncText = '';
+      let syncTone = '';
+      if (state.project?.sourceType === 'zip') syncText = '● Snapshot';
+      else if (state.project && !sync.source) syncText = '● Folder';
+      else if (state.project) {
+        syncText = {scanning:'● Scanning…', unavailable:'● Folder unavailable'}[sync.status] || '● Synced';
+        syncTone = {scanning:'', unavailable:'warn'}[sync.status] ?? 'ok';
+      }
+      statusSync.textContent = syncText;
+      statusSync.className = `status-sync${syncTone ? ` ${syncTone}` : ''}`;
+      statusSync.title = sync.status === 'unavailable' ? 'The folder can’t be reached. The last scanned list stays open; Rescan now retries.' : '';
       el('statusCount').textContent = viewer.items.length ? `${viewer.items.length.toLocaleString()} spec${viewer.items.length === 1 ? '' : 's'}` : '';
       const path = state.project?.path || '';
       const split = Math.max(path.lastIndexOf('/'),path.lastIndexOf('\\')) + 1;
@@ -3195,6 +3692,9 @@
       viewer.currentPage = 0;
       if (!preserveSearch) clearViewerTextSearch(true);
       const item = viewer.items[index];
+      viewer.openItem = item;
+      renderSpecChangedBanner('none');
+      markSpecSeen(item);
       renderViewerNav();
       keepViewerSelectionVisible();
       if (viewerApp.classList.contains('sidebar-open')) setSidebarOverlayOpen(false);
@@ -3207,13 +3707,17 @@
       el('specOpenError').hidden = true;
       const loading = el('viewerLoading');
       loading.hidden = false;
-      loading.innerHTML = `<div><strong>Opening ${escapeHtml(displaySpec(item))}</strong>Only this source PDF is being loaded.</div>`;
+      showViewerSkeleton(`Opening ${displaySpec(item)}`);
+      let slowReadTimer = 0;
       try {
         await closing;
         if (token !== viewer.loadToken) return;
         ensurePdfJsWorker();
         const host = getViewerHost();
+        // OneDrive online-only files download on first read, which can take a while.
+        slowReadTimer = setTimeout(() => { if (token === viewer.loadToken) showViewerSkeleton('Downloading from OneDrive…','Online-only files download the first time they open.'); }, SLOW_READ_NOTICE_MS);
         const bytes = await item.pdf.getBytes();
+        clearTimeout(slowReadTimer);
         if (token !== viewer.loadToken) return;
         const sourceBytes = bytes instanceof Uint8Array ? bytes.slice() : new Uint8Array(bytes);
         const {numPages} = await host.open(sourceBytes, {page:targetPage + 1, scale:targetZoom});
@@ -3229,11 +3733,19 @@
         savePreferences();
         scheduleViewerScrollRail();
       } catch (error) {
+        clearTimeout(slowReadTimer);
         if (token !== viewer.loadToken) return;
         if (DEBUG) console.warn('[viewer] open failed', error);
         loading.hidden = true;
         showSpecOpenError(item, error);
       }
+    }
+
+    // A page-shaped placeholder while a spec loads; the caption says what is happening.
+    function showViewerSkeleton(title, detail = '') {
+      const loading = el('viewerLoading');
+      loading.classList.add('is-skeleton');
+      loading.innerHTML = `<div class="viewer-skeleton"><div class="viewer-skeleton-page" aria-hidden="true">${'<span class="viewer-skeleton-line"></span>'.repeat(9)}</div><div class="viewer-skeleton-caption" role="status"><strong>${escapeHtml(title)}</strong>${detail ? `<span>${escapeHtml(detail)}</span>` : ''}</div></div>`;
     }
 
     function showSpecOpenError(item, error) {
@@ -3656,7 +4168,7 @@
         await placeViewerSpecHighlights(token);
         if (token !== viewer.loadToken) return;
         drawAllViewerUserHighlights();
-        renderHighlightNotice();
+        renderStatusNotice();
         const hasText = await viewerDocumentHasText(token);
         if (token === viewer.loadToken) setViewerHighlightTextAvailable(hasText);
       } catch (error) {
@@ -3670,23 +4182,29 @@
       viewer.specHighlights = [];
       viewer.editingHighlightId = '';
       setViewerHighlightTextAvailable(true);
-      renderHighlightNotice();
+      renderStatusNotice();
     }
 
-    function renderHighlightNotice() {
+    // The status bar notice: a failed highlight save (amber, alone), otherwise unplaced highlights and
+    // the count of updated specs with Review.
+    function renderStatusNotice() {
       const notice = el('statusNotice');
-      if (barPopover?.popover === el('unplacedHighlightsMenu')) closeBarPopover();
+      let html;
+      if (viewer.highlightSaveFailed) html = escapeHtml('Highlights couldn’t be saved: browser storage is full or blocked');
+      else {
+        const parts = [];
+        const count = viewer.specHighlights.filter(mark => mark.unplaced).length;
+        if (count) parts.push(`<span class="status-notice-part">${count.toLocaleString()} highlight${count === 1 ? '' : 's'} couldn't be placed in this revision · <button id="unplacedHighlightsShow" class="status-notice-button" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="unplacedHighlightsMenu">Show</button></span>`);
+        const updated = document.body.dataset.view === 'viewer' ? unseenIncludedKeys().size : 0;
+        if (updated) parts.push(`<span class="status-notice-part status-updates"><span class="status-updates-mark" aria-hidden="true">↻</span>${updated.toLocaleString()} updated spec${updated === 1 ? '' : 's'} · <button id="reviewUpdates" class="status-notice-button" type="button" title="Show only the updated specs in the list">Review</button></span>`);
+        html = parts.join('');
+      }
       notice.classList.toggle('warn',viewer.highlightSaveFailed);
-      if (viewer.highlightSaveFailed) {
-        notice.textContent = 'Highlights couldn’t be saved: browser storage is full or blocked';
-        return;
-      }
-      const count = viewer.specHighlights.filter(mark => mark.unplaced).length;
-      if (!count) {
-        notice.replaceChildren();
-        return;
-      }
-      notice.innerHTML = `${count.toLocaleString()} highlight${count === 1 ? '' : 's'} couldn't be placed in this revision · <button id="unplacedHighlightsShow" class="status-notice-button" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="unplacedHighlightsMenu">Show</button>`;
+      // Unchanged content is left alone, so an open unplaced-highlights list survives a rescan.
+      if (notice.dataset.rendered === html) return;
+      if (barPopover?.popover === el('unplacedHighlightsMenu')) closeBarPopover();
+      notice.innerHTML = html;
+      notice.dataset.rendered = html;
     }
 
     // The status bar is at the bottom of the window, so the list opens above its trigger.
@@ -4900,6 +5418,8 @@
 
     function resetData() {
       if (document.body.dataset.view === 'viewer') closeViewer(); else destroyViewerDocument();
+      stopProjectSync();
+      viewer.openItem = null;
       setAppTitle(null);
       closeProjectPanel(false);
       state.project=null; state.entries=[]; state.indexEntry=null; state.rows=[]; state.matches=[]; state.missing=[]; state.extras=[]; state.excludedFiles=[]; state.lastOptimization=null; state.packageName=''; state.scannedAt=0;
