@@ -376,6 +376,7 @@
     .viewer-highlight-layer { pointer-events:none; z-index:1; }
     .viewer-highlight { position:absolute; min-width:4px; border-radius:2px; background:var(--hit); border:1px solid var(--hit-current); box-shadow:0 0 0 1px rgba(255,255,255,.28), 0 1px 4px rgba(92,61,0,.22); mix-blend-mode:multiply; animation:viewer-highlight-in .26s ease-out; }
     .viewer-highlight.active { background:var(--hit-current); border-color:var(--hit-current); mix-blend-mode:multiply; }
+    #viewerViewport .pdfViewer .page { left:var(--page-align-x, 0px); }
     #viewerViewport .textLayer { z-index:2; }
     #viewerViewport .textLayer ::selection { background:var(--tint-line); }
     .hiddenCanvasElement { position:absolute; top:0; left:0; width:0; height:0; display:none; }
@@ -953,9 +954,15 @@
     function savePreferences() {
       preferences.inclusionRules = {...state.inclusionRules};
       const item = viewer.items[viewer.selectedIndex];
+      // v1.0.4 saved `zoom` relative to fit width; pdf.js scales live under `scale`, and the legacy key is dropped.
+      const {zoom:_legacyZoom, ...viewerPreferences} = preferences.viewer || {};
+      // Saves made while no spec is open (project load, settings) must not overwrite the restore point.
+      const documentOpen = viewer.pageCount > 0 && Boolean(item);
       preferences.viewer = {
-        ...(preferences.viewer || {}),
-        pdfPath:item?.pdf?.path || preferences.viewer?.pdfPath || '', page:viewer.currentPage, zoom:viewer.zoomPreset || viewer.zoom,
+        ...viewerPreferences,
+        pdfPath:item && document.body.dataset.view === 'viewer' ? item.pdf.path : viewerPreferences.pdfPath || '',
+        page:documentOpen ? viewer.currentPage : Number(viewerPreferences.page) || 0,
+        scale:documentOpen ? viewer.zoomPreset || viewer.zoom : viewerPreferences.scale,
         sidebarCollapsed:viewerApp.classList.contains('sidebar-collapsed'), query:el('viewerDocSearch').value,
         searchAll:el('viewerSearchAll').checked, wordMode:viewer.wordMode, scopeMode:viewer.scopeMode,
         searchScope:Object.fromEntries(Object.entries(viewer.searchScope).map(([key,selection]) => [key,[...selection]]))
@@ -2126,7 +2133,7 @@
       closeRecentMenu();
       document.body.dataset.view = 'viewer';
       const restorePage = storedIndex >= 0 ? Number(preferences.viewer?.page) || 0 : 0;
-      const restoreZoom = storedIndex >= 0 ? normalizeViewerZoom(preferences.viewer?.zoom) : 'page-width';
+      const restoreZoom = storedIndex >= 0 ? normalizeViewerZoom(preferences.viewer?.scale) : 'page-width';
       requestAnimationFrame(() => selectViewerSpec(viewer.selectedIndex,{targetPage:restorePage,targetZoom:restoreZoom}));
     }
 

@@ -120,6 +120,8 @@ function makeDirectoryHandle(window, entries, rootName = 'Demo') {
       window.URL.revokeObjectURL = () => {};
       window.HTMLAnchorElement.prototype.click = function click() { downloadNames.push(this.download); };
       window.Element.prototype.scrollIntoView = function scrollIntoView() {};
+      // A v1.0.4 user: zoom was saved relative to fit width (1 = fit) for the first spec, page 3.
+      window.localStorage.setItem('spec-navigator-preferences-v1', JSON.stringify({ viewer:{ pdfPath:'Demo/DIVISION 01 - General Requirements/01_23_45_67 (12345) General.pdf', page:2, zoom:1 } }));
     },
   });
   const pkg = await makePackage();
@@ -364,7 +366,8 @@ function makeDirectoryHandle(window, entries, rootName = 'Demo') {
   if (fakeHost.created[0].container !== dom.window.document.getElementById('viewerViewport') || fakeHost.created[0].viewer !== dom.window.document.getElementById('viewerPages')) throw new Error('Viewer host was not given #viewerViewport and #viewerPages');
   if (!dom.window.document.getElementById('viewerPages').classList.contains('pdfViewer')) throw new Error('The pdf.js viewer element is missing the pdfViewer class');
   if (hostCalls('open').length !== 1 || Object.prototype.toString.call(hostCalls('open')[0].bytes) !== '[object Uint8Array]') throw new Error(`Opening the viewer did not call open once with a Uint8Array: ${JSON.stringify(fakeHost.calls.map(call => call.type))}`);
-  if (hostCalls('open')[0].opts.scale !== 'page-width') throw new Error(`A first open did not fit the page width: ${JSON.stringify(hostCalls('open')[0].opts)}`);
+  if (hostCalls('open')[0].opts.page !== 3) throw new Error(`Session restore did not reopen the saved page: ${JSON.stringify(hostCalls('open')[0].opts)}`);
+  if (hostCalls('open')[0].opts.scale !== 'page-width') throw new Error(`A legacy v1.0.4 zoom was not ignored on the first open after upgrade: ${JSON.stringify(hostCalls('open')[0].opts)}`);
   if (activePdfDocuments !== 1) throw new Error(`Expected exactly one open PDF document, got ${activePdfDocuments}`);
   const fractionalTransforms = [...dom.window.document.querySelectorAll('#viewerViewport *')].filter(node => /translateX\(-50%\)/.test(node.style?.transform || ''));
   if (fractionalTransforms.length) throw new Error('Viewer pages carry a translateX(-50%) sub-pixel transform');
@@ -451,7 +454,8 @@ function makeDirectoryHandle(window, entries, rootName = 'Demo') {
   dom.window.document.getElementById('viewerPageInput').dispatchEvent(new dom.window.Event('change', { bubbles:true }));
   if (qa.viewerSnapshot().hostPage !== 6 || qa.viewerSnapshot().currentPage !== 5) throw new Error(`Page jump did not move the host: ${JSON.stringify(qa.viewerSnapshot())}`);
   await waitFor(() => JSON.parse(dom.window.localStorage.getItem('spec-navigator-preferences-v1')).viewer?.page === 5, 'session restore page saved');
-  if (JSON.parse(dom.window.localStorage.getItem('spec-navigator-preferences-v1')).viewer.zoom !== 'page-width') throw new Error('Session restore did not save the fit-width zoom');
+  const savedViewerPreferences = JSON.parse(dom.window.localStorage.getItem('spec-navigator-preferences-v1')).viewer;
+  if (savedViewerPreferences.scale !== 'page-width' || 'zoom' in savedViewerPreferences) throw new Error(`Session restore did not save the fit-width scale under the new key: ${JSON.stringify(savedViewerPreferences)}`);
   dom.window.document.getElementById('viewerFindNext').click();
   dom.window.document.getElementById('viewerFindNext').click();
   dom.window.document.getElementById('viewerFindNext').click();

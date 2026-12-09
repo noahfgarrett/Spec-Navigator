@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createViewerHost, VIEWER_MAX_CANVAS_PIXELS } from '../../src/viewer/viewerHost.mjs';
+import { createViewerHost, deviceAlignOffset, PAGE_ALIGN_PROPERTY, VIEWER_MAX_CANVAS_PIXELS } from '../../src/viewer/viewerHost.mjs';
 
 // Minimal stand-ins for pdfjsLib / pdfjsViewer. They model only the parts of the
 // pdf.js 4.10 API the host touches, so the tests pin the host's contract.
@@ -128,6 +128,7 @@ test('a failed load rejects open and leaves the host reusable', async () => {
   const log = installFakePdfJs({ failGetDocument: new Error('Invalid PDF structure') });
   const { host } = makeHost(log);
   await assert.rejects(host.open(new Uint8Array([1])), /Invalid PDF structure/);
+  assert.equal(log.tasks[0].destroyed, true, 'a failed load must free its worker');
   assert.equal(host.numPages, 0);
   await host.close();
 });
@@ -222,4 +223,50 @@ test('on rejects unknown event names', () => {
   const log = installFakePdfJs();
   const { host } = makeHost(log);
   assert.throws(() => host.on('documentloaded', () => {}), /Unsupported/);
+});
+
+test('align offset is zero on a whole device pixel', () => {
+  assert.equal(deviceAlignOffset(350, 1), 0);
+  assert.equal(deviceAlignOffset(350.4, 1.25), 0); // 438 device px
+  assert.equal(deviceAlignOffset(100.5, 2), 0); // 201 device px
+});
+
+test('align offset moves a half-pixel page onto the next pixel at 100%', () => assert.equal(deviceAlignOffset(350.5, 1), 0.5));
+
+test('align offset accounts for 125% and 150% scaling', () => {
+  assert.ok(Math.abs(deviceAlignOffset(350.5, 1.25) - 0.7) < 1e-9); // 438.125 -> 439
+  assert.ok(Math.abs(deviceAlignOffset(330.2, 1.5) - (496 - 495.3) / 1.5) < 1e-9);
+});
+
+test('align offset always lands on a whole device pixel and stays under one', () => {
+  for (const dpr of [1, 1.25, 1.5, 1.75, 2]) {
+    for (let left = 0; left < 3; left += 0.037) {
+      const offset = deviceAlignOffset(left, dpr);
+      assert.ok(offset >= 0 && offset < 1 / dpr + 1e-9);
+      const device = (left + offset) * dpr;
+      assert.ok(Math.abs(device - Math.round(device)) < 0.011, `${left}@${dpr}`);
+    }
+  }
+});
+
+test('align offset tolerates float noise and bad input', () => {
+  assert.equal(deviceAlignOffset(350.0004, 1), 0);
+  assert.equal(deviceAlignOffset(NaN, 1), 0);
+  assert.equal(deviceAlignOffset(10.5, 0), 0.5);
+});
+
+test('host shifts pages onto a device pixel after open', async () => {
+  const log = installFakePdfJs();
+  const properties = new Map();
+  const viewerElement = { style: { setProperty: (name, value) => properties.set(name, value), getPropertyValue: name => properties.get(name) || '' } };
+  const host = createViewerHost({ container: fakeContainer(), viewer: viewerElement, maxCanvasPixels: 1 });
+  const fakeViewer = log.viewers.at(-1);
+  await host.open(new Uint8Array([1]));
+  fakeViewer.pages[0].div.getBoundingClientRect = () => ({ left: 350.5 + (parseFloat(properties.get(PAGE_ALIGN_PROPERTY)) || 0) });
+  fakeViewer.eventBus.dispatch('scalechanging', { scale: 1 });
+  await new Promise(resolve => setTimeout(resolve, 5));
+  assert.equal(properties.get(PAGE_ALIGN_PROPERTY), '0.5px');
+  fakeViewer.eventBus.dispatch('scalechanging', { scale: 1 });
+  await new Promise(resolve => setTimeout(resolve, 5));
+  assert.equal(properties.get(PAGE_ALIGN_PROPERTY), '0.5px', 'realigning an aligned page keeps the same offset');
 });
