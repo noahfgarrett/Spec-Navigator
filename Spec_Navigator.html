@@ -3334,6 +3334,8 @@
     /* §5.8 paper: 22 px between pages and the same room above the first and below the last. pdf.js reads these
        variables; its 9 px transparent border is dropped so the layered shadow hugs the sheet. */
     #viewerViewport { --page-margin:22px auto 0; --page-border:0 solid transparent; --pdfViewer-padding-bottom:22px; }
+    /* High Contrast has no shadows, so the page keeps pdf.js's forced-colors outline (the rule above would win). */
+    @media (forced-colors: active) { #viewerViewport { --page-border:1px solid CanvasText; } }
     #viewerViewport .pdfViewer .page { box-shadow:0 1px 1px rgba(0,0,0,.35), 0 6px 14px rgba(0,0,0,.35), 0 22px 48px rgba(0,0,0,.35); border-radius:2px; }
     /* Before a page is drawn it shows a skeleton of text lines; the page pdf.js is drawing shimmers. A first draw
        stays hidden until complete, then fades in over 160 ms on the white sheet. Only undrawn pages paint the
@@ -4569,6 +4571,7 @@ startxref
     document.addEventListener('pointerdown', event => { if (!el('recentMenu').hidden && !el('recentMenu').contains(event.target)) closeRecentMenu(); });
     window.addEventListener('blur', closeRecentMenu);
     // Registered first: while the shortcut overlay is open it is modal, so no later key handler runs.
+    document.addEventListener('keydown', handleSearchSummaryKeys);
     document.addEventListener('keydown', handleShortcutOverlayKeys);
     document.addEventListener('keydown', handleOpenShortcuts);
     ['dragenter','dragover'].forEach(type => welcomeScreen.addEventListener(type, event => { event.preventDefault(); welcomeScreen.classList.add('dragover'); }));
@@ -5181,7 +5184,7 @@ startxref
         }
         let permission = typeof handle.queryPermission === 'function' ? await handle.queryPermission({mode:'read'}) : 'granted';
         if (permission !== 'granted' && typeof handle.requestPermission === 'function') permission = await handle.requestPermission({mode:'read'});
-        if (permission !== 'granted') return showWelcomeError(`Access to ${entry.name} was not granted.`);
+        if (permission !== 'granted') return showOpenError(`Access to ${entry.name} was not granted.`);
         await loadDirectoryHandle(handle,entry.projectId);
       } catch (error) { reportOpenFailure(entry,error); }
     }
@@ -5196,8 +5199,16 @@ startxref
     function reportOpenFailure(entry, error) {
       if (isNotFoundError(error)) {
         setRecentProjectMissing(entry.projectId,true);
-        showWelcomeError(`${entry.name} was not found. It may have been moved or renamed.`);
-      } else showWelcomeError(`${entry.name} could not be opened: ${friendlyError(error)}`);
+        showOpenError(`${entry.name} was not found. It may have been moved or renamed.`);
+      } else showOpenError(`${entry.name} could not be opened: ${friendlyError(error)}`);
+    }
+
+    // A recent project that fails before loading starts: inline on the welcome window; from the viewer's
+    // project switcher a notice, and the open project stays open.
+    function showOpenError(message) {
+      if (document.body.dataset.view !== 'viewer') return showWelcomeError(message);
+      setWelcomeStatus('');
+      toast(message,6000);
     }
 
     async function loadDirectoryHandle(handle, projectId = '') {
@@ -5373,8 +5384,6 @@ startxref
         event.preventDefault(); stepViewerSpec(-1);
       } else if (!typing && event.key === ']') {
         event.preventDefault(); stepViewerSpec(1);
-      } else if (event.key === 'Escape' && !el('viewerSearchSummaryModal').hidden) {
-        event.preventDefault(); closeViewerSearchSummary();
       } else if (event.key === 'Escape' && viewer.searchingAll) {
         event.preventDefault(); cancelViewerSearch();
       } else if (event.key === 'Escape' && !el('findBar').hidden) {
@@ -5573,10 +5582,11 @@ startxref
       else if (item.dataset.projectAction === 'close') closeProject();
     }
 
-    // Returns to the welcome window: saves the session, releases the open document, clears the title.
+    // Returns to the welcome window: saves the session, then unloads the project (document, folder sync,
+    // reconciliation and package data), so welcome checkbox changes only affect the next open.
     function closeProject() {
-      closeViewer();
-      setAppTitle(null);
+      if (state.busy) return toast('Please wait for the current task to finish.');
+      resetData();
       renderRecentProjects();
     }
 
@@ -5867,9 +5877,23 @@ startxref
     // The desktop does too while its watcher is down (folder unavailable or the watch failed).
     function handleWindowFocusRescan() {
       if (!sync.scheduler || !sync.source || document.body.dataset.view !== 'viewer') return;
-      if (sync.source.__desktopDirectory && sync.unwatch && sync.status !== 'unavailable') return;
+      if (sync.source.__desktopDirectory && sync.unwatch && sync.status !== 'unavailable') return checkDesktopRootExists();
       if (Date.now() - sync.lastScanAt < FOCUS_RESCAN_INTERVAL_MS) return;
       sync.scheduler.request({immediate:true});
+    }
+
+    // The watcher reports changes inside the folder, not the folder itself being moved or renamed, so a
+    // focus with the watcher running costs one stat of the root; a missing root reads "Folder unavailable"
+    // and the next focus or Rescan now retries with a full scan.
+    function checkDesktopRootExists() {
+      const bridge = globalThis.__SPEC_NAVIGATOR_DESKTOP__;
+      const source = sync.source;
+      if (typeof bridge?.statPath !== 'function' || sync.status === 'scanning') return;
+      const token = sync.scanToken;
+      Promise.resolve(bridge.statPath(source.path)).then(info => {
+        if (token !== sync.scanToken || sync.source !== source || info?.exists || sync.status !== 'synced') return;
+        setSyncStatus('unavailable');
+      }).catch(error => { if (DEBUG) console.warn('[sync] root check failed', error); });
     }
 
     // Directory listings and stat only; PDF bytes are read when a spec opens.
@@ -8594,6 +8618,24 @@ startxref
     function closeViewerSearchSummary() {
       closeViewerSummaryExportMenu();
       el('viewerSearchSummaryModal').hidden = true;
+    }
+
+    // While the Summary is open it is modal: Escape closes its export menu, then the Summary (before any
+    // popover, panel or the find bar behind it); Tab stays inside; no other key handler runs.
+    function handleSearchSummaryKeys(event) {
+      const modal = el('viewerSearchSummaryModal');
+      if (modal.hidden || document.body.dataset.view !== 'viewer') return;
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        if (!el('viewerSearchSummaryExportMenu').hidden) {
+          closeViewerSummaryExportMenu();
+          el('viewerSearchSummaryExport').focus();
+        } else {
+          closeViewerSearchSummary();
+          el('viewerSearchSummary').focus();
+        }
+      } else trapTabKey(event,modal);
+      event.stopImmediatePropagation();
     }
 
     function renderViewerSearchSummary() {

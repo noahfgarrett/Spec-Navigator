@@ -826,6 +826,11 @@ function makeDirectoryHandle(window, entries, rootName = 'Demo') {
   if (cssValue('.viewer-viewport::-webkit-scrollbar:vertical', 'width') !== '0' && cssValue('.viewer-viewport::-webkit-scrollbar:vertical', 'width') !== '0px') throw new Error('The native vertical scrollbar still shows beside the rail');
   if (!(parseFloat(cssValue('.viewer-viewport::-webkit-scrollbar:horizontal', 'height')) >= 8)) throw new Error('The horizontal scrollbar was hidden too');
   if (cssValue('.viewer-viewport', 'scrollbar-width') || cssValue('.viewer-viewport', 'scrollbar-color')) throw new Error('scrollbar-width/-color on the viewport override the ::-webkit-scrollbar rules in Chromium');
+  // M5: Windows High Contrast keeps a page border (pdf.js's own forced-colors border is zeroed by --page-border).
+  // pdf.js's scoped forced-colors rule and the app's zero border have equal specificity, so the cascade
+  // winner is the last #viewerViewport --page-border rule that applies under forced colors.
+  const forcedPageBorder = styleRules.filter(entry => entry.selectors.includes('#viewerViewport') && entry.style.getPropertyValue('--page-border') && (!entry.conditions.length || entry.conditions.some(text => text.includes('forced-colors')))).at(-1);
+  if (forcedPageBorder?.style.getPropertyValue('--page-border').trim() !== '1px solid CanvasText') throw new Error(`Forced-colors mode has no page border: ${forcedPageBorder?.style.getPropertyValue('--page-border')}`);
   // V1: the Summary's Export as… button keeps one line beside a two-line subtitle.
   if (cssValue('.search-summary-actions', 'flex-shrink') !== '0' || cssValue('.summary-export > .viewer-tool', 'white-space') !== 'nowrap') throw new Error('The Summary export button can shrink and wrap');
   // V7: the welcome window's left column stops at the mockup width (about 500 px) on wide screens.
@@ -1086,7 +1091,27 @@ function makeDirectoryHandle(window, entries, rootName = 'Demo') {
   const summaryPdf = await PDFDocument.load(await blobBytes(dom.window,captured[summaryExportStart + 1]));
   if (summaryPdf.getPageCount() < 1) throw new Error('PDF summary export has no pages');
   if (!downloadNames.slice(-2).every((name,index) => name.endsWith(['.xlsx','.pdf'][index]))) throw new Error(`Summary export filenames are incorrect: ${downloadNames.slice(-2).join(',')}`);
-  dom.window.document.getElementById('viewerSearchSummaryClose').click();
+  // M2: the Summary is keyboard-modal: viewer shortcuts don't act behind it, Tab stays inside, and Escape
+  // closes its export menu, then the Summary itself (before the find bar), returning focus to Summary.
+  const summaryModal = doc.getElementById('viewerSearchSummaryModal');
+  const summaryExportMenu = doc.getElementById('viewerSearchSummaryExportMenu');
+  const modalKeyTarget = () => doc.activeElement || doc.body;
+  const beforeModalKeys = qa.viewerSnapshot();
+  keydown(modalKeyTarget(), { key:']' });
+  keydown(modalKeyTarget(), { key:'h' });
+  const modalCtrlP = keydown(modalKeyTarget(), { key:'p', ctrlKey:true });
+  keydown(modalKeyTarget(), { key:'f', ctrlKey:true });
+  if (qa.viewerSnapshot().selectedIndex !== beforeModalKeys.selectedIndex || qa.viewerSnapshot().highlightMode !== beforeModalKeys.highlightMode || modalCtrlP.defaultPrevented && doc.activeElement === doc.getElementById('viewerSearch') || !summaryModal.contains(doc.activeElement)) throw new Error('A viewer shortcut acted behind the open Summary');
+  const summaryFocusable = [...summaryModal.querySelectorAll('button:not(:disabled)')].filter(node => !node.closest('[hidden]'));
+  summaryFocusable.at(-1).focus();
+  keydown(summaryFocusable.at(-1), { key:'Tab' });
+  if (doc.activeElement !== summaryFocusable[0]) throw new Error('Tab left the open Summary');
+  if (summaryExportMenu.hidden) doc.getElementById('viewerSearchSummaryExport').click();
+  if (summaryExportMenu.hidden) throw new Error('Export as menu did not reopen');
+  keydown(modalKeyTarget(), { key:'Escape' });
+  if (!summaryExportMenu.hidden || summaryModal.hidden) throw new Error('Escape did not close the Summary export menu first');
+  keydown(modalKeyTarget(), { key:'Escape' });
+  if (!summaryModal.hidden || findBar.hidden || doc.activeElement !== doc.getElementById('viewerSearchSummary')) throw new Error('Escape did not close only the Summary and return focus to its button');
   // The rail is the persistent vertical scrollbar (the native one is hidden); the viewport still scrolls both ways.
   const railElement = dom.window.document.getElementById('viewerScrollRail');
   if (railElement.hidden || railElement.getAttribute('aria-controls') !== 'viewerViewport' || railElement.tabIndex !== 0 || dom.window.getComputedStyle(railElement).position !== 'absolute') throw new Error('The scroll rail is not the persistent document scrollbar');
@@ -1247,6 +1272,16 @@ function makeDirectoryHandle(window, entries, rootName = 'Demo') {
   if (doc.body.dataset.view !== 'welcome') throw new Error('Close project did not return to the welcome view');
   if (doc.title !== 'Spec Navigator' || doc.getElementById('projectSwitcherName').textContent !== '') throw new Error(`Close project did not clear the window title: ${doc.title}`);
   if (dom.window.getComputedStyle(doc.getElementById('viewerApp')).display !== 'none') throw new Error('Closing the viewer did not hide it');
+  // M1: Close project unloads the project, so a welcome checkbox change no longer re-reconciles it.
+  if (doc.querySelector('#projectCounts [data-count="index"]').textContent !== '0') throw new Error('Close project kept the project loaded');
+  const syncRecordsBeforeClosedRule = dom.window.localStorage.getItem('spec-navigator-projects-v2');
+  doc.getElementById('toast').textContent = '';
+  const closedDat = doc.getElementById('includeRuleDat');
+  closedDat.checked = true;
+  closedDat.dispatchEvent(new dom.window.Event('change', { bubbles:true }));
+  closedDat.checked = false;
+  closedDat.dispatchEvent(new dom.window.Event('change', { bubbles:true }));
+  if (doc.getElementById('toast').textContent.includes('Optional file choices updated') || dom.window.localStorage.getItem('spec-navigator-projects-v2') !== syncRecordsBeforeClosedRule) throw new Error('A welcome checkbox change re-reconciled the closed project');
   if (hostCalls('close').length !== closesBeforeReview + 1) throw new Error('Closing the viewer did not close the viewer host');
   await waitFor(() => activePdfDocuments === 0, 'viewer document released on close');
   doc.querySelector('#recentList [data-project-id]').dispatchEvent(new dom.window.MouseEvent('dblclick', { bubbles:true }));
@@ -1607,19 +1642,45 @@ function makeDirectoryHandle(window, entries, rootName = 'Demo') {
 
   // Desktop edition through a fake bridge: the native window title follows the project (I2).
   const nativeTitles = [];
-  const desktopFiles = () => pkg.entries.map(entry => ({ name:entry.path.split('/').pop(), size:entry.bytes.length, lastModified:1754000000000, type:'', __relativePath:entry.path, arrayBuffer:async () => new dom.window.Uint8Array(entry.bytes).buffer }));
+  const missingDesktopPaths = new Set();
+  let desktopPickerPath = '/Projects/Gone';
+  const desktopName = path => String(path).split('/').pop();
+  const desktopFiles = path => pkg.entries.map(entry => ({ name:entry.path.split('/').pop(), size:entry.bytes.length, lastModified:1754000000000, type:'', __relativePath:entry.path.replace(/^Demo\//, `${desktopName(path)}/`), arrayBuffer:async () => new dom.window.Uint8Array(entry.bytes).buffer }));
+  let desktopWatchers = 0;
   dom.window.__SPEC_NAVIGATOR_DESKTOP__ = {
     window:{ setTitle:async title => { nativeTitles.push(title); } },
-    basename:path => String(path).split(/[\\/]/).pop(),
-    chooseFolder:async () => ({ __desktopDirectory:true, path:'/Projects/Demo', name:'Demo' }),
-    readDirectory:async () => desktopFiles(),
-    statPath:async () => ({ exists:true, mtime:0, size:0 }),
-    watchDirectory:async () => () => {},
+    basename:desktopName,
+    chooseFolder:async () => ({ __desktopDirectory:true, path:desktopPickerPath, name:desktopName(desktopPickerPath) }),
+    readDirectory:async path => { if (missingDesktopPaths.has(path)) throw new Error('No such file or directory (os error 2)'); return desktopFiles(path); },
+    statPath:async path => ({ exists:!missingDesktopPaths.has(path), mtime:0, size:0 }),
+    watchDirectory:async () => { desktopWatchers++; return () => {}; },
   };
-  doc.getElementById('projectSwitcher').click();
-  doc.querySelector('#projectMenu [data-project-action="folder"]').click();
-  await waitFor(() => doc.body.dataset.view === 'viewer' && qa.viewerSnapshot().pages === 12 && doc.getElementById('statusSync').textContent === '● Synced' && JSON.parse(dom.window.localStorage.getItem('spec-navigator-preferences-v1')).recentProjects[0].path === '/Projects/Demo', 'desktop project opened');
+  const openDesktopFolder = async path => {
+    desktopPickerPath = path;
+    doc.getElementById('projectSwitcher').click();
+    doc.querySelector('#projectMenu [data-project-action="folder"]').click();
+    await waitFor(() => doc.body.dataset.view === 'viewer' && qa.viewerSnapshot().pages === 12 && doc.getElementById('statusSync').textContent === '● Synced' && JSON.parse(dom.window.localStorage.getItem('spec-navigator-preferences-v1')).recentProjects[0].path === path, `desktop project ${path} opened`);
+  };
+  await openDesktopFolder('/Projects/Gone');
+  await openDesktopFolder('/Projects/Demo');
   if (nativeTitles.at(-1) !== 'Demo \u2014 Spec Navigator') throw new Error(`The native window title did not show the project: ${JSON.stringify(nativeTitles)}`);
+  // M3: a recent project that has gone missing, picked from the switcher, reports it and keeps Demo open.
+  missingDesktopPaths.add('/Projects/Gone');
+  const goneId = JSON.parse(dom.window.localStorage.getItem('spec-navigator-preferences-v1')).recentProjects.find(entry => entry.path === '/Projects/Gone').projectId;
+  doc.getElementById('projectSwitcher').click();
+  doc.querySelector(`#projectMenu [data-project-id="${goneId}"]`).click();
+  await waitFor(() => doc.getElementById('toast').textContent.includes('Gone was not found'), 'missing project notice in the viewer');
+  if (doc.body.dataset.view !== 'viewer' || doc.title !== 'Demo \u2014 Spec Navigator' || qa.viewerSnapshot().pages !== 12 || !doc.getElementById('welcomeError').hidden) throw new Error('Opening a missing recent project from the switcher closed the open project');
+  doc.getElementById('projectSwitcher').click();
+  if (!doc.querySelector(`#projectMenu [data-project-id="${goneId}"] .project-menu-mark.missing`)) throw new Error('The missing project was not marked Not found in the switcher');
+  doc.getElementById('projectSwitcher').click();
+  // M4: with the watcher running, a focus checks the root still exists; a moved folder reads unavailable.
+  await waitFor(() => desktopWatchers > 0, 'desktop watcher started');
+  await new Promise(resolve => setTimeout(resolve, 0));
+  missingDesktopPaths.add('/Projects/Demo');
+  dom.window.dispatchEvent(new dom.window.Event('focus'));
+  await waitFor(() => doc.getElementById('statusSync').textContent === '● Folder unavailable', 'a moved root reads Folder unavailable on focus');
+  missingDesktopPaths.delete('/Projects/Demo');
   doc.getElementById('projectSwitcher').click();
   doc.querySelector('#projectMenu [data-project-action="close"]').click();
   if (nativeTitles.at(-1) !== 'Spec Navigator') throw new Error(`Close project did not reset the native window title: ${JSON.stringify(nativeTitles)}`);

@@ -111,10 +111,10 @@ function isAccessEvent(event) {
 }
 
 // Recursive, debounced by the plugin (500 ms); the app debounces again before it rescans.
-// Resolves to a function that stops watching.
+// Resolves to a function that stops watching and returns a promise, so a failure reaches the caller's catch.
 async function watchDirectory(path, onChange) {
   const unwatch = await watch(path, event => { if (!isAccessEvent(event)) onChange(); }, {recursive:true, delayMs:500});
-  return () => { unwatch(); };
+  return () => Promise.resolve().then(() => unwatch());
 }
 
 async function checkForUpdate() {
