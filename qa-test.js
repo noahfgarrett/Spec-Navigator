@@ -107,6 +107,9 @@ function makeDirectoryHandle(window, entries, rootName = 'Demo') {
     if (!/navigation/i.test(error.message)) errors.push(error);
   });
   vc.on('error', error => errors.push(error));
+  const pkg = await makePackage();
+  const generalPdfPath = 'Demo/DIVISION 01 - General Requirements/01_23_45_67 (12345) General.pdf';
+  const generalLegacyKey = `${generalPdfPath}|${pkg.entries.find(entry => entry.path === generalPdfPath).bytes.length}`;
   const dom = new JSDOM(fs.readFileSync('Spec_Navigator.html', 'utf8'), {
     runScripts: 'dangerously',
     pretendToBeVisual: true,
@@ -120,11 +123,14 @@ function makeDirectoryHandle(window, entries, rootName = 'Demo') {
       window.URL.revokeObjectURL = () => {};
       window.HTMLAnchorElement.prototype.click = function click() { downloadNames.push(this.download); };
       window.Element.prototype.scrollIntoView = function scrollIntoView() {};
-      // A v1.0.4 user: zoom was saved relative to fit width (1 = fit) for the first spec, page 3.
-      window.localStorage.setItem('spec-navigator-preferences-v1', JSON.stringify({ viewer:{ pdfPath:'Demo/DIVISION 01 - General Requirements/01_23_45_67 (12345) General.pdf', page:2, zoom:1 } }));
+      // A v1.0.4 user: zoom was saved relative to fit width (1 = fit) for the first spec, page 3, and one
+      // highlight on that page, keyed path|size with rects as page fractions.
+      window.localStorage.setItem('spec-navigator-preferences-v1', JSON.stringify({
+        viewer:{ pdfPath:generalPdfPath, page:2, zoom:1 },
+        highlights:[{ id:'legacy-1', specKey:generalLegacyKey, pageIndex:2, text:'Banana sits nearby', createdAt:1754000000000, rects:[{ x:72 / 612, y:(792 - 709.6) / 792, width:120 / 612, height:12 / 792 }] }],
+      }));
     },
   });
-  const pkg = await makePackage();
   fs.mkdirSync('tmp', { recursive: true });
   fs.writeFileSync('tmp/spec-navigator-qa.zip',pkg.zip);
   Object.defineProperty(dom.window, 'isSecureContext', { configurable: true, value: true });
@@ -255,13 +261,14 @@ function makeDirectoryHandle(window, entries, rootName = 'Demo') {
   if (downloadNames.at(-1) !== 'Spec_Navigator_v1.1.0.html') throw new Error(`Update download filename was not versioned: ${downloadNames.at(-1)}`);
   dom.window.document.getElementById('updateDialogClose').click();
 
+  let fakeScannedText = false;
   const fakePageText = pageNumber => pageNumber === 3 ? 'Needle is first and needle is second. Banana sits nearby. Rod and pRODuce rod.' : pageNumber === 8 ? 'Needle specification text includes banana.' : `page ${pageNumber} ordinary text`;
   const fakePdfDocument = {
     numPages: 12,
     async getPage(pageNumber) {
       return {
         getViewport({ scale }) { return { width: 612 * scale, height: 792 * scale, transform:[scale,0,0,-scale,0,792*scale] }; },
-        getTextContent() { return Promise.resolve({ items: [{ str: fakePageText(pageNumber), width:420, height:12, transform:[12,0,0,12,72,700] }] }); },
+        getTextContent() { return Promise.resolve({ items: fakeScannedText ? [] : [{ str: fakePageText(pageNumber), width:420, height:12, transform:[12,0,0,12,72,700] }] }); },
       };
     },
   };
@@ -369,6 +376,25 @@ function makeDirectoryHandle(window, entries, rootName = 'Demo') {
   if (hostCalls('open')[0].opts.page !== 3) throw new Error(`Session restore did not reopen the saved page: ${JSON.stringify(hostCalls('open')[0].opts)}`);
   if (hostCalls('open')[0].opts.scale !== 'page-width') throw new Error(`A legacy v1.0.4 zoom was not ignored on the first open after upgrade: ${JSON.stringify(hostCalls('open')[0].opts)}`);
   if (activePdfDocuments !== 1) throw new Error(`Expected exactly one open PDF document, got ${activePdfDocuments}`);
+  // v1.0.4 highlight migration (Review Focus 4): yellow, keyed to project + spec number, drawn on page 3.
+  await waitFor(() => doc.querySelectorAll('.user-hl').length === 1, 'migrated v1.0.4 highlight');
+  const migratedNode = doc.querySelector('.user-hl');
+  const migratedLayer = migratedNode.parentElement;
+  const page3 = doc.querySelector('.page[data-page-number="3"]');
+  if (migratedLayer.className !== 'user-hl-layer' || migratedLayer.parentElement !== page3 || migratedLayer.nextElementSibling !== page3.querySelector('.textLayer')) throw new Error('The highlight layer is not on page 3 just below the text layer');
+  if (migratedNode.style.backgroundColor !== 'rgb(255, 228, 92)' || migratedNode.dataset.color !== 'yellow') throw new Error(`Migrated highlight is not #FFE45C: ${migratedNode.style.backgroundColor}`);
+  const migratedLayerStyle = dom.window.getComputedStyle(migratedLayer);
+  if (migratedLayerStyle.getPropertyValue('mix-blend-mode') !== 'multiply' || migratedLayerStyle.pointerEvents !== 'none' || migratedLayerStyle.position !== 'absolute') throw new Error('The highlight layer does not multiply onto the page without taking pointer events');
+  const nearly = (a, b) => Math.abs(a - b) < 1e-6;
+  if (!nearly(parseFloat(migratedNode.style.left), 72 / 612 * 100) || !nearly(parseFloat(migratedNode.style.top), (792 - 709.6) / 792 * 100) || !nearly(parseFloat(migratedNode.style.width), 120 / 612 * 100)) throw new Error(`Migrated highlight moved: ${migratedNode.style.cssText}`);
+  const upgradedPreferences = JSON.parse(dom.window.localStorage.getItem('spec-navigator-preferences-v1'));
+  if ('highlights' in upgradedPreferences) throw new Error('The old preferences.highlights entry was not removed after migration');
+  const storedHighlights = JSON.parse(dom.window.localStorage.getItem('spec-navigator-highlights-v2'));
+  const migratedMark = storedHighlights?.[0];
+  if (storedHighlights?.length !== 1 || migratedMark.id !== 'legacy-1' || migratedMark.projectId !== firstProjectId || migratedMark.specNumber !== '01_23_45_67' || migratedMark.color !== 'yellow' || migratedMark.fileKey !== generalLegacyKey || migratedMark.pageIndex !== 2 || migratedMark.pageFractions || migratedMark.unplaced) throw new Error(`Migrated highlight is wrong: ${JSON.stringify(storedHighlights)}`);
+  const migratedRect = migratedMark.rects[0];
+  if (migratedMark.rects.length !== 1 || !nearly(migratedRect.x, 72) || !nearly(migratedRect.y, 697.6) || !nearly(migratedRect.width, 120) || !nearly(migratedRect.height, 12)) throw new Error(`Migrated rects were not converted to PDF points: ${JSON.stringify(migratedMark.rects)}`);
+  if (doc.getElementById('statusNotice').textContent !== '') throw new Error('A placed migrated highlight raised a status notice');
   const fractionalTransforms = [...dom.window.document.querySelectorAll('#viewerViewport *')].filter(node => /translateX\(-50%\)/.test(node.style?.transform || ''));
   if (fractionalTransforms.length) throw new Error('Viewer pages carry a translateX(-50%) sub-pixel transform');
   for (const id of ['viewerDocSearch','viewerFindStatus','viewerFindPrev','viewerFindNext','findScope','findOptionsToggle','viewerSearchSummary','findClose']) if (!doc.getElementById(id)?.closest('#findBar')) throw new Error(`${id} is not in the find bar`);
@@ -520,9 +546,125 @@ function makeDirectoryHandle(window, entries, rootName = 'Demo') {
   moreMenu.querySelector('[data-more-action="audit"]').click();
   await waitFor(() => captured.length === auditDownloadsBefore + 1, '⋯ audit CSV download');
   if (downloadNames.at(-1) !== 'Spec_Navigator_Full_Audit.csv') throw new Error(`⋯ audit export used the wrong filename: ${downloadNames.at(-1)}`);
-  qa.addViewerHighlightForTest(0,[{x:.1,y:.1,width:.2,height:.025}],'QA selected text');
-  if (dom.window.document.querySelectorAll('.viewer-user-highlight').length !== 1 || qa.viewerSnapshot().userHighlights !== 1) throw new Error('In-app PDF highlight did not render or persist in session state');
-  if (!JSON.parse(dom.window.localStorage.getItem('spec-navigator-preferences-v1')).highlights?.some(mark => mark.text === 'QA selected text')) throw new Error('In-app highlight was not saved to preferences');
+  // Highlighter (§5.6) on the General spec (index 0).
+  const hlTool = doc.getElementById('viewerHighlightTool');
+  const hlColorButton = doc.getElementById('highlightColorButton');
+  const hlColorMenu = doc.getElementById('highlightColorMenu');
+  const hlPopover = doc.getElementById('highlightPopover');
+  const pageSpan = pageNumber => doc.querySelector(`.page[data-page-number="${pageNumber}"] .textLayer span`);
+  const pageHighlights = pageNumber => [...doc.querySelectorAll(`.page[data-page-number="${pageNumber}"] .user-hl`)];
+  const storedV2 = () => JSON.parse(dom.window.localStorage.getItem('spec-navigator-highlights-v2') || '[]');
+  const selectText = (startNode, startOffset, endNode, endOffset) => {
+    const range = doc.createRange();
+    range.setStart(startNode, startOffset);
+    range.setEnd(endNode, endOffset);
+    const selection = dom.window.getSelection();
+    selection.removeAllRanges();
+    selection.addRange(range);
+    endNode.parentElement.dispatchEvent(new dom.window.MouseEvent('mouseup', { bubbles:true, button:0 }));
+  };
+  if (!hlColorButton.closest('#appBar') || !(hlTool.compareDocumentPosition(hlColorButton) & dom.window.Node.DOCUMENT_POSITION_FOLLOWING) || hlColorButton.getAttribute('aria-controls') !== 'highlightColorMenu') throw new Error('The highlight color button does not sit beside the highlighter');
+  if (doc.getElementById('highlightColorSwatch').style.backgroundColor !== 'rgb(255, 228, 92)') throw new Error('The color button does not show the default yellow');
+  if (!keydown(doc, { key:'h' }).defaultPrevented || hlTool.getAttribute('aria-pressed') !== 'true' || !doc.getElementById('viewerApp').classList.contains('highlight-mode')) throw new Error('H did not turn the highlighter on');
+  keydown(doc, { key:'h' });
+  if (hlTool.getAttribute('aria-pressed') !== 'false') throw new Error('H did not turn the highlighter off');
+  const typingH = keydown(doc.getElementById('viewerSearch'), { key:'h' });
+  if (typingH.defaultPrevented || qa.viewerSnapshot().highlightMode) throw new Error('H while typing toggled the highlighter');
+  hlColorButton.click();
+  if (hlColorMenu.hidden || hlColorButton.getAttribute('aria-expanded') !== 'true' || hlColorMenu.querySelectorAll('[data-highlight-color]').length !== 4) throw new Error('The color dropdown did not open with four colors');
+  if (doc.activeElement?.dataset.highlightColor !== 'yellow' || doc.activeElement.getAttribute('aria-checked') !== 'true') throw new Error('The color dropdown did not focus the current color');
+  hlColorMenu.querySelector('[data-highlight-color="green"]').click();
+  if (!hlColorMenu.hidden || doc.activeElement !== hlColorButton) throw new Error('Choosing a color did not close the dropdown and return focus');
+  if (qa.viewerSnapshot().highlightColor !== 'green' || JSON.parse(dom.window.localStorage.getItem('spec-navigator-preferences-v1')).highlightColor !== 'green') throw new Error('The chosen color was not persisted');
+  if (doc.getElementById('highlightColorSwatch').style.backgroundColor !== 'rgb(139, 227, 139)' || hlTool.getAttribute('aria-pressed') !== 'true') throw new Error('Choosing a color did not update the swatch and turn the tool on');
+  // "page 1 ordinary text": select "ordinary" (characters 7–15).
+  selectText(pageSpan(1).firstChild, 7, pageSpan(1).firstChild, 15);
+  await waitFor(() => qa.highlightsForTest().length === 2, 'highlight from a text-layer selection');
+  if (!dom.window.getSelection().isCollapsed) throw new Error('The selection was not cleared after highlighting');
+  const created = qa.highlightsForTest().at(-1);
+  if (created.text !== 'ordinary' || created.color !== 'green' || created.pageIndex !== 0 || created.specNumber !== '01_23_45_67' || created.projectId !== firstProjectId || created.fileKey !== generalLegacyKey) throw new Error(`Created highlight is wrong: ${JSON.stringify(created)}`);
+  // Same text-content geometry as a find hit for the same characters (no DOM client rects).
+  const fakeItem = { str:'page 1 ordinary text', width:420, height:12, transform:[12,0,0,12,72,700] };
+  const findRect = dom.window.SpecNav.occurrenceRects([{ item:fakeItem, start:0, end:fakeItem.str.length }], 7, 15, null, null)[0];
+  if (created.rects.length !== 1 || ['x','y','width','height'].some(key => !nearly(created.rects[0][key], findRect[key]))) throw new Error(`Highlight rect ${JSON.stringify(created.rects)} differs from the find-hit rect ${JSON.stringify(findRect)}`);
+  if (pageHighlights(1).length !== 1 || pageHighlights(1)[0].style.backgroundColor !== 'rgb(139, 227, 139)' || pageHighlights(1)[0].parentElement.nextElementSibling !== doc.querySelector('.page[data-page-number="1"] .textLayer')) throw new Error('The new highlight was not drawn green below page 1\'s text layer');
+  if (!storedV2().some(mark => mark.text === 'ordinary' && mark.color === 'green')) throw new Error('The new highlight was not saved to the v2 store');
+  // A selection across pages makes one highlight per page: "text" on page 1 and "page" on page 2.
+  selectText(pageSpan(1).firstChild, 16, pageSpan(2).firstChild, 4);
+  await waitFor(() => qa.highlightsForTest().length === 4, 'one highlight per page for a cross-page selection');
+  const crossPage = qa.highlightsForTest().slice(-2).map(mark => `${mark.pageIndex}:${mark.text}`).join(',');
+  if (crossPage !== '0:text,1:page') throw new Error(`Cross-page selection made the wrong highlights: ${crossPage}`);
+  if (pageHighlights(1).length !== 2 || pageHighlights(2).length !== 1) throw new Error('Cross-page highlights were not drawn on both pages');
+  // Tool off: clicking a highlight (hit-tested under the text layer) opens the popover.
+  hlTool.click();
+  if (hlTool.getAttribute('aria-pressed') !== 'false') throw new Error('The tool button did not turn the highlighter off');
+  const stubBox = (node, box) => { node.getBoundingClientRect = () => ({ ...box, right:box.left + box.width, bottom:box.top + box.height, x:box.left, y:box.top }); };
+  stubBox(pageHighlights(1)[0], { left:200, top:100, width:80, height:14 });
+  stubBox(pageHighlights(1)[1], { left:300, top:100, width:30, height:14 });
+  pageSpan(1).dispatchEvent(new dom.window.MouseEvent('click', { bubbles:true, cancelable:true, clientX:290, clientY:105 }));
+  if (!hlPopover.hidden) throw new Error('A click beside the highlights opened the popover');
+  pageSpan(1).dispatchEvent(new dom.window.MouseEvent('click', { bubbles:true, cancelable:true, clientX:240, clientY:106 }));
+  if (hlPopover.hidden || hlPopover.querySelectorAll('[data-highlight-color]').length !== 4 || !hlPopover.querySelector('#highlightDelete')) throw new Error('Clicking a highlight did not open the four-color popover with Delete');
+  if (doc.activeElement?.dataset.highlightColor !== 'green') throw new Error('The highlight popover did not focus the highlight\'s color');
+  keydown(doc, { key:'Escape' });
+  if (!hlPopover.hidden || doc.body.dataset.view !== 'viewer') throw new Error('Escape did not close only the highlight popover');
+  pageSpan(1).dispatchEvent(new dom.window.MouseEvent('click', { bubbles:true, cancelable:true, clientX:240, clientY:106 }));
+  hlPopover.querySelector('[data-highlight-color="pink"]').click();
+  if (!hlPopover.hidden || pageHighlights(1)[0].style.backgroundColor !== 'rgb(255, 155, 200)' || storedV2().find(mark => mark.text === 'ordinary')?.color !== 'pink') throw new Error('Recoloring a highlight did not redraw and save it');
+  if (qa.viewerSnapshot().highlightColor !== 'green') throw new Error('Recoloring a highlight changed the tool color');
+  stubBox(pageHighlights(1)[0], { left:200, top:100, width:80, height:14 });
+  const contextMenu = new dom.window.MouseEvent('contextmenu', { bubbles:true, cancelable:true, clientX:240, clientY:106, button:2 });
+  pageSpan(1).dispatchEvent(contextMenu);
+  if (hlPopover.hidden || !contextMenu.defaultPrevented) throw new Error('Right-clicking a highlight did not open the popover');
+  hlPopover.querySelector('#highlightDelete').click();
+  if (!hlPopover.hidden || pageHighlights(1).length !== 1 || qa.highlightsForTest().some(mark => mark.text === 'ordinary') || storedV2().some(mark => mark.text === 'ordinary')) throw new Error('Delete did not remove the highlight everywhere');
+  // New revision: a highlight made on another file is re-placed by its text; one whose text is gone is kept as unplaced.
+  qa.addHighlightsForTest([
+    { id:'rev-moved', projectId:firstProjectId, specNumber:'01_23_45_67', pageIndex:0, text:'Needle is first', color:'blue', rects:[{ x:1, y:1, width:5, height:5 }], createdAt:Date.now(), fileKey:`${generalPdfPath}|1` },
+    { id:'rev-gone', projectId:firstProjectId, specNumber:'01_23_45_67', pageIndex:5, text:'Removed clause', color:'pink', rects:[{ x:1, y:1, width:5, height:5 }], createdAt:Date.now(), fileKey:`${generalPdfPath}|1` },
+    { id:'other-project', projectId:'another-project', specNumber:'01_23_45_67', pageIndex:0, text:'page', rects:[{ x:1, y:1, width:5, height:5 }], createdAt:Date.now() },
+  ]);
+  // A scanned spec (no text content) disables the tool with a tooltip.
+  fakeScannedText = true;
+  doc.getElementById('viewerNextSpec').click();
+  await waitFor(() => qa.viewerSnapshot().selectedIndex === 1 && hlTool.getAttribute('aria-disabled') === 'true', 'highlighter disabled on a scanned spec');
+  if (hlTool.title !== 'No selectable text in this spec' || doc.querySelectorAll('.user-hl').length !== 0) throw new Error(`Scanned-spec tooltip is wrong: ${hlTool.title}`);
+  keydown(doc, { key:'h' });
+  if (qa.viewerSnapshot().highlightMode || hlTool.getAttribute('aria-pressed') !== 'false') throw new Error('H turned the highlighter on for a scanned spec');
+  fakeScannedText = false;
+  doc.getElementById('viewerPrevSpec').click();
+  await waitFor(() => qa.viewerSnapshot().selectedIndex === 0 && doc.getElementById('statusNotice').textContent.includes('couldn'), 'revision placement on reopening the General spec');
+  if (hlTool.hasAttribute('aria-disabled') || hlTool.title !== 'Highlighter (H)') throw new Error('The highlighter stayed disabled on a spec with text');
+  const moved = qa.highlightsForTest().find(mark => mark.id === 'rev-moved');
+  if (moved.pageIndex !== 2 || moved.fileKey !== generalLegacyKey || moved.unplaced || !nearly(moved.rects[0].x, 72) || !nearly(moved.rects[0].width, 420 * 15 / 78)) throw new Error(`A highlight from another revision was not re-placed by its text: ${JSON.stringify(moved)}`);
+  const gone = qa.highlightsForTest().find(mark => mark.id === 'rev-gone');
+  if (!gone || gone.unplaced !== true || gone.fileKey !== `${generalPdfPath}|1`) throw new Error(`An unplaceable highlight was not kept as unplaced: ${JSON.stringify(gone)}`);
+  if (pageHighlights(3).map(node => node.dataset.color).sort().join(',') !== 'blue,yellow') throw new Error('Page 3 does not show the migrated and the re-placed highlights');
+  if (doc.querySelectorAll('.user-hl').length !== 4) throw new Error(`Another project's highlight or the unplaced one was drawn: ${doc.querySelectorAll('.user-hl').length}`);
+  const statusNotice = doc.getElementById('statusNotice');
+  if (statusNotice.textContent !== "1 highlight couldn't be placed in this revision · Show") throw new Error(`Unplaced notice is wrong: ${statusNotice.textContent}`);
+  doc.getElementById('unplacedHighlightsShow').click();
+  const unplacedMenu = doc.getElementById('unplacedHighlightsMenu');
+  if (unplacedMenu.hidden || !unplacedMenu.textContent.includes('Removed clause') || unplacedMenu.textContent.includes('Needle')) throw new Error(`Show did not list the unplaced highlight: ${unplacedMenu.textContent}`);
+  keydown(doc, { key:'Escape' });
+  if (!unplacedMenu.hidden) throw new Error('Escape did not close the unplaced list');
+  // A full or blocked store must not break highlighting; the status bar says the save failed.
+  const realSetItem = dom.window.Storage.prototype.setItem;
+  dom.window.Storage.prototype.setItem = function setItem(key, value) {
+    if (key === 'spec-navigator-highlights-v2') throw new dom.window.DOMException('Quota exceeded', 'QuotaExceededError');
+    return realSetItem.call(this, key, value);
+  };
+  const bluePage3 = pageHighlights(3).find(node => node.dataset.color === 'blue');
+  stubBox(bluePage3, { left:100, top:300, width:60, height:14 });
+  pageSpan(3).dispatchEvent(new dom.window.MouseEvent('contextmenu', { bubbles:true, cancelable:true, clientX:120, clientY:305, button:2 }));
+  hlPopover.querySelector('[data-highlight-color="yellow"]').click();
+  dom.window.Storage.prototype.setItem = realSetItem;
+  if (!statusNotice.classList.contains('warn') || !statusNotice.textContent.includes('couldn’t be saved') || !pageHighlights(3).every(node => node.dataset.color === 'yellow')) throw new Error(`A failed highlight save was not reported or broke the redraw: ${statusNotice.textContent}`);
+  const recolored = pageHighlights(3).find(node => node.dataset.highlightId === 'rev-moved');
+  stubBox(recolored, { left:100, top:300, width:60, height:14 });
+  pageSpan(3).dispatchEvent(new dom.window.MouseEvent('contextmenu', { bubbles:true, cancelable:true, clientX:120, clientY:305, button:2 }));
+  hlPopover.querySelector('[data-highlight-color="blue"]').click();
+  if (statusNotice.classList.contains('warn') || statusNotice.textContent !== "1 highlight couldn't be placed in this revision · Show" || storedV2().find(mark => mark.id === 'rev-moved')?.color !== 'blue') throw new Error(`The save-failure notice did not clear after a successful save: ${statusNotice.textContent}`);
   const documentSearch = dom.window.document.getElementById('viewerDocSearch');
   const findBar = doc.getElementById('findBar');
   const findStatus = doc.getElementById('viewerFindStatus');
@@ -858,7 +1000,8 @@ function makeDirectoryHandle(window, entries, rootName = 'Demo') {
   console.log('Sidebar: PASS (Ctrl+P search by spaced number, Enter opens, filter chips with Match all/any, shown/total count, empty state with Clear, [ ] in filtered order, resizable 240–420 px, narrow overlay)');
   console.log('Status bar: PASS (source state, project source path, spec count)');
   console.log('pdf.js rendering: PASS (33.5 MP canvas cap, no custom output scale, no translateX(-50%) pages, inline open error with Copy path)');
-  console.log('Viewer QoL: PASS (persistent in-app highlights, visible scroll rail, sidebar toggle, Escape keeps the viewer open, Close project returns to welcome)');
+  console.log('Highlighter: PASS (v1.0.4 migration to project + spec number in yellow, H and color dropdown, selection to text-content rects equal to find-hit rects, one highlight per page, layer below the text layer with multiply, click and right-click popover recolor/delete, scanned spec disabled, revision re-anchoring with unplaced notice)');
+  console.log('Viewer QoL: PASS (visible scroll rail, sidebar toggle, Escape keeps the viewer open, Close project returns to welcome)');
   console.log('Find bar: PASS (Ctrl+F floating bar, 1 of 3 count, Enter/Shift+Enter, F3/Shift+F3, ↑ ↓ wrap, hits over glyph boxes on the pdf.js page, rail ticks at page offset plus hit y, options popover, Esc closes popover then bar)');
   console.log('Search progress: PASS (All specs n / total count and progress line while busy, new search and Close project cancel cleanly, Esc cancels first)');
   console.log('Occurrence search UX: PASS (live counts, within/standalone word modes, grouped context, DOCX model plus XLSX/PDF exports)');

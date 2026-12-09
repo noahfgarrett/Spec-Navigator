@@ -95,6 +95,30 @@
     .bar-icon svg { width:17px; height:17px; }
     .bar-icon:hover:not(:disabled) { background:var(--hover); color:var(--ink); }
     .bar-icon:disabled { opacity:.38; cursor:default; }
+    .bar-icon[aria-disabled="true"] { opacity:.38; cursor:default; }
+    .bar-icon[aria-disabled="true"]:hover { background:transparent; color:var(--muted); }
+    .bar-tool-split { flex:none; display:flex; align-items:center; }
+    .bar-tool-split #viewerHighlightTool { border-radius:7px 0 0 7px; }
+    #highlightColorButton { width:18px; display:flex; flex-direction:column; align-items:center; justify-content:center; border-radius:0 7px 7px 0; }
+    #highlightColorButton svg { width:9px; height:9px; }
+    .hl-swatch { flex:none; width:14px; height:14px; border-radius:4px; box-shadow:inset 0 0 0 1px var(--line); }
+    #highlightColorButton .hl-swatch { width:10px; height:3px; margin-top:2px; border-radius:2px; }
+    #highlightColorButton[aria-expanded="true"] { background:var(--hover); color:var(--ink); }
+    .hl-menu { min-width:0; }
+    .hl-swatches { display:flex; gap:4px; padding:4px; }
+    .hl-swatch-button { width:28px; height:28px; padding:0; border:0; border-radius:7px; display:grid; place-items:center; background:transparent; }
+    .hl-swatch-button:hover { background:var(--hover); }
+    .hl-swatch-button:focus-visible { outline:2px solid var(--accent); outline-offset:-2px; }
+    .hl-swatch-button[aria-checked="true"] { box-shadow:inset 0 0 0 1.5px var(--accent); }
+    .hl-popover-delete { color:var(--red); }
+    .hl-popover-delete:hover, .hl-popover-delete:focus-visible { background:var(--red-soft); }
+    .unplaced-list { max-height:240px; overflow:auto; padding:0 4px 4px; }
+    .unplaced-item { display:flex; align-items:flex-start; gap:8px; padding:5px 6px; color:var(--ink); font-size:12px; line-height:1.4; }
+    .unplaced-item .hl-swatch { width:10px; height:10px; margin-top:3px; border-radius:3px; }
+    .status-notice-button { height:20px; margin-left:4px; padding:0 6px; border:0; border-radius:5px; background:transparent; color:var(--accent); font:inherit; }
+    .status-notice-button:hover { background:var(--hover); }
+    .status-notice-button:focus-visible { outline:2px solid var(--accent); outline-offset:-2px; }
+    .status-notice.warn { color:var(--warn); }
     #viewerHighlightTool[aria-pressed="true"], #findToggle[aria-expanded="true"], #moreMenuButton[aria-expanded="true"] { background:var(--tint); color:var(--accent); box-shadow:inset 0 0 0 1px var(--tint-line); }
     .bar-project { flex:0 1 auto; min-width:64px; max-width:260px; height:30px; display:flex; align-items:center; gap:7px; padding:0 10px; border:0; border-radius:7px; background:var(--ctl); color:var(--ink); font-size:12.5px; font-weight:500; }
     .bar-project:hover, .bar-project[aria-expanded="true"] { background:var(--hover); }
@@ -490,10 +514,11 @@
     .viewer-spec-list::-webkit-scrollbar-track { background:var(--line); }
     .viewer-spec-list::-webkit-scrollbar-thumb { background:var(--faint); border:3px solid var(--line); border-radius:999px; }
     .viewer-pages { padding:12px 0; }
-    .viewer-user-highlight-layer { position:absolute; inset:0; overflow:hidden; }
-    .viewer-user-highlight-layer { pointer-events:none; z-index:3; }
-    #viewerApp.highlight-mode .viewer-user-highlight { pointer-events:none; }
-    .viewer-user-highlight { position:absolute; border-radius:2px; background:rgba(255,219,52,.52); mix-blend-mode:multiply; box-shadow:inset 0 -1px 0 rgba(172,117,0,.28); pointer-events:auto; cursor:pointer; }
+    /* The owner's highlights: full-color fills multiplied onto the white page, so glyphs stay dark. Above the
+       canvas and below the text layer (z-index 2); before .find-hit-layer in the DOM, so find hits sit on top. */
+    .user-hl-layer { position:absolute; inset:0; z-index:1; overflow:hidden; pointer-events:none; mix-blend-mode:multiply; }
+    .user-hl { position:absolute; }
+    #viewerApp.highlight-mode .textLayer { cursor:text; }
     /* Above the canvas, below the text layer (z-index 2) so selection still works; pages are always white. */
     .find-hit-layer { position:absolute; inset:0; z-index:1; overflow:hidden; pointer-events:none; mix-blend-mode:multiply; }
     .find-hit { position:absolute; border-radius:1px; background:var(--hit); }
@@ -585,7 +610,10 @@
         <button id="viewerCurrentTitle" class="bar-current-title" type="button" title="Show in the specification list"></button>
         <button id="viewerNextSpec" class="bar-icon" type="button" aria-label="Next spec" title="Next spec (])"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m9.5 6 6 6-6 6"/></svg></button>
       </div>
-      <button id="viewerHighlightTool" class="bar-icon" type="button" aria-pressed="false" aria-label="Highlighter" title="Highlighter (H)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="m14.5 4.5 5 5L10 19H5v-5z"/><path d="M4 21h16" stroke-opacity=".5"/></svg></button>
+      <div class="bar-tool-split" role="group" aria-label="Highlighter">
+        <button id="viewerHighlightTool" class="bar-icon" type="button" aria-pressed="false" aria-label="Highlighter" title="Highlighter (H)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="m14.5 4.5 5 5L10 19H5v-5z"/><path d="M4 21h16" stroke-opacity=".5"/></svg></button>
+        <button id="highlightColorButton" class="bar-icon" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="highlightColorMenu" aria-label="Highlight color: yellow" title="Highlight color"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="m3 4.5 3 3 3-3"/></svg><span id="highlightColorSwatch" class="hl-swatch" aria-hidden="true"></span></button>
+      </div>
       <div class="bar-group" role="group" aria-label="Zoom">
         <button id="viewerZoomOut" class="bar-group-icon" type="button" aria-label="Zoom out 25 percent" title="Zoom out 25% (Ctrl/Cmd + -)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M6 12h12"/></svg></button>
         <button id="viewerZoomMenu" class="bar-group-text" type="button" aria-haspopup="menu" aria-expanded="false" aria-label="Zoom 100 percent" title="Zoom presets (Ctrl/Cmd + 0 fits width)">100%</button>
@@ -638,6 +666,16 @@
     <label class="find-option"><input id="viewerWordModeStandalone" type="radio" name="viewerWordMode" value="standalone" data-viewer-word-mode><span>Whole words only<small>“rod” finds only “rod”</small></span></label>
     <div class="bar-menu-sep" role="separator"></div>
     <div class="find-options-hint">Separate several terms with <kbd>;</kbd> for example <code>Type MC; THHN</code></div>
+  </div>
+  <div id="highlightColorMenu" class="bar-menu hl-menu" role="menu" aria-label="Highlight color" hidden><div class="hl-swatches" data-highlight-swatches></div></div>
+  <div id="highlightPopover" class="bar-menu hl-menu" role="menu" aria-label="Highlight" hidden>
+    <div class="hl-swatches" data-highlight-swatches></div>
+    <div class="bar-menu-sep" role="separator"></div>
+    <button id="highlightDelete" class="bar-menu-item hl-popover-delete" type="button" role="menuitem">Delete</button>
+  </div>
+  <div id="unplacedHighlightsMenu" class="bar-menu" role="dialog" aria-labelledby="unplacedHighlightsTitle" hidden>
+    <div id="unplacedHighlightsTitle" class="bar-menu-label">Not placed in this revision</div>
+    <div id="unplacedHighlightsList" class="unplaced-list"></div>
   </div>
   <div id="viewerZoomPopover" class="zoom-popover" role="menu" aria-label="Zoom presets" hidden></div>
   <section id="welcomeScreen" aria-label="Spec Navigator start">
@@ -927,9 +965,11 @@
         disciplines:new Set(preferences.viewer?.searchScope?.disciplines || []), sources:new Set(preferences.viewer?.searchScope?.sources || [])
       },
       scopeMode:preferences.viewer?.scopeMode === 'or' ? 'or' : 'and', wordMode:preferences.viewer?.wordMode === 'standalone' ? 'standalone' : 'anywhere',
-      searchAll:Boolean(preferences.viewer?.searchAll), highlightMode:false, userHighlights:normalizeStoredHighlights(preferences.highlights),
+      searchAll:Boolean(preferences.viewer?.searchAll), highlightMode:false, highlights:loadHighlights(), specHighlights:[], openFileKey:'',
+      highlightColor:SpecNav.isHighlightColor(preferences.highlightColor) ? preferences.highlightColor : SpecNav.DEFAULT_HIGHLIGHT_COLOR,
+      highlightTextAvailable:true, highlightSaveFailed:false, editingHighlightId:'',
       scopeOptions: { divisions:[], sections:[], disciplines:[], sources:[] }, lastSearchScopeLabel: '', lastSearchSpecCount: 0,
-      scrollRailRaf:0, scrollDrag:null, highlightCaptureTimer:0, highlightDrag:null,
+      scrollRailRaf:0, scrollDrag:null,
       navOrder:[], navDivisions:[], stickyDivisionKey:'', navBuildRaf:0, titleWidths:new Map(), measureContext:undefined,
       matchCountCache:{source:null, length:-1, counts:new Map()}, sidebarWidth:clampSidebarWidth(preferences.viewer?.sidebarWidth), resizeDrag:null
     };
@@ -1090,12 +1130,18 @@
     el('findOptionsToggle').addEventListener('click', () => toggleBarPopover(el('findOptions'),el('findOptionsToggle')));
     el('findOptions').addEventListener('change', changeViewerWordMode);
     el('findClose').addEventListener('click', () => hideFindBar(true));
-    el('viewerHighlightTool').addEventListener('click', toggleViewerHighlightTool);
-    el('viewerPages').addEventListener('pointerdown', beginViewerHighlightDrag);
-    el('viewerPages').addEventListener('mousedown', beginViewerHighlightDrag);
-    el('viewerPages').addEventListener('pointerup', captureViewerTextHighlight);
-    el('viewerPages').addEventListener('mouseup', captureViewerTextHighlight);
-    el('viewerPages').addEventListener('click', removeViewerHighlight);
+    el('viewerHighlightTool').addEventListener('click', () => toggleViewerHighlightTool());
+    el('highlightColorButton').addEventListener('click', () => toggleBarPopover(el('highlightColorMenu'),el('highlightColorButton'),() => renderHighlightSwatches(el('highlightColorMenu'),viewer.highlightColor)));
+    el('highlightColorMenu').addEventListener('click', handleHighlightColorMenuClick);
+    el('highlightPopover').addEventListener('click', handleHighlightPopoverClick);
+    document.addEventListener('mouseup', captureViewerTextHighlight);
+    el('viewerPages').addEventListener('click', handleViewerHighlightClick);
+    el('viewerPages').addEventListener('contextmenu', handleViewerHighlightClick);
+    el('statusNotice').addEventListener('click', event => {
+      const trigger = event.target.closest('#unplacedHighlightsShow');
+      if (trigger) toggleUnplacedHighlights(trigger);
+    });
+    syncHighlightColorButton();
     el('viewerScrollRail').addEventListener('pointerdown', beginViewerScrollDrag);
     el('viewerScrollRail').addEventListener('keydown', handleViewerScrollRailKey);
     el('viewerFindPrev').addEventListener('click', () => stepViewerTextMatch(-1));
@@ -1133,13 +1179,31 @@
       return Math.round(Math.max(.25,Math.min(8,scale)) * 100) / 100;
     }
 
-    function normalizeStoredHighlights(value) {
-      if (!Array.isArray(value)) return [];
-      return value.slice(-1000).filter(mark => mark && typeof mark.specKey === 'string' && Number.isInteger(mark.pageIndex) && Array.isArray(mark.rects)).map(mark => ({
-        id:String(mark.id || `${Date.now()}-${Math.random()}`), specKey:mark.specKey, pageIndex:mark.pageIndex,
-        text:String(mark.text || '').slice(0,500), createdAt:Number(mark.createdAt) || Date.now(),
-        rects:mark.rects.slice(0,80).map(rect => ({x:Number(rect.x)||0,y:Number(rect.y)||0,width:Number(rect.width)||0,height:Number(rect.height)||0})).filter(rect => rect.width > 0 && rect.height > 0)
-      })).filter(mark => mark.rects.length);
+    // Highlights live in their own localStorage key (jsdom and older WebViews have no IndexedDB here).
+    function loadHighlights() {
+      try {
+        return SpecNav.normalizeHighlights(JSON.parse(localStorage.getItem(SpecNav.HIGHLIGHTS_STORAGE_KEY) || '[]'));
+      } catch (error) {
+        if (DEBUG) console.warn('[highlights] load failed', error);
+        return [];
+      }
+    }
+
+    // Returns false when storage rejects the write (quota, private mode); the notice says so.
+    function saveHighlights() {
+      viewer.highlights = viewer.highlights.slice(-SpecNav.MAX_HIGHLIGHTS);
+      let saved = true;
+      try {
+        localStorage.setItem(SpecNav.HIGHLIGHTS_STORAGE_KEY,JSON.stringify(viewer.highlights));
+      } catch (error) {
+        if (DEBUG) console.warn('[highlights] save failed', error);
+        saved = false;
+      }
+      if (saved !== !viewer.highlightSaveFailed) {
+        viewer.highlightSaveFailed = !saved;
+        renderHighlightNotice();
+      }
+      return saved;
     }
 
     function savePreferences() {
@@ -1158,7 +1222,6 @@
         searchAll:viewer.searchAll, wordMode:viewer.wordMode, scopeMode:viewer.scopeMode,
         searchScope:Object.fromEntries(Object.entries(viewer.searchScope).map(([key,selection]) => [key,[...selection]]))
       };
-      preferences.highlights = viewer.userHighlights.slice(-1000);
       try { localStorage.setItem(PREFERENCES_KEY,JSON.stringify(preferences)); } catch (_) { /* Private modes may reject storage. */ }
     }
 
@@ -1593,6 +1656,8 @@
         event.preventDefault(); closeBarPopover(true);
       } else if (event.key === 'Escape' && viewerApp.classList.contains('sidebar-open')) {
         event.preventDefault(); setSidebarOverlayOpen(false); el('sidebarToggle').focus();
+      } else if (!typing && !command && !event.altKey && event.key.toLowerCase() === 'h') {
+        event.preventDefault(); toggleViewerHighlightTool();
       } else if (!typing && event.key === '[') {
         event.preventDefault(); stepViewerSpec(-1);
       } else if (!typing && event.key === ']') {
@@ -2493,6 +2558,7 @@
       if (state.busy) return toast('Please wait for the current task to finish.');
       if (!items.length) return toast('Load a package with eligible specifications first.');
       viewer.items = items;
+      migrateLegacyViewerHighlights(items);
       const storedIndex = items.findIndex(item => item.pdf.path === preferences.viewer?.pdfPath);
       viewer.selectedIndex = storedIndex >= 0 ? storedIndex : Math.min(Math.max(0,viewer.selectedIndex),items.length - 1);
       viewerApp.classList.toggle('sidebar-collapsed',Boolean(preferences.viewer?.sidebarCollapsed));
@@ -2998,6 +3064,10 @@
         el('viewerPageInput').max = String(numPages);
         el('viewerPageCount').textContent = numPages.toLocaleString();
         loading.hidden = true;
+        viewer.openFileKey = viewerFileKey(item);
+        refreshSpecHighlights();
+        drawAllViewerUserHighlights();
+        prepareViewerHighlights(token);
         savePreferences();
         scheduleViewerScrollRail();
       } catch (error) {
@@ -3039,6 +3109,7 @@
       viewer.pageCount = 0;
       viewer.pageText.clear();
       viewer.textSearchToken++;
+      resetViewerSpecHighlights();
       if (!viewer.host) return Promise.resolve();
       const reportCloseFailure = error => { if (DEBUG) console.warn('[viewer] close failed', error); };
       try {
@@ -3066,6 +3137,7 @@
       const percent = `${Math.round(scale * 100)}%`;
       el('viewerZoomMenu').textContent = percent;
       el('viewerZoomMenu').setAttribute('aria-label',`Zoom ${percent}`);
+      restoreViewerUserHighlights();
       restoreViewerFindHits();
       schedulePreferencesSave();
       scheduleViewerScrollRail();
@@ -3077,12 +3149,8 @@
       if (event?.cssTransform) return;
       const pageIndex = Number(event?.pageNumber) - 1;
       if (!Number.isInteger(pageIndex) || pageIndex < 0) return;
-      renderViewerUserHighlights(pageIndex);
+      drawViewerUserHighlights(pageIndex);
       refreshViewerHighlights(pageIndex);
-    }
-
-    function viewerHighlightSpecKey(item = viewer.items[viewer.selectedIndex]) {
-      return item ? `${item.pdf.path}|${Number(item.pdf.size) || 0}` : '';
     }
 
     function viewerPageIndexOf(pageElement) {
@@ -3094,117 +3162,380 @@
       return [...el('viewerPages').querySelectorAll('.page[data-page-number]')];
     }
 
-    // Saved rects are page fractions, so percentage positioning keeps them aligned at any zoom.
-    function renderViewerUserHighlights(pageIndex) {
-      const slot = viewer.host?.pageElement(pageIndex);
+    function viewerPageTextLayer(slot) {
+      return [...slot.children].find(child => child.classList.contains('textLayer')) || null;
+    }
+
+    // ---- Highlighter (spec §5.6) ----
+    // A highlight is keyed by project + spec key; `fileKey` (path|size) records the file its rects belong to.
+    function viewerFileKey(item) {
+      return item ? `${item.pdf.path}|${Number(item.pdf.size) || 0}` : '';
+    }
+
+    function refreshSpecHighlights() {
+      const projectId = state.project?.projectId || '';
+      const specKey = SpecNav.highlightSpecKey(viewer.items[viewer.selectedIndex]);
+      viewer.specHighlights = projectId && specKey ? viewer.highlights.filter(mark => mark.projectId === projectId && mark.specNumber === specKey) : [];
+    }
+
+    // Migrated page fractions and marks made on another revision wait until placement has run.
+    function isHighlightDrawable(mark) {
+      return !mark.unplaced && !mark.pageFractions && Boolean(viewer.openFileKey) && (!mark.fileKey || mark.fileKey === viewer.openFileKey);
+    }
+
+    // Draws the open spec's highlights into a .user-hl-layer just below pdf.js's text layer.
+    function drawViewerUserHighlights(pageIndex) {
+      const host = viewer.host;
+      const slot = host?.pageElement(pageIndex);
       if (!slot) return;
-      slot.querySelector('.viewer-user-highlight-layer')?.remove();
-      const marks = viewer.userHighlights.filter(mark => mark.specKey === viewerHighlightSpecKey() && mark.pageIndex === pageIndex);
-      if (!marks.length) return;
+      slot.querySelector('.user-hl-layer')?.remove();
+      const marks = viewer.specHighlights.filter(mark => mark.pageIndex === pageIndex && isHighlightDrawable(mark));
+      const viewport = host.pageViewport(pageIndex);
+      if (!marks.length || !viewport) return;
       const layer = document.createElement('div');
-      layer.className = 'viewer-user-highlight-layer';
-      layer.setAttribute('aria-label',`${marks.length} saved in-app highlight${marks.length === 1 ? '' : 's'}`);
-      for (const mark of marks) for (const rect of mark.rects) {
-        const marker = document.createElement('span');
-        marker.className = 'viewer-user-highlight';
-        marker.dataset.viewerHighlightId = mark.id;
-        marker.title = `${mark.text || 'Saved highlight'} · click to remove`;
-        marker.style.left = `${rect.x * 100}%`;
-        marker.style.top = `${rect.y * 100}%`;
-        marker.style.width = `${rect.width * 100}%`;
-        marker.style.height = `${rect.height * 100}%`;
-        layer.appendChild(marker);
+      layer.className = 'user-hl-layer';
+      layer.setAttribute('aria-hidden','true');
+      for (const mark of marks) {
+        const drawnBefore = layer.children.length;
+        drawPageRects(layer,mark.rects,viewport,'user-hl');
+        for (let child = drawnBefore; child < layer.children.length; child++) {
+          const node = layer.children[child];
+          node.dataset.highlightId = mark.id;
+          node.dataset.color = mark.color;
+          node.style.backgroundColor = SpecNav.HIGHLIGHT_COLORS[mark.color];
+        }
       }
-      slot.appendChild(layer);
+      if (layer.children.length) slot.insertBefore(layer,viewerPageTextLayer(slot));
     }
 
-    function toggleViewerHighlightTool() {
-      viewer.highlightMode = !viewer.highlightMode;
-      viewerApp.classList.toggle('highlight-mode',viewer.highlightMode);
+    function viewerHighlightPages() {
+      return new Set(viewer.specHighlights.map(mark => mark.pageIndex));
+    }
+
+    function drawAllViewerUserHighlights() {
+      el('viewerPages').querySelectorAll('.user-hl-layer').forEach(layer => layer.remove());
+      for (const pageIndex of viewerHighlightPages()) drawViewerUserHighlights(pageIndex);
+    }
+
+    // Like restoreViewerFindHits: pages pdf.js reset for a new scale keep their CSS-scaled canvas.
+    function restoreViewerUserHighlights() {
+      if (!viewer.host) return;
+      for (const pageIndex of viewerHighlightPages()) {
+        const slot = viewer.host.pageElement(pageIndex);
+        if (slot && !slot.querySelector('.user-hl-layer') && slot.querySelector('.canvasWrapper')) drawViewerUserHighlights(pageIndex);
+      }
+    }
+
+    function toggleViewerHighlightTool(force) {
+      const on = typeof force === 'boolean' ? force : !viewer.highlightMode;
+      if (on && !viewer.highlightTextAvailable) {
+        toast('No selectable text in this spec');
+        return;
+      }
+      viewer.highlightMode = on;
+      viewerApp.classList.toggle('highlight-mode',on);
+      el('viewerHighlightTool').setAttribute('aria-pressed',String(on));
+    }
+
+    // Scanned specs have no text layer to select, so the tool is disabled with a tooltip saying why.
+    function setViewerHighlightTextAvailable(available) {
+      viewer.highlightTextAvailable = available;
       const button = el('viewerHighlightTool');
-      button.setAttribute('aria-pressed',String(viewer.highlightMode));
-      if (!viewer.highlightMode) globalThis.getSelection?.()?.removeAllRanges();
-      toast(viewer.highlightMode ? 'Drag across embedded PDF text to highlight it.' : 'Highlight tool off. Click a saved highlight to remove it.');
+      if (available) button.removeAttribute('aria-disabled'); else button.setAttribute('aria-disabled','true');
+      button.title = available ? 'Highlighter (H)' : 'No selectable text in this spec';
+      button.setAttribute('aria-label',available ? 'Highlighter' : 'Highlighter: no selectable text in this spec');
+      if (!available && viewer.highlightMode) toggleViewerHighlightTool(false);
     }
 
-    function beginViewerHighlightDrag(event) {
-      if (!viewer.highlightMode || event.button !== 0) return;
-      const layer = event.target.closest('.textLayer');
-      const pageIndex = viewerPageIndexOf(layer?.closest('.page'));
-      if (pageIndex < 0) return;
-      viewer.highlightDrag = {pageIndex,startX:event.clientX,startY:event.clientY};
+    function highlightColorName(color) {
+      return color.charAt(0).toUpperCase() + color.slice(1);
     }
 
-    function captureViewerTextHighlight(event) {
-      if (!viewer.highlightMode) return;
-      const endPoint = {x:event.clientX,y:event.clientY};
-      clearTimeout(viewer.highlightCaptureTimer);
-      viewer.highlightCaptureTimer = setTimeout(() => {
-        viewer.highlightCaptureTimer = 0;
-        const selection = globalThis.getSelection?.();
-        let text = selection && !selection.isCollapsed ? selection.toString().trim() : '';
-        const grouped = new Map();
-        if (selection && !selection.isCollapsed && selection.rangeCount && text) {
-          const range = selection.getRangeAt(0);
-          for (const clientRect of range.getClientRects()) {
-            if (clientRect.width < 1 || clientRect.height < 1) continue;
-            for (const slot of viewerPageElements()) {
-              const pageIndex = viewerPageIndexOf(slot);
-              if (!slot.querySelector('.textLayer')) continue;
-              const pageRect = (slot.querySelector('.textLayer') || slot).getBoundingClientRect();
-              const left = Math.max(clientRect.left,pageRect.left);
-              const top = Math.max(clientRect.top,pageRect.top);
-              const right = Math.min(clientRect.right,pageRect.right);
-              const bottom = Math.min(clientRect.bottom,pageRect.bottom);
-              if (right <= left || bottom <= top || !pageRect.width || !pageRect.height) continue;
-              if (!grouped.has(pageIndex)) grouped.set(pageIndex,[]);
-              grouped.get(pageIndex).push({x:(left-pageRect.left)/pageRect.width,y:(top-pageRect.top)/pageRect.height,width:(right-left)/pageRect.width,height:(bottom-top)/pageRect.height});
-            }
-          }
-        }
-        const drag = viewer.highlightDrag;
-        viewer.highlightDrag = null;
-        if (!grouped.size && drag && drag.pageIndex >= 0 && Math.abs(endPoint.x - drag.startX) >= 4) {
-          const slot = viewer.host?.pageElement(drag.pageIndex);
-          const pageRect = (slot?.querySelector('.textLayer') || slot)?.getBoundingClientRect();
-          const left = Math.min(drag.startX,endPoint.x);
-          const right = Math.max(drag.startX,endPoint.x);
-          const top = Math.min(drag.startY,endPoint.y) - 5;
-          const bottom = Math.max(drag.startY,endPoint.y) + 5;
-          const selectedSpans = [];
-          const rects = [];
-          for (const span of slot?.querySelectorAll('.textLayer span') || []) {
-            const rect = span.getBoundingClientRect();
-            const clipped = {left:Math.max(left,rect.left),right:Math.min(right,rect.right),top:Math.max(top,rect.top),bottom:Math.min(bottom,rect.bottom)};
-            if (clipped.right <= clipped.left || clipped.bottom <= clipped.top || !pageRect?.width || !pageRect?.height) continue;
-            selectedSpans.push(span.textContent || '');
-            rects.push({x:(clipped.left-pageRect.left)/pageRect.width,y:(rect.top-pageRect.top)/pageRect.height,width:(clipped.right-clipped.left)/pageRect.width,height:rect.height/pageRect.height});
-          }
-          if (rects.length) {
-            grouped.set(drag.pageIndex,rects);
-            text = selectedSpans.join(' ').trim();
-          }
-        }
-        const specKey = viewerHighlightSpecKey();
-        for (const [pageIndex,rects] of grouped) viewer.userHighlights.push({id:`${Date.now()}-${pageIndex}-${Math.random().toString(36).slice(2,8)}`,specKey,pageIndex,text:text.slice(0,500),createdAt:Date.now(),rects});
-        selection?.removeAllRanges();
-        if (!grouped.size) return;
-        savePreferences();
-        for (const pageIndex of grouped.keys()) renderViewerUserHighlights(pageIndex);
-        toast(`Highlighted “${text.slice(0,70)}${text.length > 70 ? '…' : ''}”`);
-      },40);
+    function renderHighlightSwatches(container, selected) {
+      container.querySelector('[data-highlight-swatches]').innerHTML = Object.entries(SpecNav.HIGHLIGHT_COLORS).map(([color,hex]) =>
+        `<button class="hl-swatch-button" type="button" role="menuitemradio" aria-checked="${color === selected}" aria-label="${highlightColorName(color)}" title="${highlightColorName(color)}" data-highlight-color="${color}"><span class="hl-swatch" style="background:${hex}"></span></button>`).join('');
     }
 
-    function removeViewerHighlight(event) {
-      if (viewer.highlightMode) return;
-      const marker = event.target.closest('[data-viewer-highlight-id]');
-      if (!marker) return;
-      const id = marker.dataset.viewerHighlightId;
-      const mark = viewer.userHighlights.find(value => value.id === id);
-      viewer.userHighlights = viewer.userHighlights.filter(value => value.id !== id);
+    function syncHighlightColorButton() {
+      el('highlightColorSwatch').style.backgroundColor = SpecNav.HIGHLIGHT_COLORS[viewer.highlightColor];
+      el('highlightColorButton').setAttribute('aria-label',`Highlight color: ${viewer.highlightColor}`);
+    }
+
+    // Picking a color makes it the current one (persisted) and turns the tool on.
+    function handleHighlightColorMenuClick(event) {
+      const color = event.target.closest('[data-highlight-color]')?.dataset.highlightColor;
+      if (!SpecNav.isHighlightColor(color)) return;
+      viewer.highlightColor = color;
+      preferences.highlightColor = color;
+      syncHighlightColorButton();
       savePreferences();
-      if (mark) renderViewerUserHighlights(mark.pageIndex);
-      toast('Highlight removed.');
+      closeBarPopover(true);
+      toggleViewerHighlightTool(true);
+    }
+
+    // The text layer sits above the highlights, so clicks are hit-tested against the drawn rects.
+    function viewerHighlightNodeAt(slot, x, y) {
+      const nodes = [...slot.querySelectorAll('.user-hl-layer .user-hl')];
+      for (let index = nodes.length - 1; index >= 0; index--) {
+        const rect = nodes[index].getBoundingClientRect();
+        if (x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom) return nodes[index];
+      }
+      return null;
+    }
+
+    // With the tool off, a click (not the end of a text selection) or a right-click opens the popover.
+    function handleViewerHighlightClick(event) {
+      if (viewer.highlightMode || event.target.closest('a')) return;
+      if (event.type === 'click' && globalThis.getSelection?.()?.isCollapsed === false) return;
+      const slot = event.target.closest('.page');
+      const node = slot ? viewerHighlightNodeAt(slot,event.clientX,event.clientY) : null;
+      const mark = node && viewer.specHighlights.find(value => value.id === node.dataset.highlightId);
+      if (!mark) return;
+      event.preventDefault();
+      viewer.editingHighlightId = mark.id;
+      openBarPopover(el('highlightPopover'),node,() => renderHighlightSwatches(el('highlightPopover'),mark.color));
+    }
+
+    function handleHighlightPopoverClick(event) {
+      const mark = viewer.highlights.find(value => value.id === viewer.editingHighlightId);
+      const color = event.target.closest('[data-highlight-color]')?.dataset.highlightColor;
+      const remove = Boolean(event.target.closest('#highlightDelete'));
+      if (!color && !remove) return;
+      closeBarPopover();
+      viewer.editingHighlightId = '';
+      if (!mark) return;
+      if (remove) {
+        viewer.highlights = viewer.highlights.filter(value => value !== mark);
+        refreshSpecHighlights();
+      } else if (SpecNav.isHighlightColor(color)) {
+        mark.color = color;
+      }
+      saveHighlights();
+      drawViewerUserHighlights(mark.pageIndex);
+      if (remove) toast('Highlight deleted.');
+    }
+
+    // Page text and item entries for the open spec, shared with This-spec search through viewer.pageText.
+    async function viewerPageTextData(pageIndex) {
+      const cached = viewer.pageText.get(pageIndex);
+      if (cached) return cached;
+      const pdfDoc = currentViewerDocument();
+      if (!pdfDoc || pageIndex < 0 || pageIndex >= pdfDoc.numPages) return null;
+      const token = viewer.loadToken;
+      const pageData = await getViewerPageText(pdfDoc,pageIndex);
+      if (token === viewer.loadToken) viewer.pageText.set(pageIndex,pageData);
+      return pageData;
+    }
+
+    function trimViewerTextRange(text, start, end) {
+      if (start === null || end === null) return null;
+      let from = start;
+      let to = end;
+      while (from < to && /\s/.test(text[from])) from++;
+      while (to > from && /\s/.test(text[to - 1])) to--;
+      return to > from ? {start:from,end:to} : null;
+    }
+
+    // While the tool is on, a selection in pdf.js's text layer becomes one highlight per page. The rects come
+    // from the text-content geometry (the same boxes as find hits), not from the text layer's DOM boxes.
+    function captureViewerTextHighlight(event) {
+      if (!viewer.highlightMode || event.button !== 0 || document.body.dataset.view !== 'viewer') return;
+      const selection = globalThis.getSelection?.();
+      if (!selection || selection.isCollapsed || !selection.rangeCount) return;
+      const range = selection.getRangeAt(0);
+      const item = viewer.items[viewer.selectedIndex];
+      if (!range.intersectsNode(el('viewerPages')) || !item || !viewer.openFileKey || !state.project?.projectId) return;
+      const pending = [];
+      for (const slot of viewerPageElements()) {
+        if (!range.intersectsNode(slot)) continue;
+        const textLayer = viewerPageTextLayer(slot);
+        const bounds = textLayer ? SpecNav.textLayerSelectionBounds(range,textLayer) : null;
+        const pageIndex = viewerPageIndexOf(slot);
+        if (bounds && pageIndex >= 0) pending.push({pageIndex,bounds});
+      }
+      selection.removeAllRanges();
+      if (!pending.length) return;
+      createViewerHighlights(item,pending).catch(error => {
+        if (DEBUG) console.warn('[highlights] create failed', error);
+        toast('Couldn’t highlight that text.');
+      });
+    }
+
+    async function createViewerHighlights(item, pending) {
+      const token = viewer.loadToken;
+      const base = {projectId:state.project.projectId, specNumber:SpecNav.highlightSpecKey(item), fileKey:viewer.openFileKey, color:viewer.highlightColor};
+      const created = [];
+      let unmatched = 0;
+      for (const {pageIndex,bounds} of pending) {
+        const pageData = await viewerPageTextData(pageIndex);
+        if (token !== viewer.loadToken) return;
+        // pdf.js makes one text-layer span per non-empty item; a different count means the layer can't be mapped.
+        if (!pageData || bounds.spanCount !== pageData.entries.length) { unmatched++; continue; }
+        const range = trimViewerTextRange(pageData.text,SpecNav.pageTextOffset(pageData.entries,bounds.start),SpecNav.pageTextOffset(pageData.entries,bounds.end));
+        if (!range) continue;
+        const rects = SpecNav.mergeLineRects(SpecNav.occurrenceRects(pageData.entries,range.start,range.end,pageData.styles,measureViewerGlyphs));
+        const mark = SpecNav.normalizeHighlight({...base, pageIndex, text:pageData.text.slice(range.start,range.end), rects, createdAt:Date.now()});
+        if (mark) created.push(mark);
+      }
+      if (!created.length) {
+        if (unmatched) toast('Couldn’t match the selection to this page’s text.');
+        return;
+      }
+      viewer.highlights.push(...created);
+      saveHighlights();
+      refreshSpecHighlights();
+      for (const pageIndex of new Set(created.map(mark => mark.pageIndex))) drawViewerUserHighlights(pageIndex);
+    }
+
+    // v1.0.4 highlights are keyed `path|size`. Marks whose path is in this project move to the v2 store;
+    // the rest stay in preferences for another project. The old entry goes once nothing is left.
+    function migrateLegacyViewerHighlights(items) {
+      const legacy = preferences.highlights;
+      const projectId = state.project?.projectId;
+      if (legacy === undefined || !projectId) return;
+      if (!Array.isArray(legacy)) {
+        delete preferences.highlights;
+        return;
+      }
+      const specKeyByPath = new Map(items.map(item => [item.pdf.path,SpecNav.highlightSpecKey(item)]));
+      const keyMap = new Map();
+      for (const mark of legacy) {
+        const key = typeof mark?.specKey === 'string' ? mark.specKey : '';
+        const split = key.lastIndexOf('|');
+        const specKey = split > 0 ? specKeyByPath.get(key.slice(0,split)) : '';
+        if (specKey) keyMap.set(key,specKey);
+      }
+      const {migrated,remaining} = SpecNav.migrateLegacyHighlights(legacy,projectId,keyMap);
+      if (!migrated.length && remaining.length === legacy.length) return;
+      viewer.highlights.push(...migrated);
+      if (!saveHighlights()) {
+        // Keep the old entry until the new store can hold them.
+        viewer.highlights = viewer.highlights.filter(mark => !migrated.includes(mark));
+        return;
+      }
+      if (remaining.length) preferences.highlights = remaining; else delete preferences.highlights;
+    }
+
+    async function legacyFractionRects(pdfDoc, mark) {
+      const page = await pdfDoc.getPage(mark.pageIndex + 1);
+      const viewport = page.getViewport({scale:1});
+      return SpecNav.mergeLineRects(mark.rects.map(rect => SpecNav.pageFractionRectToPdf(rect,viewport)).filter(Boolean));
+    }
+
+    // Converts migrated page fractions, and re-anchors marks made on another revision of this spec by their
+    // text: the same page first, then nearby pages. Marks that can't be placed are kept, marked unplaced.
+    async function placeViewerSpecHighlights(token) {
+      const pdfDoc = currentViewerDocument();
+      const fileKey = viewer.openFileKey;
+      if (!pdfDoc || !fileKey) return;
+      const numPages = pdfDoc.numPages;
+      const stale = [];
+      let changed = false;
+      for (const mark of viewer.specHighlights) {
+        if (!mark.fileKey) { mark.fileKey = fileKey; changed = true; }
+        if (mark.fileKey !== fileKey) { stale.push(mark); continue; }
+        if (mark.pageFractions) {
+          const rects = mark.pageIndex < numPages ? await legacyFractionRects(pdfDoc,mark) : [];
+          if (token !== viewer.loadToken) return;
+          if (rects.length) { mark.rects = rects.slice(0,80); delete mark.pageFractions; delete mark.unplaced; } else mark.unplaced = true;
+          changed = true;
+        } else if (mark.unplaced) {
+          delete mark.unplaced;
+          changed = true;
+        }
+      }
+      if (stale.length) {
+        const pages = new Set();
+        for (const mark of stale) for (let pageIndex = mark.pageIndex - 2; pageIndex <= mark.pageIndex + 2; pageIndex++) if (pageIndex >= 0 && pageIndex < numPages) pages.add(pageIndex);
+        const pageData = new Map();
+        for (const pageIndex of pages) {
+          const data = await viewerPageTextData(pageIndex);
+          if (token !== viewer.loadToken) return;
+          if (data) pageData.set(pageIndex,data);
+        }
+        const pageTexts = Array.from({length:numPages},(_,pageIndex) => pageData.get(pageIndex)?.text);
+        for (const mark of stale) {
+          const anchor = SpecNav.reanchorHighlight(mark,pageTexts);
+          const data = anchor ? pageData.get(anchor.pageIndex) : null;
+          const rects = data ? SpecNav.mergeLineRects(SpecNav.occurrenceRects(data.entries,anchor.start,anchor.end,data.styles,measureViewerGlyphs)) : [];
+          if (rects.length) {
+            mark.pageIndex = anchor.pageIndex;
+            mark.rects = rects.slice(0,80);
+            mark.fileKey = fileKey;
+            delete mark.unplaced;
+            delete mark.pageFractions;
+            changed = true;
+          } else if (!mark.unplaced) {
+            mark.unplaced = true;
+            changed = true;
+          }
+        }
+      }
+      if (changed) saveHighlights();
+    }
+
+    async function viewerDocumentHasText(token) {
+      const pdfDoc = currentViewerDocument();
+      if (!pdfDoc) return true;
+      for (let pageIndex = 0; pageIndex < pdfDoc.numPages; pageIndex++) {
+        const data = await viewerPageTextData(pageIndex);
+        if (token !== viewer.loadToken) return true;
+        if (data?.text.trim()) return true;
+        if (pageIndex % 6 === 5) await nextFrame();
+      }
+      return false;
+    }
+
+    // Runs after a spec opens: places highlights, then checks the spec has selectable text.
+    async function prepareViewerHighlights(token) {
+      try {
+        await placeViewerSpecHighlights(token);
+        if (token !== viewer.loadToken) return;
+        drawAllViewerUserHighlights();
+        renderHighlightNotice();
+        const hasText = await viewerDocumentHasText(token);
+        if (token === viewer.loadToken) setViewerHighlightTextAvailable(hasText);
+      } catch (error) {
+        if (DEBUG) console.warn('[highlights] placement failed', error);
+      }
+    }
+
+    function resetViewerSpecHighlights() {
+      if (barPopover && [el('highlightPopover'),el('unplacedHighlightsMenu')].includes(barPopover.popover)) closeBarPopover();
+      viewer.openFileKey = '';
+      viewer.specHighlights = [];
+      viewer.editingHighlightId = '';
+      setViewerHighlightTextAvailable(true);
+      renderHighlightNotice();
+    }
+
+    function renderHighlightNotice() {
+      const notice = el('statusNotice');
+      if (barPopover?.popover === el('unplacedHighlightsMenu')) closeBarPopover();
+      notice.classList.toggle('warn',viewer.highlightSaveFailed);
+      if (viewer.highlightSaveFailed) {
+        notice.textContent = 'Highlights couldn’t be saved: browser storage is full or blocked';
+        return;
+      }
+      const count = viewer.specHighlights.filter(mark => mark.unplaced).length;
+      if (!count) {
+        notice.replaceChildren();
+        return;
+      }
+      notice.innerHTML = `${count.toLocaleString()} highlight${count === 1 ? '' : 's'} couldn't be placed in this revision · <button id="unplacedHighlightsShow" class="status-notice-button" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="unplacedHighlightsMenu">Show</button>`;
+    }
+
+    // The status bar is at the bottom of the window, so the list opens above its trigger.
+    function toggleUnplacedHighlights(trigger) {
+      const menu = el('unplacedHighlightsMenu');
+      toggleBarPopover(menu,trigger,() => {
+        el('unplacedHighlightsList').innerHTML = viewer.specHighlights.filter(mark => mark.unplaced).map(mark =>
+          `<div class="unplaced-item"><span class="hl-swatch" style="background:${SpecNav.HIGHLIGHT_COLORS[mark.color]}"></span><span>${escapeHtml(mark.text || 'Highlight')}</span></div>`).join('');
+      });
+      if (menu.hidden) return;
+      const rect = trigger.getBoundingClientRect();
+      menu.style.top = `${Math.round(Math.max(8,rect.top - menu.offsetHeight - 6))}px`;
+      menu.style.left = `${Math.round(Math.max(8,Math.min(rect.right - menu.offsetWidth,window.innerWidth - menu.offsetWidth - 8)))}px`;
     }
 
     function scheduleViewerScrollRail() {
@@ -3438,8 +3769,10 @@
 
     function handleViewerTextLayerRendered(event) {
       const pageIndex = Number(event?.pageNumber) - 1;
-      if (!Number.isInteger(pageIndex) || pageIndex < 0 || !viewerPageMatchIndexes().has(pageIndex)) return;
-      if (!viewer.host?.pageElement(pageIndex)?.querySelector('.find-hit-layer')) refreshViewerHighlights(pageIndex);
+      const slot = Number.isInteger(pageIndex) && pageIndex >= 0 ? viewer.host?.pageElement(pageIndex) : null;
+      if (!slot) return;
+      if (!slot.querySelector('.user-hl-layer') && viewer.specHighlights.some(mark => mark.pageIndex === pageIndex)) drawViewerUserHighlights(pageIndex);
+      if (viewerPageMatchIndexes().has(pageIndex) && !slot.querySelector('.find-hit-layer')) refreshViewerHighlights(pageIndex);
     }
 
     // A page's content box (where the canvas and text layer sit) in the viewport's scroll coordinates.
@@ -4457,12 +4790,12 @@
           viewer.wordMode = previous;
           return result;
         },
-        addViewerHighlightForTest(pageIndex,rects,text = 'QA highlight') {
-          const mark = {id:`qa-${Date.now()}`,specKey:viewerHighlightSpecKey(),pageIndex,text,createdAt:Date.now(),rects};
-          viewer.userHighlights.push(mark);
-          savePreferences();
-          renderViewerUserHighlights(pageIndex);
-          return mark;
+        highlightsForTest() {
+          return viewer.highlights.map(mark => ({...mark, rects:mark.rects.map(rect => ({...rect}))}));
+        },
+        addHighlightsForTest(list) {
+          viewer.highlights.push(...SpecNav.normalizeHighlights(list));
+          return saveHighlights();
         },
         exportSummaryForTest(format) {
           return exportViewerSearchSummary({target:{closest:() => ({dataset:{summaryExport:format}})}});
@@ -4496,7 +4829,9 @@
             navDomRows:el('viewerSpecSpacer').children.length,
             pages:viewer.pageCount,
             hostPage:viewer.host ? viewer.host.currentPage : 0,
-            userHighlights:viewer.userHighlights.length,
+            highlights:viewer.highlights.length,
+            highlightMode:viewer.highlightMode,
+            highlightColor:viewer.highlightColor,
             selectedIndex:viewer.selectedIndex,
             currentPage:viewer.currentPage,
             textMatches:viewer.textMatches.map(match => ({...match})),

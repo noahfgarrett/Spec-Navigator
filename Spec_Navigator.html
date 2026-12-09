@@ -2844,6 +2844,30 @@
     .bar-icon svg { width:17px; height:17px; }
     .bar-icon:hover:not(:disabled) { background:var(--hover); color:var(--ink); }
     .bar-icon:disabled { opacity:.38; cursor:default; }
+    .bar-icon[aria-disabled="true"] { opacity:.38; cursor:default; }
+    .bar-icon[aria-disabled="true"]:hover { background:transparent; color:var(--muted); }
+    .bar-tool-split { flex:none; display:flex; align-items:center; }
+    .bar-tool-split #viewerHighlightTool { border-radius:7px 0 0 7px; }
+    #highlightColorButton { width:18px; display:flex; flex-direction:column; align-items:center; justify-content:center; border-radius:0 7px 7px 0; }
+    #highlightColorButton svg { width:9px; height:9px; }
+    .hl-swatch { flex:none; width:14px; height:14px; border-radius:4px; box-shadow:inset 0 0 0 1px var(--line); }
+    #highlightColorButton .hl-swatch { width:10px; height:3px; margin-top:2px; border-radius:2px; }
+    #highlightColorButton[aria-expanded="true"] { background:var(--hover); color:var(--ink); }
+    .hl-menu { min-width:0; }
+    .hl-swatches { display:flex; gap:4px; padding:4px; }
+    .hl-swatch-button { width:28px; height:28px; padding:0; border:0; border-radius:7px; display:grid; place-items:center; background:transparent; }
+    .hl-swatch-button:hover { background:var(--hover); }
+    .hl-swatch-button:focus-visible { outline:2px solid var(--accent); outline-offset:-2px; }
+    .hl-swatch-button[aria-checked="true"] { box-shadow:inset 0 0 0 1.5px var(--accent); }
+    .hl-popover-delete { color:var(--red); }
+    .hl-popover-delete:hover, .hl-popover-delete:focus-visible { background:var(--red-soft); }
+    .unplaced-list { max-height:240px; overflow:auto; padding:0 4px 4px; }
+    .unplaced-item { display:flex; align-items:flex-start; gap:8px; padding:5px 6px; color:var(--ink); font-size:12px; line-height:1.4; }
+    .unplaced-item .hl-swatch { width:10px; height:10px; margin-top:3px; border-radius:3px; }
+    .status-notice-button { height:20px; margin-left:4px; padding:0 6px; border:0; border-radius:5px; background:transparent; color:var(--accent); font:inherit; }
+    .status-notice-button:hover { background:var(--hover); }
+    .status-notice-button:focus-visible { outline:2px solid var(--accent); outline-offset:-2px; }
+    .status-notice.warn { color:var(--warn); }
     #viewerHighlightTool[aria-pressed="true"], #findToggle[aria-expanded="true"], #moreMenuButton[aria-expanded="true"] { background:var(--tint); color:var(--accent); box-shadow:inset 0 0 0 1px var(--tint-line); }
     .bar-project { flex:0 1 auto; min-width:64px; max-width:260px; height:30px; display:flex; align-items:center; gap:7px; padding:0 10px; border:0; border-radius:7px; background:var(--ctl); color:var(--ink); font-size:12.5px; font-weight:500; }
     .bar-project:hover, .bar-project[aria-expanded="true"] { background:var(--hover); }
@@ -3239,10 +3263,11 @@
     .viewer-spec-list::-webkit-scrollbar-track { background:var(--line); }
     .viewer-spec-list::-webkit-scrollbar-thumb { background:var(--faint); border:3px solid var(--line); border-radius:999px; }
     .viewer-pages { padding:12px 0; }
-    .viewer-user-highlight-layer { position:absolute; inset:0; overflow:hidden; }
-    .viewer-user-highlight-layer { pointer-events:none; z-index:3; }
-    #viewerApp.highlight-mode .viewer-user-highlight { pointer-events:none; }
-    .viewer-user-highlight { position:absolute; border-radius:2px; background:rgba(255,219,52,.52); mix-blend-mode:multiply; box-shadow:inset 0 -1px 0 rgba(172,117,0,.28); pointer-events:auto; cursor:pointer; }
+    /* The owner's highlights: full-color fills multiplied onto the white page, so glyphs stay dark. Above the
+       canvas and below the text layer (z-index 2); before .find-hit-layer in the DOM, so find hits sit on top. */
+    .user-hl-layer { position:absolute; inset:0; z-index:1; overflow:hidden; pointer-events:none; mix-blend-mode:multiply; }
+    .user-hl { position:absolute; }
+    #viewerApp.highlight-mode .textLayer { cursor:text; }
     /* Above the canvas, below the text layer (z-index 2) so selection still works; pages are always white. */
     .find-hit-layer { position:absolute; inset:0; z-index:1; overflow:hidden; pointer-events:none; mix-blend-mode:multiply; }
     .find-hit { position:absolute; border-radius:1px; background:var(--hit); }
@@ -3334,7 +3359,10 @@
         <button id="viewerCurrentTitle" class="bar-current-title" type="button" title="Show in the specification list"></button>
         <button id="viewerNextSpec" class="bar-icon" type="button" aria-label="Next spec" title="Next spec (])"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m9.5 6 6 6-6 6"/></svg></button>
       </div>
-      <button id="viewerHighlightTool" class="bar-icon" type="button" aria-pressed="false" aria-label="Highlighter" title="Highlighter (H)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="m14.5 4.5 5 5L10 19H5v-5z"/><path d="M4 21h16" stroke-opacity=".5"/></svg></button>
+      <div class="bar-tool-split" role="group" aria-label="Highlighter">
+        <button id="viewerHighlightTool" class="bar-icon" type="button" aria-pressed="false" aria-label="Highlighter" title="Highlighter (H)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="m14.5 4.5 5 5L10 19H5v-5z"/><path d="M4 21h16" stroke-opacity=".5"/></svg></button>
+        <button id="highlightColorButton" class="bar-icon" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="highlightColorMenu" aria-label="Highlight color: yellow" title="Highlight color"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="m3 4.5 3 3 3-3"/></svg><span id="highlightColorSwatch" class="hl-swatch" aria-hidden="true"></span></button>
+      </div>
       <div class="bar-group" role="group" aria-label="Zoom">
         <button id="viewerZoomOut" class="bar-group-icon" type="button" aria-label="Zoom out 25 percent" title="Zoom out 25% (Ctrl/Cmd + -)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M6 12h12"/></svg></button>
         <button id="viewerZoomMenu" class="bar-group-text" type="button" aria-haspopup="menu" aria-expanded="false" aria-label="Zoom 100 percent" title="Zoom presets (Ctrl/Cmd + 0 fits width)">100%</button>
@@ -3387,6 +3415,16 @@
     <label class="find-option"><input id="viewerWordModeStandalone" type="radio" name="viewerWordMode" value="standalone" data-viewer-word-mode><span>Whole words only<small>“rod” finds only “rod”</small></span></label>
     <div class="bar-menu-sep" role="separator"></div>
     <div class="find-options-hint">Separate several terms with <kbd>;</kbd> for example <code>Type MC; THHN</code></div>
+  </div>
+  <div id="highlightColorMenu" class="bar-menu hl-menu" role="menu" aria-label="Highlight color" hidden><div class="hl-swatches" data-highlight-swatches></div></div>
+  <div id="highlightPopover" class="bar-menu hl-menu" role="menu" aria-label="Highlight" hidden>
+    <div class="hl-swatches" data-highlight-swatches></div>
+    <div class="bar-menu-sep" role="separator"></div>
+    <button id="highlightDelete" class="bar-menu-item hl-popover-delete" type="button" role="menuitem">Delete</button>
+  </div>
+  <div id="unplacedHighlightsMenu" class="bar-menu" role="dialog" aria-labelledby="unplacedHighlightsTitle" hidden>
+    <div id="unplacedHighlightsTitle" class="bar-menu-label">Not placed in this revision</div>
+    <div id="unplacedHighlightsList" class="unplaced-list"></div>
   </div>
   <div id="viewerZoomPopover" class="zoom-popover" role="menu" aria-label="Zoom presets" hidden></div>
   <section id="welcomeScreen" aria-label="Spec Navigator start">
@@ -4082,7 +4120,7 @@ startxref
 `),B+=1);for(let{data:d}of C)d!==null&&h.push(d);await(I?Px(A,B,C,l,h):Tx(A,B,C,l,h));let E=h.reduce((d,m)=>d+m.length,e.length),f=new Uint8Array(E);f.set(e);let u=e.length;for(let d of h)cu(d,u,f),u+=d.length;return f}var XQ=class{constructor(A){this._msgHandler=A,this._contentLength=null,this._fullRequestReader=null,this._rangeRequestReaders=[]}getFullReader(){return ze(!this._fullRequestReader,"PDFWorkerStream.getFullReader can only be called once."),this._fullRequestReader=new zQ(this._msgHandler),this._fullRequestReader}getRangeReader(A,t){let i=new _Q(A,t,this._msgHandler);return this._rangeRequestReaders.push(i),i}cancelAllRequests(A){this._fullRequestReader?.cancel(A);for(let t of this._rangeRequestReaders.slice(0))t.cancel(A)}},zQ=class{constructor(A){this._msgHandler=A,this.onProgress=null,this._contentLength=null,this._isRangeSupported=!1,this._isStreamingSupported=!1;let t=this._msgHandler.sendWithStream("GetReader");this._reader=t.getReader(),this._headersReady=this._msgHandler.sendWithPromise("ReaderHeadersReady").then(i=>{this._isStreamingSupported=i.isStreamingSupported,this._isRangeSupported=i.isRangeSupported,this._contentLength=i.contentLength})}get headersReady(){return this._headersReady}get contentLength(){return this._contentLength}get isStreamingSupported(){return this._isStreamingSupported}get isRangeSupported(){return this._isRangeSupported}async read(){let{value:A,done:t}=await this._reader.read();return t?{value:void 0,done:!0}:{value:A.buffer,done:!1}}cancel(A){this._reader.cancel(A)}},_Q=class{constructor(A,t,i){this._msgHandler=i,this.onProgress=null;let a=this._msgHandler.sendWithStream("GetRangeReader",{begin:A,end:t});this._reader=a.getReader()}get isStreamingSupported(){return!1}async read(){let{value:A,done:t}=await this._reader.read();return t?{value:void 0,done:!0}:{value:A.buffer,done:!1}}cancel(A){this._reader.cancel(A)}},hi=class{constructor(A){this.name=A,this.terminated=!1,this._capability=Promise.withResolvers()}get finished(){return this._capability.promise}finish(){this._capability.resolve()}terminate(){this.terminated=!0}ensureNotTerminated(){if(this.terminated)throw new Error("Worker task was terminated")}},u1=class u1{static setup(A,t){let i=!1;A.on("test",a=>{i||(i=!0,A.send("test",a instanceof Uint8Array))}),A.on("configure",a=>{Xu(a.verbosity)}),A.on("GetDocRequest",a=>this.createDocumentHandler(a,t))}static createDocumentHandler(A,t){let i,a=!1,s=null,n=new Set,r=zu(),{docId:o,apiVersion:g}=A,c="4.10.38";if(g!==c)throw new Error(`The API version "${g}" does not match the Worker version "${c}".`);let I=[];for(let d in[])I.push(d);if(I.length)throw new Error("The `Array.prototype` contains unexpected enumerable properties: "+I.join(", ")+"; thus breaking e.g. `for...in` iteration of `Array`s.");let l=o+"_worker",h=new co(l,o,t);function C(){if(a)throw new Error("Worker was terminated")}function B(d){n.add(d)}function Q(d){d.finish(),n.delete(d)}async function E(d){await i.ensureDoc("checkHeader"),await i.ensureDoc("parseStartXRef"),await i.ensureDoc("parse",[d]),await i.ensureDoc("checkFirstPage",[d]),await i.ensureDoc("checkLastPage",[d]);let m=await i.ensureDoc("isPureXfa");if(m){let D=new hi("loadXfaFonts");B(D),await Promise.all([i.loadXfaFonts(h,D).catch(y=>{}).then(()=>Q(D)),i.loadXfaImages()])}let[x,p]=await Promise.all([i.ensureDoc("numPages"),i.ensureDoc("fingerprints")]),w=m?await i.ensureDoc("htmlForXfa"):null;return{numPages:x,fingerprints:p,htmlForXfa:w}}async function f({data:d,password:m,disableAutoFetch:x,rangeChunkSize:p,length:w,docBaseUrl:D,enableXfa:y,evaluatorOptions:N}){let v={source:null,disableAutoFetch:x,docBaseUrl:D,docId:o,enableXfa:y,evaluatorOptions:N,handler:h,length:w,password:m,rangeChunkSize:p};if(d)return v.source=d,new go(v);let L=new XQ(h),V=L.getFullReader(),sA=Promise.withResolvers(),U,F=[],AA=0;return V.headersReady.then(function(){if(V.isRangeSupported){v.source=L,v.length=V.contentLength,v.disableAutoFetch||=V.isStreamingSupported,U=new jQ(v);for(let _ of F)U.sendProgressiveData(_);F=[],sA.resolve(U),s=null}}).catch(function(_){sA.reject(_),s=null}),new Promise(function(_,IA){let fA=function({value:pA,done:xA}){try{if(C(),xA){if(!U){let R=jE(F);F=[],w&&R.length!==w&&k("reported HTTP length is different from actual"),v.source=R,U=new go(v),sA.resolve(U)}s=null;return}AA+=pA.byteLength,V.isStreamingSupported||h.send("DocProgress",{loaded:AA,total:Math.max(AA,V.contentLength||0)}),U?U.sendProgressiveData(pA):F.push(pA),V.read().then(fA,IA)}catch(R){IA(R)}};V.read().then(fA,IA)}).catch(function(_){sA.reject(_),s=null}),s=_=>{L.cancelAllRequests(_)},sA.promise}function u(d){function m(w){C(),h.send("GetDoc",{pdfInfo:w})}function x(w){if(C(),w instanceof wa){let D=new hi(`PasswordException: response ${w.code}`);B(D),h.sendWithPromise("PasswordRequest",w).then(function({password:y}){Q(D),i.updatePassword(y),p()}).catch(function(){Q(D),h.send("DocException",w)})}else h.send("DocException",ut(w))}function p(){C(),E(!1).then(m,function(w){if(C(),!(w instanceof Wi)){x(w);return}i.requestLoadedStream().then(function(){C(),E(!0).then(m,x)})})}C(),f(d).then(function(w){if(a)throw w.terminate(new Ge("Worker was terminated.")),new Error("Worker was terminated");i=w,i.requestLoadedStream(!0).then(D=>{h.send("DataLoaded",{length:D.bytes.byteLength})})}).then(p,x)}return h.on("GetPage",function(d){return i.getPage(d.pageIndex).then(function(m){return Promise.all([i.ensure(m,"rotate"),i.ensure(m,"ref"),i.ensure(m,"userUnit"),i.ensure(m,"view")]).then(function([x,p,w,D]){return{rotate:x,ref:p,refStr:p?.toString()??null,userUnit:w,view:D}})})}),h.on("GetPageIndex",function(d){let m=cA.get(d.num,d.gen);return i.ensureCatalog("getPageIndex",[m])}),h.on("GetDestinations",function(d){return i.ensureCatalog("destinations")}),h.on("GetDestination",function(d){return i.ensureCatalog("getDestination",[d.id])}),h.on("GetPageLabels",function(d){return i.ensureCatalog("pageLabels")}),h.on("GetPageLayout",function(d){return i.ensureCatalog("pageLayout")}),h.on("GetPageMode",function(d){return i.ensureCatalog("pageMode")}),h.on("GetViewerPreferences",function(d){return i.ensureCatalog("viewerPreferences")}),h.on("GetOpenAction",function(d){return i.ensureCatalog("openAction")}),h.on("GetAttachments",function(d){return i.ensureCatalog("attachments")}),h.on("GetDocJSActions",function(d){return i.ensureCatalog("jsActions")}),h.on("GetPageJSActions",function({pageIndex:d}){return i.getPage(d).then(function(m){return i.ensure(m,"jsActions")})}),h.on("GetOutline",function(d){return i.ensureCatalog("documentOutline")}),h.on("GetOptionalContentConfig",function(d){return i.ensureCatalog("optionalContentConfig")}),h.on("GetPermissions",function(d){return i.ensureCatalog("permissions")}),h.on("GetMetadata",function(d){return Promise.all([i.ensureDoc("documentInfo"),i.ensureCatalog("metadata")])}),h.on("GetMarkInfo",function(d){return i.ensureCatalog("markInfo")}),h.on("GetData",function(d){return i.requestLoadedStream().then(function(m){return m.bytes})}),h.on("GetAnnotations",function({pageIndex:d,intent:m}){return i.getPage(d).then(function(x){let p=new hi(`GetAnnotations: page ${d}`);return B(p),x.getAnnotationsData(h,p,m).then(w=>(Q(p),w),w=>{throw Q(p),w})})}),h.on("GetFieldObjects",function(d){return i.ensureDoc("fieldObjects").then(m=>m?.allFields||null)}),h.on("HasJSActions",function(d){return i.ensureDoc("hasJSActions")}),h.on("GetCalculationOrderIds",function(d){return i.ensureDoc("calculationOrderIds")}),h.on("SaveDocument",async function({isPureXfa:d,numPages:m,annotationStorage:x,filename:p}){let w=[i.requestLoadedStream(),i.ensureCatalog("acroForm"),i.ensureCatalog("acroFormRef"),i.ensureDoc("startXRef"),i.ensureDoc("xref"),i.ensureDoc("linearization"),i.ensureCatalog("structTreeRoot")],D=new _e,y=[],N=d?null:_E(x),[v,L,V,sA,U,F,AA]=await Promise.all(w),_=U.trailer.getRaw("Root")||null,IA;if(N){AA?await AA.canUpdateStructTree({pdfManager:i,xref:U,newAnnotationsByPage:N})&&(IA=AA):await y0.canCreateStructureTree({catalogRef:_,pdfManager:i,newAnnotationsByPage:N})&&(IA=null);let j=Ai.generateImages(x.values(),U,i.evaluatorOptions.isOffscreenCanvasSupported),iA=IA===void 0?y:[];for(let[tA,q]of N)iA.push(i.getPage(tA).then(X=>{let $=new hi(`Save (editor): page ${tA}`);return B($),X.saveNewAnnotations(h,$,q,j,D).finally(function(){Q($)})}));IA===null?y.push(Promise.all(iA).then(async()=>{await y0.createStructureTree({newAnnotationsByPage:N,xref:U,catalogRef:_,pdfManager:i,changes:D})})):IA&&y.push(Promise.all(iA).then(async()=>{await IA.updateStructureTree({newAnnotationsByPage:N,pdfManager:i,changes:D})}))}if(d)y.push(i.serializeXfaData(x));else for(let j=0;j<m;j++)y.push(i.getPage(j).then(function(iA){let tA=new hi(`Save: page ${j}`);return B(tA),iA.save(h,tA,x,D).finally(function(){Q(tA)})}));let fA=await Promise.all(y),pA=null;if(d){if(pA=fA[0],!pA)return v.bytes}else if(D.size===0)return v.bytes;let xA=V&&L instanceof G&&D.values().some(j=>j.needAppearances),R=L instanceof G&&L.get("XFA")||null,Y=null,M=!1;if(Array.isArray(R)){for(let j=0,iA=R.length;j<iA;j+=2)R[j]==="datasets"&&(Y=R[j+1],M=!0);Y===null&&(Y=U.getNewTemporaryRef())}else R&&k("Unsupported XFA type.");let K=Object.create(null);if(U.trailer){let j=Object.create(null),iA=U.trailer.get("Info")||null;if(iA instanceof G)for(let[tA,q]of iA)typeof q=="string"&&(j[tA]=WA(q));K={rootRef:_,encryptRef:U.trailer.getRaw("Encrypt")||null,newRef:U.getNewTemporaryRef(),infoRef:U.trailer.getRaw("Info")||null,info:j,fileIds:U.trailer.get("ID")||null,startXRef:F?sA:U.lastXRefStreamPos??sA,filename:p}}return Wx({originalData:v.bytes,xrefInfo:K,changes:D,xref:U,hasXfa:!!R,xfaDatasetsRef:Y,hasXfaDatasetsEntry:M,needAppearances:xA,acroFormRef:V,acroForm:L,xfaData:pA,useXrefStream:VE(U.topDict,"XRef")}).finally(()=>{U.resetNewTemporaryRef()})}),h.on("GetOperatorList",function(d,m){let x=d.pageIndex;i.getPage(x).then(function(p){let w=new hi(`GetOperatorList: page ${x}`);B(w);let D=r>=r0.INFOS?Date.now():0;p.getOperatorList({handler:h,sink:m,task:w,intent:d.intent,cacheKey:d.cacheKey,annotationStorage:d.annotationStorage,modifiedIds:d.modifiedIds}).then(function(y){Q(w),D&&JA(`page=${x+1} - getOperatorList: time=${Date.now()-D}ms, len=${y.length}`),m.close()},function(y){Q(w),!w.terminated&&m.error(y)})})}),h.on("GetTextContent",function(d,m){let{pageIndex:x,includeMarkedContent:p,disableNormalization:w}=d;i.getPage(x).then(function(D){let y=new hi("GetTextContent: page "+x);B(y);let N=r>=r0.INFOS?Date.now():0;D.extractTextContent({handler:h,task:y,sink:m,includeMarkedContent:p,disableNormalization:w}).then(function(){Q(y),N&&JA(`page=${x+1} - getTextContent: time=${Date.now()-N}ms`),m.close()},function(v){Q(y),!y.terminated&&m.error(v)})})}),h.on("GetStructTree",function(d){return i.getPage(d.pageIndex).then(function(m){return i.ensure(m,"getStructTree")})}),h.on("FontFallback",function(d){return i.fontFallback(d.id,h)}),h.on("Cleanup",function(d){return i.cleanup(!0)}),h.on("Terminate",function(d){a=!0;let m=[];if(i){i.terminate(new Ge("Worker was terminated."));let x=i.cleanup();m.push(x),i=null}else g1();s?.(new Ge("Worker was terminated."));for(let x of n)m.push(x.finished),x.terminate();return Promise.all(m).then(function(){h.destroy(),h=null})}),h.on("Ready",function(d){u(A),A=null}),l}static initializeFromPort(A){let t=new co("worker","main",A);this.setup(t,A),t.send("ready",null)}};typeof window>"u"&&!Wu&&typeof self<"u"&&typeof self.postMessage=="function"&&"onmessage"in self&&u1.initializeFromPort(self);var $Q=u1;var Vx=JE.WorkerMessageHandler;return qu(Zx);})();
 </script>
   <script>/*__SPEC_NAVIGATOR_DESKTOP_BRIDGE__*/</script>
-  <script>var SpecNav=(()=>{var L=Object.defineProperty;var X=Object.getOwnPropertyDescriptor;var B=Object.getOwnPropertyNames;var j=Object.prototype.hasOwnProperty;var Y=(e,t)=>{for(var r in t)L(e,r,{get:t[r],enumerable:!0})},G=(e,t,r,i)=>{if(t&&typeof t=="object"||typeof t=="function")for(let c of B(t))!j.call(e,c)&&c!==r&&L(e,c,{get:()=>t[c],enumerable:!(i=X(t,c))||i.enumerable});return e};var z=e=>G(L({},"__esModule",{value:!0}),e);var fe={};Y(fe,{MAX_RECENT_PROJECTS:()=>me,PAGE_ALIGN_PROPERTY:()=>I,VIEWER_MAX_CANVAS_PIXELS:()=>Ee,WHEEL_ZOOM_K:()=>we,ZOOM_MAX:()=>Me,ZOOM_MIN:()=>be,clampZoom:()=>U,createProjectId:()=>J,createViewerHost:()=>se,deviceAlignOffset:()=>C,findRecentByPath:()=>ee,fontExtents:()=>Z,formatLastOpened:()=>te,formatSpecNumber:()=>H,migrateTheme:()=>q,occurrenceRects:()=>ae,removeRecentProject:()=>Q,resolveTheme:()=>$,specMatchesQuery:()=>W,specNumberDigits:()=>O,stepZoom:()=>le,textRangeRect:()=>k,upsertRecentProject:()=>K,wheelZoomFactor:()=>ue});function H(e){return e==null?"":String(e).replace(/_/g," ").trim()}function O(e){return String(e).replace(/\D/g,"")}function W(e,t){let r=O(t);return r.length<2?!1:O(e).startsWith(r)}function q(e){return e.themeMigratedV2===!0?{...e}:{...e,theme:"dark",themeMigratedV2:!0}}function $(e,t){return e==="system"?t?"dark":"light":e==="light"?"light":"dark"}var me=10;function J(){return globalThis.crypto.randomUUID()}function K(e,t){let r=(Array.isArray(e)?e:[]).filter(i=>i&&i.projectId!==t.projectId);return[t,...r].slice(0,10)}function Q(e,t){return(Array.isArray(e)?e:[]).filter(r=>r&&r.projectId!==t)}function ee(e,t){return!t||!Array.isArray(e)?null:e.find(r=>r&&r.path===t)||null}var F=6e4,v=60*F;function te(e,t=Date.now()){let r=Number(e);if(!Number.isFinite(r)||r<=0)return"";let i=Math.max(0,t-r);if(i<F)return"Just now";if(i<v)return`${Math.floor(i/F)} min ago`;let c=new Date(r),s=new Date(t),a=new Date(s.getFullYear(),s.getMonth(),s.getDate()).getTime(),o=new Date(s.getFullYear(),s.getMonth(),s.getDate()-1).getTime();if(r>=a)return`${Math.floor(i/v)} hr ago`;if(r>=o)return"Yesterday";let h=c.getFullYear()===s.getFullYear()?{month:"short",day:"numeric"}:{month:"short",day:"numeric",year:"numeric"};return c.toLocaleDateString(void 0,h)}var Ee=33554432,ne=new Set(["pagechanging","scalechanging","pagerendered","textlayerrendered"]),re=new Set(["page-width","page-fit","page-height","page-actual","auto"]),oe=150,I="--page-align-x",V=.01;function C(e,t){let r=Number(t)>0?Number(t):1,i=Number(e)*r;if(!Number.isFinite(i))return 0;let c=Math.ceil(i)-i;return c<V||1-c<V?0:c/r}function T(){let e=new Error("The viewer document was closed before it finished opening.");return e.name="AbortError",e}function ie(){let e=globalThis.pdfjsLib,t=globalThis.pdfjsViewer;if(!e||!t?.PDFViewer)throw new Error("The built-in PDF viewer could not start.");return{lib:e,web:t}}function se({container:e,viewer:t,maxCanvasPixels:r}){let{lib:i,web:c}=ie(),s=new c.EventBus,a=new c.PDFLinkService({eventBus:s,externalLinkTarget:c.LinkTarget?.BLANK}),o=new c.PDFViewer({container:e,viewer:t,eventBus:s,linkService:a,textLayerMode:1,removePageBorders:!1,maxCanvasPixels:r,annotationEditorMode:i.AnnotationEditorType?.DISABLE??-1});a.setViewer(o);let h=null,f=null,w=0,E=null,b=0;function _(){b=0;let n=o.pdfDocument?o.getPageView(o.currentPageNumber-1)?.div:null;if(!n||typeof n.getBoundingClientRect!="function"||!t?.style?.setProperty)return;let u=parseFloat(t.style.getPropertyValue(I))||0,m=parseFloat(globalThis.getComputedStyle?.(n)?.borderLeftWidth)||0,g=n.getBoundingClientRect().left+m-u,l=C(g,globalThis.devicePixelRatio);Math.abs(l-u)>1e-4&&t.style.setProperty(I,`${l}px`)}function S(){if(b)return;b=(typeof globalThis.requestAnimationFrame=="function"?globalThis.requestAnimationFrame:u=>setTimeout(u,0))(_)||1}for(let n of["pagesinit","scalechanging","pagechanging"])s.on(n,S);globalThis.addEventListener?.("resize",S),(typeof ResizeObserver=="function"?new ResizeObserver(()=>{if(!o.pdfDocument)return;let n=o.currentScaleValue;re.has(n)&&(o.currentScaleValue=n),o.update(),S()}):null)?.observe(e);function x(n,u){return new Promise((m,g)=>{let l=P=>{s.off("pagesinit",p),E===d&&(E=null),P?g(P):m()},p=()=>l(u()?null:T()),d=()=>l(T());E=d,s.on("pagesinit",p),o.setDocument(n),a.setDocument(n,null),o.pagesPromise?.catch(P=>l(P))})}function D(){for(let n=0;n<o.pagesCount;n++)o.getPageView(n)?.destroy()}async function A(){w++;let n=E;E=null,n?.();let u=h;h=null,f=null;try{D(),o.setDocument(null),a.setDocument(null,null)}finally{u&&await u.destroy()}}async function N(n,u={}){if(!(n instanceof Uint8Array))throw new TypeError("ViewerHost.open expects a Uint8Array.");(h||o.pdfDocument)&&await A();let m=++w,g=()=>m===w,l=i.getDocument({data:n,isEvalSupported:!1,useSystemFonts:!0});h=l;let p;try{p=await l.promise}catch(P){throw h===l&&(h=null),await Promise.resolve(l.destroy()).catch(()=>{}),g()?P:T()}if(!g())throw T();f=p,await x(p,g),o.currentScaleValue=u.scale??"page-width";let d=u.page;return Number.isInteger(d)&&d>=1&&d<=p.numPages&&(o.currentPageNumber=d),{numPages:p.numPages}}function y(n){return!f||!Number.isInteger(n)||n<0?null:o.getPageView(n)||null}return{open:N,close:A,get pdfDocument(){return f},get numPages(){return f?f.numPages:0},get currentPage(){return f?o.currentPageNumber:0},set currentPage(n){!f||!Number.isInteger(n)||n<1||n>f.numPages||(o.currentPageNumber=n)},get scale(){return o.currentScale},setScale(n,u){if(f){if(Array.isArray(u)&&typeof n=="number"&&n>0){let m=e.getBoundingClientRect(),[g,l]=o.containerTopLeft;o.updateScale({scaleFactor:n/o.currentScale,origin:[u[0]-m.left+l,u[1]-m.top+g],drawingDelay:oe});return}o.currentScaleValue=n}},pageElement(n){return y(n)?.div||null},pageTextLayer(n){return y(n)?.textLayer?.div||null},pageViewport(n){return y(n)?.viewport||null},on(n,u){if(!ne.has(n))throw new Error(`Unsupported viewer event: ${n}`);return s.on(n,u),()=>s.off(n,u)}}}function Z(e){let t=Number(e?.ascent),r=Number(e?.descent),i=t>0&&t<1.5,c=r<0&&r>-1,s=i?t:c?1+r:.8,a=c?r:s-1;return s-a>=.5?{ascent:s,descent:a}:{ascent:.8,descent:.8-1}}function k(e,t,r,i,c){let s=e?.transform;if(!Array.isArray(s)||s.length<6||!s.every(Number.isFinite))return null;let a=String(e.str??""),o=Math.max(0,Math.min(a.length,Math.floor(t))),h=Math.max(o,Math.min(a.length,Math.floor(r)));if(!a.length||h<=o)return null;let[f,w,E,b,_,S]=s,M=Math.hypot(E,b)||Number(e.height)||0;if(!(M>0))return null;let x=Number(e.width)>0?Number(e.width):M*a.length*.5,[D,A]=ce(a,o,h,i?.fontFamily,c),N=Math.hypot(f,w)||1,y=[f/N,w/N],n=Math.hypot(E,b)?[E/M,b/M]:[-y[1],y[0]],{ascent:u,descent:m}=Z(i),g=[],l=[];for(let P of[x*D,x*A])for(let R of[m*M,u*M])g.push(_+y[0]*P+n[0]*R),l.push(S+y[1]*P+n[1]*R);let p=Math.min(...g),d=Math.min(...l);return{x:p,y:d,width:Math.max(...g)-p,height:Math.max(...l)-d}}function ce(e,t,r,i,c){if(typeof c=="function"){let s=Number(c(e,i));if(s>0){let a=t?Number(c(e.slice(0,t),i)):0,o=r===e.length?s:Number(c(e.slice(0,r),i));if(Number.isFinite(a)&&Number.isFinite(o)&&o>a)return[a/s,o/s]}}return[t/e.length,r/e.length]}function ae(e,t,r,i,c){let s=[];for(let a of e||[]){if(a.end<=t)continue;if(a.start>=r)break;let o=k(a.item,Math.max(t,a.start)-a.start,Math.min(r,a.end)-a.start,i?.[a.item?.fontName],c);o&&o.width>0&&o.height>0&&s.push(o)}return s}var be=.25,Me=8,we=.001;function ue(e,t,r=.001){let i=t===1?16:t===2?800:1;return Math.exp(-e*i*r)}function U(e){return Math.min(8,Math.max(.25,e))}function le(e,t){let r=e/.25,i=t>0?Math.floor(r+1e-6)+1:Math.ceil(r-1e-6)-1;return U(i*.25)}return z(fe);})();
+  <script>var SpecNav=(()=>{var I=Object.defineProperty;var q=Object.getOwnPropertyDescriptor;var W=Object.getOwnPropertyNames;var J=Object.prototype.hasOwnProperty;var Q=(t,e)=>{for(var n in e)I(t,n,{get:e[n],enumerable:!0})},tt=(t,e,n,s)=>{if(e&&typeof e=="object"||typeof e=="function")for(let o of W(e))!J.call(t,o)&&o!==n&&I(t,o,{get:()=>e[o],enumerable:!(s=q(e,o))||s.enumerable});return t};var et=t=>tt(I({},"__esModule",{value:!0}),t);var Ct={};Q(Ct,{DEFAULT_HIGHLIGHT_COLOR:()=>U,HIGHLIGHTS_STORAGE_KEY:()=>Et,HIGHLIGHT_COLORS:()=>$,MAX_HIGHLIGHTS:()=>z,MAX_RECENT_PROJECTS:()=>Bt,PAGE_ALIGN_PROPERTY:()=>R,VIEWER_MAX_CANVAS_PIXELS:()=>jt,WHEEL_ZOOM_K:()=>$t,ZOOM_MAX:()=>Zt,ZOOM_MIN:()=>Kt,clampZoom:()=>K,createProjectId:()=>st,createViewerHost:()=>dt,deviceAlignOffset:()=>j,findRecentByPath:()=>ut,fontExtents:()=>k,formatLastOpened:()=>lt,formatSpecNumber:()=>nt,highlightSpecKey:()=>Lt,isHighlightColor:()=>Y,mergeLineRects:()=>wt,migrateLegacyHighlights:()=>Tt,migrateTheme:()=>ot,normalizeHighlight:()=>v,normalizeHighlights:()=>St,occurrenceRects:()=>yt,pageFractionRectToPdf:()=>It,pageTextOffset:()=>Dt,reanchorHighlight:()=>Ot,removeRecentProject:()=>at,resolveTheme:()=>it,specMatchesQuery:()=>rt,specNumberDigits:()=>D,stepZoom:()=>bt,textLayerSelectionBounds:()=>Rt,textRangeRect:()=>X,upsertRecentProject:()=>ct,wheelZoomFactor:()=>xt});function nt(t){return t==null?"":String(t).replace(/_/g," ").trim()}function D(t){return String(t).replace(/\D/g,"")}function rt(t,e){let n=D(e);return n.length<2?!1:D(t).startsWith(n)}function ot(t){return t.themeMigratedV2===!0?{...t}:{...t,theme:"dark",themeMigratedV2:!0}}function it(t,e){return t==="system"?e?"dark":"light":t==="light"?"light":"dark"}var Bt=10;function st(){return globalThis.crypto.randomUUID()}function ct(t,e){let n=(Array.isArray(t)?t:[]).filter(s=>s&&s.projectId!==e.projectId);return[e,...n].slice(0,10)}function at(t,e){return(Array.isArray(t)?t:[]).filter(n=>n&&n.projectId!==e)}function ut(t,e){return!e||!Array.isArray(t)?null:t.find(n=>n&&n.path===e)||null}var F=6e4,B=60*F;function lt(t,e=Date.now()){let n=Number(t);if(!Number.isFinite(n)||n<=0)return"";let s=Math.max(0,e-n);if(s<F)return"Just now";if(s<B)return`${Math.floor(s/F)} min ago`;let o=new Date(n),r=new Date(e),a=new Date(r.getFullYear(),r.getMonth(),r.getDate()).getTime(),i=new Date(r.getFullYear(),r.getMonth(),r.getDate()-1).getTime();if(n>=a)return`${Math.floor(s/B)} hr ago`;if(n>=i)return"Yesterday";let u=o.getFullYear()===r.getFullYear()?{month:"short",day:"numeric"}:{month:"short",day:"numeric",year:"numeric"};return o.toLocaleDateString(void 0,u)}var jt=33554432,ft=new Set(["pagechanging","scalechanging","pagerendered","textlayerrendered"]),ht=new Set(["page-width","page-fit","page-height","page-actual","auto"]),gt=150,R="--page-align-x",G=.01;function j(t,e){let n=Number(e)>0?Number(e):1,s=Number(t)*n;if(!Number.isFinite(s))return 0;let o=Math.ceil(s)-s;return o<G||1-o<G?0:o/n}function L(){let t=new Error("The viewer document was closed before it finished opening.");return t.name="AbortError",t}function pt(){let t=globalThis.pdfjsLib,e=globalThis.pdfjsViewer;if(!t||!e?.PDFViewer)throw new Error("The built-in PDF viewer could not start.");return{lib:t,web:e}}function dt({container:t,viewer:e,maxCanvasPixels:n}){let{lib:s,web:o}=pt(),r=new o.EventBus,a=new o.PDFLinkService({eventBus:r,externalLinkTarget:o.LinkTarget?.BLANK}),i=new o.PDFViewer({container:t,viewer:e,eventBus:r,linkService:a,textLayerMode:1,removePageBorders:!1,maxCanvasPixels:n,annotationEditorMode:s.AnnotationEditorType?.DISABLE??-1});a.setViewer(i);let u=null,l=null,h=0,p=null,y=0;function T(){y=0;let c=i.pdfDocument?i.getPageView(i.currentPageNumber-1)?.div:null;if(!c||typeof c.getBoundingClientRect!="function"||!e?.style?.setProperty)return;let f=parseFloat(e.style.getPropertyValue(R))||0,b=parseFloat(globalThis.getComputedStyle?.(c)?.borderLeftWidth)||0,d=c.getBoundingClientRect().left+b-f,g=j(d,globalThis.devicePixelRatio);Math.abs(g-f)>1e-4&&e.style.setProperty(R,`${g}px`)}function A(){if(y)return;y=(typeof globalThis.requestAnimationFrame=="function"?globalThis.requestAnimationFrame:f=>setTimeout(f,0))(T)||1}for(let c of["pagesinit","scalechanging","pagechanging"])r.on(c,A);globalThis.addEventListener?.("resize",A),(typeof ResizeObserver=="function"?new ResizeObserver(()=>{if(!i.pdfDocument)return;let c=i.currentScaleValue;ht.has(c)&&(i.currentScaleValue=c),i.update(),A()}):null)?.observe(t);function P(c,f){return new Promise((b,d)=>{let g=M=>{r.off("pagesinit",m),p===E&&(p=null),M?d(M):b()},m=()=>g(f()?null:L()),E=()=>g(L());p=E,r.on("pagesinit",m),i.setDocument(c),a.setDocument(c,null),i.pagesPromise?.catch(M=>g(M))})}function w(){for(let c=0;c<i.pagesCount;c++)i.getPageView(c)?.destroy()}async function S(){h++;let c=p;p=null,c?.();let f=u;u=null,l=null;try{w(),i.setDocument(null),a.setDocument(null,null)}finally{f&&await f.destroy()}}async function O(c,f={}){if(!(c instanceof Uint8Array))throw new TypeError("ViewerHost.open expects a Uint8Array.");(u||i.pdfDocument)&&await S();let b=++h,d=()=>b===h,g=s.getDocument({data:c,isEvalSupported:!1,useSystemFonts:!0});u=g;let m;try{m=await g.promise}catch(M){throw u===g&&(u=null),await Promise.resolve(g.destroy()).catch(()=>{}),d()?M:L()}if(!d())throw L();l=m,await P(m,d),i.currentScaleValue=f.scale??"page-width";let E=f.page;return Number.isInteger(E)&&E>=1&&E<=m.numPages&&(i.currentPageNumber=E),{numPages:m.numPages}}function N(c){return!l||!Number.isInteger(c)||c<0?null:i.getPageView(c)||null}return{open:O,close:S,get pdfDocument(){return l},get numPages(){return l?l.numPages:0},get currentPage(){return l?i.currentPageNumber:0},set currentPage(c){!l||!Number.isInteger(c)||c<1||c>l.numPages||(i.currentPageNumber=c)},get scale(){return i.currentScale},setScale(c,f){if(l){if(Array.isArray(f)&&typeof c=="number"&&c>0){let b=t.getBoundingClientRect(),[d,g]=i.containerTopLeft;i.updateScale({scaleFactor:c/i.currentScale,origin:[f[0]-b.left+g,f[1]-b.top+d],drawingDelay:gt});return}i.currentScaleValue=c}},pageElement(c){return N(c)?.div||null},pageTextLayer(c){return N(c)?.textLayer?.div||null},pageViewport(c){return N(c)?.viewport||null},on(c,f){if(!ft.has(c))throw new Error(`Unsupported viewer event: ${c}`);return r.on(c,f),()=>r.off(c,f)}}}function k(t){let e=Number(t?.ascent),n=Number(t?.descent),s=e>0&&e<1.5,o=n<0&&n>-1,r=s?e:o?1+n:.8,a=o?n:r-1;return r-a>=.5?{ascent:r,descent:a}:{ascent:.8,descent:.8-1}}function X(t,e,n,s,o){let r=t?.transform;if(!Array.isArray(r)||r.length<6||!r.every(Number.isFinite))return null;let a=String(t.str??""),i=Math.max(0,Math.min(a.length,Math.floor(e))),u=Math.max(i,Math.min(a.length,Math.floor(n)));if(!a.length||u<=i)return null;let[l,h,p,y,T,A]=r,x=Math.hypot(p,y)||Number(t.height)||0;if(!(x>0))return null;let P=Number(t.width)>0?Number(t.width):x*a.length*.5,[w,S]=mt(a,i,u,s?.fontFamily,o),O=Math.hypot(l,h)||1,N=[l/O,h/O],c=Math.hypot(p,y)?[p/x,y/x]:[-N[1],N[0]],{ascent:f,descent:b}=k(s),d=[],g=[];for(let M of[P*w,P*S])for(let V of[b*x,f*x])d.push(T+N[0]*M+c[0]*V),g.push(A+N[1]*M+c[1]*V);let m=Math.min(...d),E=Math.min(...g);return{x:m,y:E,width:Math.max(...d)-m,height:Math.max(...g)-E}}function mt(t,e,n,s,o){if(typeof o=="function"){let r=Number(o(t,s));if(r>0){let a=e?Number(o(t.slice(0,e),s)):0,i=n===t.length?r:Number(o(t.slice(0,n),s));if(Number.isFinite(a)&&Number.isFinite(i)&&i>a)return[a/r,i/r]}}return[e/t.length,n/t.length]}function yt(t,e,n,s,o){let r=[];for(let a of t||[]){if(a.end<=e)continue;if(a.start>=n)break;let i=X(a.item,Math.max(e,a.start)-a.start,Math.min(n,a.end)-a.start,s?.[a.item?.fontName],o);i&&i.width>0&&i.height>0&&r.push(i)}return r}var Kt=.25,Zt=8,$t=.001;function xt(t,e,n=.001){let s=e===1?16:e===2?800:1;return Math.exp(-t*s*n)}function K(t){return Math.min(8,Math.max(.25,t))}function bt(t,e){let n=t/.25,s=e>0?Math.floor(n+1e-6)+1:Math.ceil(n-1e-6)-1;return K(s*.25)}var $=Object.freeze({yellow:"#FFE45C",green:"#8BE38B",blue:"#8CC8FF",pink:"#FF9BC8"}),U="yellow",Et="spec-navigator-highlights-v2",z=5e3,Mt=500,At=80,Nt=[["dat","DAT"],["app","APP"],["tbl","TBL"],["hyphen","BLDG"]];function Y(t){return typeof t=="string"&&Object.prototype.hasOwnProperty.call($,t)}function H(t){let e={x:Number(t?.x)||0,y:Number(t?.y)||0,width:Number(t?.width)||0,height:Number(t?.height)||0};return e.width>0&&e.height>0&&Object.values(e).every(Number.isFinite)?e:null}function C(t){return typeof t=="string"&&t?t:""}function Pt(){return`${Date.now().toString(36)}-${Math.random().toString(36).slice(2,10)}`}function v(t){if(!t||typeof t!="object")return null;let e=C(t.projectId),n=C(t.specNumber);if(!e||!n||!Number.isInteger(t.pageIndex)||t.pageIndex<0||!Array.isArray(t.rects))return null;let s=t.rects.slice(0,At).map(H).filter(Boolean);if(!s.length)return null;let o=typeof t.id=="number"||typeof t.id=="string"?String(t.id):"",r=Number(t.createdAt),a={id:o||Pt(),projectId:e,specNumber:n,pageIndex:t.pageIndex,text:String(t.text??"").slice(0,Mt),color:Y(t.color)?t.color:U,rects:s,createdAt:Number.isFinite(r)&&r>0?r:Date.now()},i=C(t.fileKey);return i&&(a.fileKey=i),t.unplaced===!0&&(a.unplaced=!0),t.pageFractions===!0&&(a.pageFractions=!0),a}function St(t){return Array.isArray(t)?t.map(v).filter(Boolean).slice(-z):[]}function Tt(t,e,n){let s=[],o=[];for(let r of Array.isArray(t)?t:[]){if(!r||typeof r.specKey!="string")continue;let a=n?.get?.(r.specKey);if(!a){o.push(r);continue}let i=v({...r,projectId:e,specNumber:a,fileKey:r.specKey,pageFractions:!0});i&&s.push(i)}return{migrated:s,remaining:o}}function wt(t,e=2){let n=[],s=(Array.isArray(t)?t:[]).map(H).filter(Boolean).sort((o,r)=>r.y-o.y||o.x-r.x);for(let o of s){let r=n.find(u=>Math.abs(u.y-o.y)<=e&&Math.abs(u.height-o.height)<=e&&o.x<=u.x+u.width+Math.max(e,Math.min(u.height,o.height)/2)&&u.x<=o.x+o.width+Math.max(e,Math.min(u.height,o.height)/2));if(!r){n.push({...o});continue}let a=Math.max(r.x+r.width,o.x+o.width),i=Math.max(r.y+r.height,o.y+o.height);r.x=Math.min(r.x,o.x),r.y=Math.min(r.y,o.y),r.width=a-r.x,r.height=i-r.y}return n}function _t(t){return t.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")}function Ot(t,e,n=2){let s=String(t?.text??"").trim().split(/\s+/).filter(Boolean),o=Number(t?.pageIndex);if(!s.length||!Number.isInteger(o)||!Array.isArray(e))return null;let r=new RegExp(s.map(_t).join("\\s+")),a=[o];for(let i=1;i<=n;i++)a.push(o+i,o-i);for(let i of a){let u=e[i];if(i<0||typeof u!="string")continue;let l=r.exec(u);if(l)return{pageIndex:i,start:l.index,end:l.index+l[0].length}}return null}function Lt(t){if(!t)return"";let e=new Set(Array.isArray(t.pdf?.optionalFlags)?t.pdf.optionalFlags:[]),n=Nt.filter(([o])=>e.has(o)).map(([,o])=>`:${o}`).join("");if(t.specCode)return`${t.specCode}${n}`;let s=String(t.pdf?.path||"");return s?`file:${s}${n}`:""}function It(t,e){let n=Number(e?.width),s=Number(e?.height),o=e?.transform;if(!(n>0)||!(s>0)||!Array.isArray(o)||o.length<6)return null;let[r,a,i,u,l,h]=o,p=r*u-a*i;if(!p)return null;let y=(w,S)=>[(u*(w-l)-i*(S-h))/p,(r*(S-h)-a*(w-l))/p],[T,A]=y(Number(t?.x)*n,Number(t?.y)*s),[x,P]=y((Number(t?.x)+Number(t?.width))*n,(Number(t?.y)+Number(t?.height))*s);return H({x:Math.min(T,x),y:Math.min(A,P),width:Math.abs(x-T),height:Math.abs(P-A)})}function Dt(t,e){let n=t?.[e?.index];if(!n)return null;let s=n.end-n.start,o=e.length===s?e.offset:Math.round(e.offset*s/(e.length||1));return n.start+Math.max(0,Math.min(s,o))}function Ft(t){return[...t.querySelectorAll("span")].filter(e=>!e.classList.contains("markedContent")&&(e.parentElement===t||e.parentElement?.classList.contains("markedContent")))}function _(t,e,n){return{index:e,offset:n,length:t.textContent.length}}function Z(t,e,n,s){let r=(e.nodeType===1?e:e.parentElement)?.closest("span"),a=r?t.indexOf(r):-1;if(a>=0){let h=e.ownerDocument.createRange();return h.setStart(r,0),h.setEnd(e,n),_(r,a,h.toString().length)}let i=e.ownerDocument.createRange(),u=0,l=t.length;for(;u<l;){let h=u+l>>1;i.setStart(t[h],0),i.collapse(!0),i.comparePoint(e,n)<=0?l=h:u=h+1}return s==="start"?u<t.length?_(t[u],u,0):null:u>0?_(t[u-1],u-1,t[u-1].textContent.length):null}function Rt(t,e){if(!t||!e||!t.intersectsNode(e))return null;let n=Ft(e);if(!n.length)return null;let s=n.length-1,o=e.contains(t.startContainer)?Z(n,t.startContainer,t.startOffset,"start"):_(n[0],0,0),r=e.contains(t.endContainer)?Z(n,t.endContainer,t.endOffset,"end"):_(n[s],s,n[s].textContent.length);return!o||!r||o.index>r.index||o.index===r.index&&o.offset>=r.offset?null:{start:o,end:r,spanCount:n.length}}return et(Ct);})();
 </script>
   <script>
   (() => {
@@ -4138,9 +4176,11 @@ startxref
         disciplines:new Set(preferences.viewer?.searchScope?.disciplines || []), sources:new Set(preferences.viewer?.searchScope?.sources || [])
       },
       scopeMode:preferences.viewer?.scopeMode === 'or' ? 'or' : 'and', wordMode:preferences.viewer?.wordMode === 'standalone' ? 'standalone' : 'anywhere',
-      searchAll:Boolean(preferences.viewer?.searchAll), highlightMode:false, userHighlights:normalizeStoredHighlights(preferences.highlights),
+      searchAll:Boolean(preferences.viewer?.searchAll), highlightMode:false, highlights:loadHighlights(), specHighlights:[], openFileKey:'',
+      highlightColor:SpecNav.isHighlightColor(preferences.highlightColor) ? preferences.highlightColor : SpecNav.DEFAULT_HIGHLIGHT_COLOR,
+      highlightTextAvailable:true, highlightSaveFailed:false, editingHighlightId:'',
       scopeOptions: { divisions:[], sections:[], disciplines:[], sources:[] }, lastSearchScopeLabel: '', lastSearchSpecCount: 0,
-      scrollRailRaf:0, scrollDrag:null, highlightCaptureTimer:0, highlightDrag:null,
+      scrollRailRaf:0, scrollDrag:null,
       navOrder:[], navDivisions:[], stickyDivisionKey:'', navBuildRaf:0, titleWidths:new Map(), measureContext:undefined,
       matchCountCache:{source:null, length:-1, counts:new Map()}, sidebarWidth:clampSidebarWidth(preferences.viewer?.sidebarWidth), resizeDrag:null
     };
@@ -4301,12 +4341,18 @@ startxref
     el('findOptionsToggle').addEventListener('click', () => toggleBarPopover(el('findOptions'),el('findOptionsToggle')));
     el('findOptions').addEventListener('change', changeViewerWordMode);
     el('findClose').addEventListener('click', () => hideFindBar(true));
-    el('viewerHighlightTool').addEventListener('click', toggleViewerHighlightTool);
-    el('viewerPages').addEventListener('pointerdown', beginViewerHighlightDrag);
-    el('viewerPages').addEventListener('mousedown', beginViewerHighlightDrag);
-    el('viewerPages').addEventListener('pointerup', captureViewerTextHighlight);
-    el('viewerPages').addEventListener('mouseup', captureViewerTextHighlight);
-    el('viewerPages').addEventListener('click', removeViewerHighlight);
+    el('viewerHighlightTool').addEventListener('click', () => toggleViewerHighlightTool());
+    el('highlightColorButton').addEventListener('click', () => toggleBarPopover(el('highlightColorMenu'),el('highlightColorButton'),() => renderHighlightSwatches(el('highlightColorMenu'),viewer.highlightColor)));
+    el('highlightColorMenu').addEventListener('click', handleHighlightColorMenuClick);
+    el('highlightPopover').addEventListener('click', handleHighlightPopoverClick);
+    document.addEventListener('mouseup', captureViewerTextHighlight);
+    el('viewerPages').addEventListener('click', handleViewerHighlightClick);
+    el('viewerPages').addEventListener('contextmenu', handleViewerHighlightClick);
+    el('statusNotice').addEventListener('click', event => {
+      const trigger = event.target.closest('#unplacedHighlightsShow');
+      if (trigger) toggleUnplacedHighlights(trigger);
+    });
+    syncHighlightColorButton();
     el('viewerScrollRail').addEventListener('pointerdown', beginViewerScrollDrag);
     el('viewerScrollRail').addEventListener('keydown', handleViewerScrollRailKey);
     el('viewerFindPrev').addEventListener('click', () => stepViewerTextMatch(-1));
@@ -4344,13 +4390,31 @@ startxref
       return Math.round(Math.max(.25,Math.min(8,scale)) * 100) / 100;
     }
 
-    function normalizeStoredHighlights(value) {
-      if (!Array.isArray(value)) return [];
-      return value.slice(-1000).filter(mark => mark && typeof mark.specKey === 'string' && Number.isInteger(mark.pageIndex) && Array.isArray(mark.rects)).map(mark => ({
-        id:String(mark.id || `${Date.now()}-${Math.random()}`), specKey:mark.specKey, pageIndex:mark.pageIndex,
-        text:String(mark.text || '').slice(0,500), createdAt:Number(mark.createdAt) || Date.now(),
-        rects:mark.rects.slice(0,80).map(rect => ({x:Number(rect.x)||0,y:Number(rect.y)||0,width:Number(rect.width)||0,height:Number(rect.height)||0})).filter(rect => rect.width > 0 && rect.height > 0)
-      })).filter(mark => mark.rects.length);
+    // Highlights live in their own localStorage key (jsdom and older WebViews have no IndexedDB here).
+    function loadHighlights() {
+      try {
+        return SpecNav.normalizeHighlights(JSON.parse(localStorage.getItem(SpecNav.HIGHLIGHTS_STORAGE_KEY) || '[]'));
+      } catch (error) {
+        if (DEBUG) console.warn('[highlights] load failed', error);
+        return [];
+      }
+    }
+
+    // Returns false when storage rejects the write (quota, private mode); the notice says so.
+    function saveHighlights() {
+      viewer.highlights = viewer.highlights.slice(-SpecNav.MAX_HIGHLIGHTS);
+      let saved = true;
+      try {
+        localStorage.setItem(SpecNav.HIGHLIGHTS_STORAGE_KEY,JSON.stringify(viewer.highlights));
+      } catch (error) {
+        if (DEBUG) console.warn('[highlights] save failed', error);
+        saved = false;
+      }
+      if (saved !== !viewer.highlightSaveFailed) {
+        viewer.highlightSaveFailed = !saved;
+        renderHighlightNotice();
+      }
+      return saved;
     }
 
     function savePreferences() {
@@ -4369,7 +4433,6 @@ startxref
         searchAll:viewer.searchAll, wordMode:viewer.wordMode, scopeMode:viewer.scopeMode,
         searchScope:Object.fromEntries(Object.entries(viewer.searchScope).map(([key,selection]) => [key,[...selection]]))
       };
-      preferences.highlights = viewer.userHighlights.slice(-1000);
       try { localStorage.setItem(PREFERENCES_KEY,JSON.stringify(preferences)); } catch (_) { /* Private modes may reject storage. */ }
     }
 
@@ -4804,6 +4867,8 @@ startxref
         event.preventDefault(); closeBarPopover(true);
       } else if (event.key === 'Escape' && viewerApp.classList.contains('sidebar-open')) {
         event.preventDefault(); setSidebarOverlayOpen(false); el('sidebarToggle').focus();
+      } else if (!typing && !command && !event.altKey && event.key.toLowerCase() === 'h') {
+        event.preventDefault(); toggleViewerHighlightTool();
       } else if (!typing && event.key === '[') {
         event.preventDefault(); stepViewerSpec(-1);
       } else if (!typing && event.key === ']') {
@@ -5704,6 +5769,7 @@ startxref
       if (state.busy) return toast('Please wait for the current task to finish.');
       if (!items.length) return toast('Load a package with eligible specifications first.');
       viewer.items = items;
+      migrateLegacyViewerHighlights(items);
       const storedIndex = items.findIndex(item => item.pdf.path === preferences.viewer?.pdfPath);
       viewer.selectedIndex = storedIndex >= 0 ? storedIndex : Math.min(Math.max(0,viewer.selectedIndex),items.length - 1);
       viewerApp.classList.toggle('sidebar-collapsed',Boolean(preferences.viewer?.sidebarCollapsed));
@@ -6209,6 +6275,10 @@ startxref
         el('viewerPageInput').max = String(numPages);
         el('viewerPageCount').textContent = numPages.toLocaleString();
         loading.hidden = true;
+        viewer.openFileKey = viewerFileKey(item);
+        refreshSpecHighlights();
+        drawAllViewerUserHighlights();
+        prepareViewerHighlights(token);
         savePreferences();
         scheduleViewerScrollRail();
       } catch (error) {
@@ -6250,6 +6320,7 @@ startxref
       viewer.pageCount = 0;
       viewer.pageText.clear();
       viewer.textSearchToken++;
+      resetViewerSpecHighlights();
       if (!viewer.host) return Promise.resolve();
       const reportCloseFailure = error => { if (DEBUG) console.warn('[viewer] close failed', error); };
       try {
@@ -6277,6 +6348,7 @@ startxref
       const percent = `${Math.round(scale * 100)}%`;
       el('viewerZoomMenu').textContent = percent;
       el('viewerZoomMenu').setAttribute('aria-label',`Zoom ${percent}`);
+      restoreViewerUserHighlights();
       restoreViewerFindHits();
       schedulePreferencesSave();
       scheduleViewerScrollRail();
@@ -6288,12 +6360,8 @@ startxref
       if (event?.cssTransform) return;
       const pageIndex = Number(event?.pageNumber) - 1;
       if (!Number.isInteger(pageIndex) || pageIndex < 0) return;
-      renderViewerUserHighlights(pageIndex);
+      drawViewerUserHighlights(pageIndex);
       refreshViewerHighlights(pageIndex);
-    }
-
-    function viewerHighlightSpecKey(item = viewer.items[viewer.selectedIndex]) {
-      return item ? `${item.pdf.path}|${Number(item.pdf.size) || 0}` : '';
     }
 
     function viewerPageIndexOf(pageElement) {
@@ -6305,117 +6373,380 @@ startxref
       return [...el('viewerPages').querySelectorAll('.page[data-page-number]')];
     }
 
-    // Saved rects are page fractions, so percentage positioning keeps them aligned at any zoom.
-    function renderViewerUserHighlights(pageIndex) {
-      const slot = viewer.host?.pageElement(pageIndex);
+    function viewerPageTextLayer(slot) {
+      return [...slot.children].find(child => child.classList.contains('textLayer')) || null;
+    }
+
+    // ---- Highlighter (spec §5.6) ----
+    // A highlight is keyed by project + spec key; `fileKey` (path|size) records the file its rects belong to.
+    function viewerFileKey(item) {
+      return item ? `${item.pdf.path}|${Number(item.pdf.size) || 0}` : '';
+    }
+
+    function refreshSpecHighlights() {
+      const projectId = state.project?.projectId || '';
+      const specKey = SpecNav.highlightSpecKey(viewer.items[viewer.selectedIndex]);
+      viewer.specHighlights = projectId && specKey ? viewer.highlights.filter(mark => mark.projectId === projectId && mark.specNumber === specKey) : [];
+    }
+
+    // Migrated page fractions and marks made on another revision wait until placement has run.
+    function isHighlightDrawable(mark) {
+      return !mark.unplaced && !mark.pageFractions && Boolean(viewer.openFileKey) && (!mark.fileKey || mark.fileKey === viewer.openFileKey);
+    }
+
+    // Draws the open spec's highlights into a .user-hl-layer just below pdf.js's text layer.
+    function drawViewerUserHighlights(pageIndex) {
+      const host = viewer.host;
+      const slot = host?.pageElement(pageIndex);
       if (!slot) return;
-      slot.querySelector('.viewer-user-highlight-layer')?.remove();
-      const marks = viewer.userHighlights.filter(mark => mark.specKey === viewerHighlightSpecKey() && mark.pageIndex === pageIndex);
-      if (!marks.length) return;
+      slot.querySelector('.user-hl-layer')?.remove();
+      const marks = viewer.specHighlights.filter(mark => mark.pageIndex === pageIndex && isHighlightDrawable(mark));
+      const viewport = host.pageViewport(pageIndex);
+      if (!marks.length || !viewport) return;
       const layer = document.createElement('div');
-      layer.className = 'viewer-user-highlight-layer';
-      layer.setAttribute('aria-label',`${marks.length} saved in-app highlight${marks.length === 1 ? '' : 's'}`);
-      for (const mark of marks) for (const rect of mark.rects) {
-        const marker = document.createElement('span');
-        marker.className = 'viewer-user-highlight';
-        marker.dataset.viewerHighlightId = mark.id;
-        marker.title = `${mark.text || 'Saved highlight'} · click to remove`;
-        marker.style.left = `${rect.x * 100}%`;
-        marker.style.top = `${rect.y * 100}%`;
-        marker.style.width = `${rect.width * 100}%`;
-        marker.style.height = `${rect.height * 100}%`;
-        layer.appendChild(marker);
+      layer.className = 'user-hl-layer';
+      layer.setAttribute('aria-hidden','true');
+      for (const mark of marks) {
+        const drawnBefore = layer.children.length;
+        drawPageRects(layer,mark.rects,viewport,'user-hl');
+        for (let child = drawnBefore; child < layer.children.length; child++) {
+          const node = layer.children[child];
+          node.dataset.highlightId = mark.id;
+          node.dataset.color = mark.color;
+          node.style.backgroundColor = SpecNav.HIGHLIGHT_COLORS[mark.color];
+        }
       }
-      slot.appendChild(layer);
+      if (layer.children.length) slot.insertBefore(layer,viewerPageTextLayer(slot));
     }
 
-    function toggleViewerHighlightTool() {
-      viewer.highlightMode = !viewer.highlightMode;
-      viewerApp.classList.toggle('highlight-mode',viewer.highlightMode);
+    function viewerHighlightPages() {
+      return new Set(viewer.specHighlights.map(mark => mark.pageIndex));
+    }
+
+    function drawAllViewerUserHighlights() {
+      el('viewerPages').querySelectorAll('.user-hl-layer').forEach(layer => layer.remove());
+      for (const pageIndex of viewerHighlightPages()) drawViewerUserHighlights(pageIndex);
+    }
+
+    // Like restoreViewerFindHits: pages pdf.js reset for a new scale keep their CSS-scaled canvas.
+    function restoreViewerUserHighlights() {
+      if (!viewer.host) return;
+      for (const pageIndex of viewerHighlightPages()) {
+        const slot = viewer.host.pageElement(pageIndex);
+        if (slot && !slot.querySelector('.user-hl-layer') && slot.querySelector('.canvasWrapper')) drawViewerUserHighlights(pageIndex);
+      }
+    }
+
+    function toggleViewerHighlightTool(force) {
+      const on = typeof force === 'boolean' ? force : !viewer.highlightMode;
+      if (on && !viewer.highlightTextAvailable) {
+        toast('No selectable text in this spec');
+        return;
+      }
+      viewer.highlightMode = on;
+      viewerApp.classList.toggle('highlight-mode',on);
+      el('viewerHighlightTool').setAttribute('aria-pressed',String(on));
+    }
+
+    // Scanned specs have no text layer to select, so the tool is disabled with a tooltip saying why.
+    function setViewerHighlightTextAvailable(available) {
+      viewer.highlightTextAvailable = available;
       const button = el('viewerHighlightTool');
-      button.setAttribute('aria-pressed',String(viewer.highlightMode));
-      if (!viewer.highlightMode) globalThis.getSelection?.()?.removeAllRanges();
-      toast(viewer.highlightMode ? 'Drag across embedded PDF text to highlight it.' : 'Highlight tool off. Click a saved highlight to remove it.');
+      if (available) button.removeAttribute('aria-disabled'); else button.setAttribute('aria-disabled','true');
+      button.title = available ? 'Highlighter (H)' : 'No selectable text in this spec';
+      button.setAttribute('aria-label',available ? 'Highlighter' : 'Highlighter: no selectable text in this spec');
+      if (!available && viewer.highlightMode) toggleViewerHighlightTool(false);
     }
 
-    function beginViewerHighlightDrag(event) {
-      if (!viewer.highlightMode || event.button !== 0) return;
-      const layer = event.target.closest('.textLayer');
-      const pageIndex = viewerPageIndexOf(layer?.closest('.page'));
-      if (pageIndex < 0) return;
-      viewer.highlightDrag = {pageIndex,startX:event.clientX,startY:event.clientY};
+    function highlightColorName(color) {
+      return color.charAt(0).toUpperCase() + color.slice(1);
     }
 
-    function captureViewerTextHighlight(event) {
-      if (!viewer.highlightMode) return;
-      const endPoint = {x:event.clientX,y:event.clientY};
-      clearTimeout(viewer.highlightCaptureTimer);
-      viewer.highlightCaptureTimer = setTimeout(() => {
-        viewer.highlightCaptureTimer = 0;
-        const selection = globalThis.getSelection?.();
-        let text = selection && !selection.isCollapsed ? selection.toString().trim() : '';
-        const grouped = new Map();
-        if (selection && !selection.isCollapsed && selection.rangeCount && text) {
-          const range = selection.getRangeAt(0);
-          for (const clientRect of range.getClientRects()) {
-            if (clientRect.width < 1 || clientRect.height < 1) continue;
-            for (const slot of viewerPageElements()) {
-              const pageIndex = viewerPageIndexOf(slot);
-              if (!slot.querySelector('.textLayer')) continue;
-              const pageRect = (slot.querySelector('.textLayer') || slot).getBoundingClientRect();
-              const left = Math.max(clientRect.left,pageRect.left);
-              const top = Math.max(clientRect.top,pageRect.top);
-              const right = Math.min(clientRect.right,pageRect.right);
-              const bottom = Math.min(clientRect.bottom,pageRect.bottom);
-              if (right <= left || bottom <= top || !pageRect.width || !pageRect.height) continue;
-              if (!grouped.has(pageIndex)) grouped.set(pageIndex,[]);
-              grouped.get(pageIndex).push({x:(left-pageRect.left)/pageRect.width,y:(top-pageRect.top)/pageRect.height,width:(right-left)/pageRect.width,height:(bottom-top)/pageRect.height});
-            }
-          }
-        }
-        const drag = viewer.highlightDrag;
-        viewer.highlightDrag = null;
-        if (!grouped.size && drag && drag.pageIndex >= 0 && Math.abs(endPoint.x - drag.startX) >= 4) {
-          const slot = viewer.host?.pageElement(drag.pageIndex);
-          const pageRect = (slot?.querySelector('.textLayer') || slot)?.getBoundingClientRect();
-          const left = Math.min(drag.startX,endPoint.x);
-          const right = Math.max(drag.startX,endPoint.x);
-          const top = Math.min(drag.startY,endPoint.y) - 5;
-          const bottom = Math.max(drag.startY,endPoint.y) + 5;
-          const selectedSpans = [];
-          const rects = [];
-          for (const span of slot?.querySelectorAll('.textLayer span') || []) {
-            const rect = span.getBoundingClientRect();
-            const clipped = {left:Math.max(left,rect.left),right:Math.min(right,rect.right),top:Math.max(top,rect.top),bottom:Math.min(bottom,rect.bottom)};
-            if (clipped.right <= clipped.left || clipped.bottom <= clipped.top || !pageRect?.width || !pageRect?.height) continue;
-            selectedSpans.push(span.textContent || '');
-            rects.push({x:(clipped.left-pageRect.left)/pageRect.width,y:(rect.top-pageRect.top)/pageRect.height,width:(clipped.right-clipped.left)/pageRect.width,height:rect.height/pageRect.height});
-          }
-          if (rects.length) {
-            grouped.set(drag.pageIndex,rects);
-            text = selectedSpans.join(' ').trim();
-          }
-        }
-        const specKey = viewerHighlightSpecKey();
-        for (const [pageIndex,rects] of grouped) viewer.userHighlights.push({id:`${Date.now()}-${pageIndex}-${Math.random().toString(36).slice(2,8)}`,specKey,pageIndex,text:text.slice(0,500),createdAt:Date.now(),rects});
-        selection?.removeAllRanges();
-        if (!grouped.size) return;
-        savePreferences();
-        for (const pageIndex of grouped.keys()) renderViewerUserHighlights(pageIndex);
-        toast(`Highlighted “${text.slice(0,70)}${text.length > 70 ? '…' : ''}”`);
-      },40);
+    function renderHighlightSwatches(container, selected) {
+      container.querySelector('[data-highlight-swatches]').innerHTML = Object.entries(SpecNav.HIGHLIGHT_COLORS).map(([color,hex]) =>
+        `<button class="hl-swatch-button" type="button" role="menuitemradio" aria-checked="${color === selected}" aria-label="${highlightColorName(color)}" title="${highlightColorName(color)}" data-highlight-color="${color}"><span class="hl-swatch" style="background:${hex}"></span></button>`).join('');
     }
 
-    function removeViewerHighlight(event) {
-      if (viewer.highlightMode) return;
-      const marker = event.target.closest('[data-viewer-highlight-id]');
-      if (!marker) return;
-      const id = marker.dataset.viewerHighlightId;
-      const mark = viewer.userHighlights.find(value => value.id === id);
-      viewer.userHighlights = viewer.userHighlights.filter(value => value.id !== id);
+    function syncHighlightColorButton() {
+      el('highlightColorSwatch').style.backgroundColor = SpecNav.HIGHLIGHT_COLORS[viewer.highlightColor];
+      el('highlightColorButton').setAttribute('aria-label',`Highlight color: ${viewer.highlightColor}`);
+    }
+
+    // Picking a color makes it the current one (persisted) and turns the tool on.
+    function handleHighlightColorMenuClick(event) {
+      const color = event.target.closest('[data-highlight-color]')?.dataset.highlightColor;
+      if (!SpecNav.isHighlightColor(color)) return;
+      viewer.highlightColor = color;
+      preferences.highlightColor = color;
+      syncHighlightColorButton();
       savePreferences();
-      if (mark) renderViewerUserHighlights(mark.pageIndex);
-      toast('Highlight removed.');
+      closeBarPopover(true);
+      toggleViewerHighlightTool(true);
+    }
+
+    // The text layer sits above the highlights, so clicks are hit-tested against the drawn rects.
+    function viewerHighlightNodeAt(slot, x, y) {
+      const nodes = [...slot.querySelectorAll('.user-hl-layer .user-hl')];
+      for (let index = nodes.length - 1; index >= 0; index--) {
+        const rect = nodes[index].getBoundingClientRect();
+        if (x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom) return nodes[index];
+      }
+      return null;
+    }
+
+    // With the tool off, a click (not the end of a text selection) or a right-click opens the popover.
+    function handleViewerHighlightClick(event) {
+      if (viewer.highlightMode || event.target.closest('a')) return;
+      if (event.type === 'click' && globalThis.getSelection?.()?.isCollapsed === false) return;
+      const slot = event.target.closest('.page');
+      const node = slot ? viewerHighlightNodeAt(slot,event.clientX,event.clientY) : null;
+      const mark = node && viewer.specHighlights.find(value => value.id === node.dataset.highlightId);
+      if (!mark) return;
+      event.preventDefault();
+      viewer.editingHighlightId = mark.id;
+      openBarPopover(el('highlightPopover'),node,() => renderHighlightSwatches(el('highlightPopover'),mark.color));
+    }
+
+    function handleHighlightPopoverClick(event) {
+      const mark = viewer.highlights.find(value => value.id === viewer.editingHighlightId);
+      const color = event.target.closest('[data-highlight-color]')?.dataset.highlightColor;
+      const remove = Boolean(event.target.closest('#highlightDelete'));
+      if (!color && !remove) return;
+      closeBarPopover();
+      viewer.editingHighlightId = '';
+      if (!mark) return;
+      if (remove) {
+        viewer.highlights = viewer.highlights.filter(value => value !== mark);
+        refreshSpecHighlights();
+      } else if (SpecNav.isHighlightColor(color)) {
+        mark.color = color;
+      }
+      saveHighlights();
+      drawViewerUserHighlights(mark.pageIndex);
+      if (remove) toast('Highlight deleted.');
+    }
+
+    // Page text and item entries for the open spec, shared with This-spec search through viewer.pageText.
+    async function viewerPageTextData(pageIndex) {
+      const cached = viewer.pageText.get(pageIndex);
+      if (cached) return cached;
+      const pdfDoc = currentViewerDocument();
+      if (!pdfDoc || pageIndex < 0 || pageIndex >= pdfDoc.numPages) return null;
+      const token = viewer.loadToken;
+      const pageData = await getViewerPageText(pdfDoc,pageIndex);
+      if (token === viewer.loadToken) viewer.pageText.set(pageIndex,pageData);
+      return pageData;
+    }
+
+    function trimViewerTextRange(text, start, end) {
+      if (start === null || end === null) return null;
+      let from = start;
+      let to = end;
+      while (from < to && /\s/.test(text[from])) from++;
+      while (to > from && /\s/.test(text[to - 1])) to--;
+      return to > from ? {start:from,end:to} : null;
+    }
+
+    // While the tool is on, a selection in pdf.js's text layer becomes one highlight per page. The rects come
+    // from the text-content geometry (the same boxes as find hits), not from the text layer's DOM boxes.
+    function captureViewerTextHighlight(event) {
+      if (!viewer.highlightMode || event.button !== 0 || document.body.dataset.view !== 'viewer') return;
+      const selection = globalThis.getSelection?.();
+      if (!selection || selection.isCollapsed || !selection.rangeCount) return;
+      const range = selection.getRangeAt(0);
+      const item = viewer.items[viewer.selectedIndex];
+      if (!range.intersectsNode(el('viewerPages')) || !item || !viewer.openFileKey || !state.project?.projectId) return;
+      const pending = [];
+      for (const slot of viewerPageElements()) {
+        if (!range.intersectsNode(slot)) continue;
+        const textLayer = viewerPageTextLayer(slot);
+        const bounds = textLayer ? SpecNav.textLayerSelectionBounds(range,textLayer) : null;
+        const pageIndex = viewerPageIndexOf(slot);
+        if (bounds && pageIndex >= 0) pending.push({pageIndex,bounds});
+      }
+      selection.removeAllRanges();
+      if (!pending.length) return;
+      createViewerHighlights(item,pending).catch(error => {
+        if (DEBUG) console.warn('[highlights] create failed', error);
+        toast('Couldn’t highlight that text.');
+      });
+    }
+
+    async function createViewerHighlights(item, pending) {
+      const token = viewer.loadToken;
+      const base = {projectId:state.project.projectId, specNumber:SpecNav.highlightSpecKey(item), fileKey:viewer.openFileKey, color:viewer.highlightColor};
+      const created = [];
+      let unmatched = 0;
+      for (const {pageIndex,bounds} of pending) {
+        const pageData = await viewerPageTextData(pageIndex);
+        if (token !== viewer.loadToken) return;
+        // pdf.js makes one text-layer span per non-empty item; a different count means the layer can't be mapped.
+        if (!pageData || bounds.spanCount !== pageData.entries.length) { unmatched++; continue; }
+        const range = trimViewerTextRange(pageData.text,SpecNav.pageTextOffset(pageData.entries,bounds.start),SpecNav.pageTextOffset(pageData.entries,bounds.end));
+        if (!range) continue;
+        const rects = SpecNav.mergeLineRects(SpecNav.occurrenceRects(pageData.entries,range.start,range.end,pageData.styles,measureViewerGlyphs));
+        const mark = SpecNav.normalizeHighlight({...base, pageIndex, text:pageData.text.slice(range.start,range.end), rects, createdAt:Date.now()});
+        if (mark) created.push(mark);
+      }
+      if (!created.length) {
+        if (unmatched) toast('Couldn’t match the selection to this page’s text.');
+        return;
+      }
+      viewer.highlights.push(...created);
+      saveHighlights();
+      refreshSpecHighlights();
+      for (const pageIndex of new Set(created.map(mark => mark.pageIndex))) drawViewerUserHighlights(pageIndex);
+    }
+
+    // v1.0.4 highlights are keyed `path|size`. Marks whose path is in this project move to the v2 store;
+    // the rest stay in preferences for another project. The old entry goes once nothing is left.
+    function migrateLegacyViewerHighlights(items) {
+      const legacy = preferences.highlights;
+      const projectId = state.project?.projectId;
+      if (legacy === undefined || !projectId) return;
+      if (!Array.isArray(legacy)) {
+        delete preferences.highlights;
+        return;
+      }
+      const specKeyByPath = new Map(items.map(item => [item.pdf.path,SpecNav.highlightSpecKey(item)]));
+      const keyMap = new Map();
+      for (const mark of legacy) {
+        const key = typeof mark?.specKey === 'string' ? mark.specKey : '';
+        const split = key.lastIndexOf('|');
+        const specKey = split > 0 ? specKeyByPath.get(key.slice(0,split)) : '';
+        if (specKey) keyMap.set(key,specKey);
+      }
+      const {migrated,remaining} = SpecNav.migrateLegacyHighlights(legacy,projectId,keyMap);
+      if (!migrated.length && remaining.length === legacy.length) return;
+      viewer.highlights.push(...migrated);
+      if (!saveHighlights()) {
+        // Keep the old entry until the new store can hold them.
+        viewer.highlights = viewer.highlights.filter(mark => !migrated.includes(mark));
+        return;
+      }
+      if (remaining.length) preferences.highlights = remaining; else delete preferences.highlights;
+    }
+
+    async function legacyFractionRects(pdfDoc, mark) {
+      const page = await pdfDoc.getPage(mark.pageIndex + 1);
+      const viewport = page.getViewport({scale:1});
+      return SpecNav.mergeLineRects(mark.rects.map(rect => SpecNav.pageFractionRectToPdf(rect,viewport)).filter(Boolean));
+    }
+
+    // Converts migrated page fractions, and re-anchors marks made on another revision of this spec by their
+    // text: the same page first, then nearby pages. Marks that can't be placed are kept, marked unplaced.
+    async function placeViewerSpecHighlights(token) {
+      const pdfDoc = currentViewerDocument();
+      const fileKey = viewer.openFileKey;
+      if (!pdfDoc || !fileKey) return;
+      const numPages = pdfDoc.numPages;
+      const stale = [];
+      let changed = false;
+      for (const mark of viewer.specHighlights) {
+        if (!mark.fileKey) { mark.fileKey = fileKey; changed = true; }
+        if (mark.fileKey !== fileKey) { stale.push(mark); continue; }
+        if (mark.pageFractions) {
+          const rects = mark.pageIndex < numPages ? await legacyFractionRects(pdfDoc,mark) : [];
+          if (token !== viewer.loadToken) return;
+          if (rects.length) { mark.rects = rects.slice(0,80); delete mark.pageFractions; delete mark.unplaced; } else mark.unplaced = true;
+          changed = true;
+        } else if (mark.unplaced) {
+          delete mark.unplaced;
+          changed = true;
+        }
+      }
+      if (stale.length) {
+        const pages = new Set();
+        for (const mark of stale) for (let pageIndex = mark.pageIndex - 2; pageIndex <= mark.pageIndex + 2; pageIndex++) if (pageIndex >= 0 && pageIndex < numPages) pages.add(pageIndex);
+        const pageData = new Map();
+        for (const pageIndex of pages) {
+          const data = await viewerPageTextData(pageIndex);
+          if (token !== viewer.loadToken) return;
+          if (data) pageData.set(pageIndex,data);
+        }
+        const pageTexts = Array.from({length:numPages},(_,pageIndex) => pageData.get(pageIndex)?.text);
+        for (const mark of stale) {
+          const anchor = SpecNav.reanchorHighlight(mark,pageTexts);
+          const data = anchor ? pageData.get(anchor.pageIndex) : null;
+          const rects = data ? SpecNav.mergeLineRects(SpecNav.occurrenceRects(data.entries,anchor.start,anchor.end,data.styles,measureViewerGlyphs)) : [];
+          if (rects.length) {
+            mark.pageIndex = anchor.pageIndex;
+            mark.rects = rects.slice(0,80);
+            mark.fileKey = fileKey;
+            delete mark.unplaced;
+            delete mark.pageFractions;
+            changed = true;
+          } else if (!mark.unplaced) {
+            mark.unplaced = true;
+            changed = true;
+          }
+        }
+      }
+      if (changed) saveHighlights();
+    }
+
+    async function viewerDocumentHasText(token) {
+      const pdfDoc = currentViewerDocument();
+      if (!pdfDoc) return true;
+      for (let pageIndex = 0; pageIndex < pdfDoc.numPages; pageIndex++) {
+        const data = await viewerPageTextData(pageIndex);
+        if (token !== viewer.loadToken) return true;
+        if (data?.text.trim()) return true;
+        if (pageIndex % 6 === 5) await nextFrame();
+      }
+      return false;
+    }
+
+    // Runs after a spec opens: places highlights, then checks the spec has selectable text.
+    async function prepareViewerHighlights(token) {
+      try {
+        await placeViewerSpecHighlights(token);
+        if (token !== viewer.loadToken) return;
+        drawAllViewerUserHighlights();
+        renderHighlightNotice();
+        const hasText = await viewerDocumentHasText(token);
+        if (token === viewer.loadToken) setViewerHighlightTextAvailable(hasText);
+      } catch (error) {
+        if (DEBUG) console.warn('[highlights] placement failed', error);
+      }
+    }
+
+    function resetViewerSpecHighlights() {
+      if (barPopover && [el('highlightPopover'),el('unplacedHighlightsMenu')].includes(barPopover.popover)) closeBarPopover();
+      viewer.openFileKey = '';
+      viewer.specHighlights = [];
+      viewer.editingHighlightId = '';
+      setViewerHighlightTextAvailable(true);
+      renderHighlightNotice();
+    }
+
+    function renderHighlightNotice() {
+      const notice = el('statusNotice');
+      if (barPopover?.popover === el('unplacedHighlightsMenu')) closeBarPopover();
+      notice.classList.toggle('warn',viewer.highlightSaveFailed);
+      if (viewer.highlightSaveFailed) {
+        notice.textContent = 'Highlights couldn’t be saved: browser storage is full or blocked';
+        return;
+      }
+      const count = viewer.specHighlights.filter(mark => mark.unplaced).length;
+      if (!count) {
+        notice.replaceChildren();
+        return;
+      }
+      notice.innerHTML = `${count.toLocaleString()} highlight${count === 1 ? '' : 's'} couldn't be placed in this revision · <button id="unplacedHighlightsShow" class="status-notice-button" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="unplacedHighlightsMenu">Show</button>`;
+    }
+
+    // The status bar is at the bottom of the window, so the list opens above its trigger.
+    function toggleUnplacedHighlights(trigger) {
+      const menu = el('unplacedHighlightsMenu');
+      toggleBarPopover(menu,trigger,() => {
+        el('unplacedHighlightsList').innerHTML = viewer.specHighlights.filter(mark => mark.unplaced).map(mark =>
+          `<div class="unplaced-item"><span class="hl-swatch" style="background:${SpecNav.HIGHLIGHT_COLORS[mark.color]}"></span><span>${escapeHtml(mark.text || 'Highlight')}</span></div>`).join('');
+      });
+      if (menu.hidden) return;
+      const rect = trigger.getBoundingClientRect();
+      menu.style.top = `${Math.round(Math.max(8,rect.top - menu.offsetHeight - 6))}px`;
+      menu.style.left = `${Math.round(Math.max(8,Math.min(rect.right - menu.offsetWidth,window.innerWidth - menu.offsetWidth - 8)))}px`;
     }
 
     function scheduleViewerScrollRail() {
@@ -6649,8 +6980,10 @@ startxref
 
     function handleViewerTextLayerRendered(event) {
       const pageIndex = Number(event?.pageNumber) - 1;
-      if (!Number.isInteger(pageIndex) || pageIndex < 0 || !viewerPageMatchIndexes().has(pageIndex)) return;
-      if (!viewer.host?.pageElement(pageIndex)?.querySelector('.find-hit-layer')) refreshViewerHighlights(pageIndex);
+      const slot = Number.isInteger(pageIndex) && pageIndex >= 0 ? viewer.host?.pageElement(pageIndex) : null;
+      if (!slot) return;
+      if (!slot.querySelector('.user-hl-layer') && viewer.specHighlights.some(mark => mark.pageIndex === pageIndex)) drawViewerUserHighlights(pageIndex);
+      if (viewerPageMatchIndexes().has(pageIndex) && !slot.querySelector('.find-hit-layer')) refreshViewerHighlights(pageIndex);
     }
 
     // A page's content box (where the canvas and text layer sit) in the viewport's scroll coordinates.
@@ -7668,12 +8001,12 @@ startxref
           viewer.wordMode = previous;
           return result;
         },
-        addViewerHighlightForTest(pageIndex,rects,text = 'QA highlight') {
-          const mark = {id:`qa-${Date.now()}`,specKey:viewerHighlightSpecKey(),pageIndex,text,createdAt:Date.now(),rects};
-          viewer.userHighlights.push(mark);
-          savePreferences();
-          renderViewerUserHighlights(pageIndex);
-          return mark;
+        highlightsForTest() {
+          return viewer.highlights.map(mark => ({...mark, rects:mark.rects.map(rect => ({...rect}))}));
+        },
+        addHighlightsForTest(list) {
+          viewer.highlights.push(...SpecNav.normalizeHighlights(list));
+          return saveHighlights();
         },
         exportSummaryForTest(format) {
           return exportViewerSearchSummary({target:{closest:() => ({dataset:{summaryExport:format}})}});
@@ -7707,7 +8040,9 @@ startxref
             navDomRows:el('viewerSpecSpacer').children.length,
             pages:viewer.pageCount,
             hostPage:viewer.host ? viewer.host.currentPage : 0,
-            userHighlights:viewer.userHighlights.length,
+            highlights:viewer.highlights.length,
+            highlightMode:viewer.highlightMode,
+            highlightColor:viewer.highlightColor,
             selectedIndex:viewer.selectedIndex,
             currentPage:viewer.currentPage,
             textMatches:viewer.textMatches.map(match => ({...match})),
