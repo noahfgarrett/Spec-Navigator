@@ -169,3 +169,53 @@ test('a selection outside the text layer or covering no text gives null', () => 
   range.setEnd(layer, 5);
   assert.equal(textLayerSelectionBounds(range, layer), null);
 });
+
+// Tagged PDFs (pdf.js 4.10 with a struct tree): every text span sits inside nested `.markedContent` wrappers,
+// spans that point at annotations lose role="presentation" (aria-owns), and figures with alt text get an
+// empty `span[role="img"]` appended to their marked-content wrapper. Only the text spans map to items.
+function taggedTextLayerDom() {
+  const dom = new JSDOM(`<div class="textLayer"><span class="markedContent" id="mc0"><span class="markedContent" id="mc1"><span role="presentation">Seniors</span></span><span class="markedContent" id="mc2"><span role="img" aria-label="Logo"></span></span></span><br role="presentation"><span class="markedContent" id="mc3"><span aria-owns="annot-1">income</span><span role="presentation">limit</span></span><div class="endOfContent"></div></div>`);
+  const document = dom.window.document;
+  const layer = document.querySelector('.textLayer');
+  return { document, layer, text:[...layer.querySelectorAll('span:not(.markedContent):not([role="img"])')] };
+}
+
+test('tagged text layers count only text spans: not figure images, including spans without a role', () => {
+  const { document, layer, text } = taggedTextLayerDom();
+  const range = document.createRange();
+  range.setStart(text[0].firstChild, 2);
+  range.setEnd(text[1].firstChild, 3);
+  assert.deepEqual(textLayerSelectionBounds(range, layer), { start:{ index:0, offset:2, length:7 }, end:{ index:1, offset:3, length:6 }, spanCount:3 });
+});
+
+test('a boundary inside a figure image span resolves to the neighbouring text spans', () => {
+  const { document, layer, text } = taggedTextLayerDom();
+  const image = layer.querySelector('[role="img"]');
+  const range = document.createRange();
+  range.setStart(image, 0);
+  range.setEnd(text[2].firstChild, 5);
+  assert.deepEqual(textLayerSelectionBounds(range, layer), { start:{ index:1, offset:0, length:6 }, end:{ index:2, offset:5, length:5 }, spanCount:3 });
+});
+
+test('reanchoring on the origin page picks the occurrence closest to the stored text offset', () => {
+  const page = 'Type MC here. Type MC there. Type MC again.';
+  assert.deepEqual(reanchorHighlight({ pageIndex:0, text:'Type MC', textStart:31 }, [page]), { pageIndex:0, start:29, end:36 });
+  assert.deepEqual(reanchorHighlight({ pageIndex:0, text:'Type MC', textStart:16 }, [page]), { pageIndex:0, start:14, end:21 });
+});
+
+test('without an offset, the origin page picks the occurrence closest to the old rects, else the first', () => {
+  const page = 'Type MC here. Type MC there. Type MC again.';
+  const matchY = (pageIndex, start) => 700 - start; // later occurrences sit lower on the page
+  assert.deepEqual(reanchorHighlight({ pageIndex:0, text:'Type MC', rects:[{ x:0, y:672, width:10, height:10 }] }, [page], 2, { matchY }), { pageIndex:0, start:29, end:36 });
+  assert.deepEqual(reanchorHighlight({ pageIndex:0, text:'Type MC', rects:[{ x:0, y:672, width:10, height:10 }] }, [page]), { pageIndex:0, start:0, end:7 });
+});
+
+test('nearby pages keep the first occurrence', () => {
+  assert.deepEqual(reanchorHighlight({ pageIndex:0, text:'Type MC', textStart:20 }, ['gone', 'Type MC a. Type MC b. Type MC c.']), { pageIndex:1, start:0, end:7 });
+});
+
+test('textStart is kept when it is a non-negative integer', () => {
+  assert.equal(normalizeHighlight({ ...valid, textStart:12 }).textStart, 12);
+  assert.equal('textStart' in normalizeHighlight({ ...valid, textStart:-1 }), false);
+  assert.equal('textStart' in normalizeHighlight({ ...valid, textStart:'3' }), false);
+});

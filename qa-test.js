@@ -582,7 +582,7 @@ function makeDirectoryHandle(window, entries, rootName = 'Demo') {
   await waitFor(() => qa.highlightsForTest().length === 2, 'highlight from a text-layer selection');
   if (!dom.window.getSelection().isCollapsed) throw new Error('The selection was not cleared after highlighting');
   const created = qa.highlightsForTest().at(-1);
-  if (created.text !== 'ordinary' || created.color !== 'green' || created.pageIndex !== 0 || created.specNumber !== '01_23_45_67' || created.projectId !== firstProjectId || created.fileKey !== generalLegacyKey) throw new Error(`Created highlight is wrong: ${JSON.stringify(created)}`);
+  if (created.text !== 'ordinary' || created.textStart !== 7 || created.color !== 'green' || created.pageIndex !== 0 || created.specNumber !== '01_23_45_67' || created.projectId !== firstProjectId || created.fileKey !== generalLegacyKey) throw new Error(`Created highlight is wrong: ${JSON.stringify(created)}`);
   // Same text-content geometry as a find hit for the same characters (no DOM client rects).
   const fakeItem = { str:'page 1 ordinary text', width:420, height:12, transform:[12,0,0,12,72,700] };
   const findRect = dom.window.SpecNav.occurrenceRects([{ item:fakeItem, start:0, end:fakeItem.str.length }], 7, 15, null, null)[0];
@@ -621,6 +621,8 @@ function makeDirectoryHandle(window, entries, rootName = 'Demo') {
   // New revision: a highlight made on another file is re-placed by its text; one whose text is gone is kept as unplaced.
   qa.addHighlightsForTest([
     { id:'rev-moved', projectId:firstProjectId, specNumber:'01_23_45_67', pageIndex:0, text:'Needle is first', color:'blue', rects:[{ x:1, y:1, width:5, height:5 }], createdAt:Date.now(), fileKey:`${generalPdfPath}|1` },
+    // "is" occurs twice on page 3 ("Needle is first", "needle is second"); the stored offset picks the second.
+    { id:'rev-repeat', projectId:firstProjectId, specNumber:'01_23_45_67', pageIndex:2, text:'is', textStart:28, color:'yellow', rects:[{ x:1, y:1, width:5, height:5 }], createdAt:Date.now(), fileKey:`${generalPdfPath}|1` },
     { id:'rev-gone', projectId:firstProjectId, specNumber:'01_23_45_67', pageIndex:5, text:'Removed clause', color:'pink', rects:[{ x:1, y:1, width:5, height:5 }], createdAt:Date.now(), fileKey:`${generalPdfPath}|1` },
     { id:'other-project', projectId:'another-project', specNumber:'01_23_45_67', pageIndex:0, text:'page', rects:[{ x:1, y:1, width:5, height:5 }], createdAt:Date.now() },
   ]);
@@ -636,11 +638,13 @@ function makeDirectoryHandle(window, entries, rootName = 'Demo') {
   await waitFor(() => qa.viewerSnapshot().selectedIndex === 0 && doc.getElementById('statusNotice').textContent.includes('couldn'), 'revision placement on reopening the General spec');
   if (hlTool.hasAttribute('aria-disabled') || hlTool.title !== 'Highlighter (H)') throw new Error('The highlighter stayed disabled on a spec with text');
   const moved = qa.highlightsForTest().find(mark => mark.id === 'rev-moved');
-  if (moved.pageIndex !== 2 || moved.fileKey !== generalLegacyKey || moved.unplaced || !nearly(moved.rects[0].x, 72) || !nearly(moved.rects[0].width, 420 * 15 / 78)) throw new Error(`A highlight from another revision was not re-placed by its text: ${JSON.stringify(moved)}`);
+  if (moved.pageIndex !== 2 || moved.textStart !== 0 || moved.fileKey !== generalLegacyKey || moved.unplaced || !nearly(moved.rects[0].x, 72) || !nearly(moved.rects[0].width, 420 * 15 / 78)) throw new Error(`A highlight from another revision was not re-placed by its text: ${JSON.stringify(moved)}`);
+  const repeat = qa.highlightsForTest().find(mark => mark.id === 'rev-repeat');
+  if (repeat.pageIndex !== 2 || repeat.textStart !== 27 || !nearly(repeat.rects[0].x, 72 + 420 * 27 / 78)) throw new Error(`A repeated phrase was not re-placed at its own occurrence: ${JSON.stringify(repeat)}`);
   const gone = qa.highlightsForTest().find(mark => mark.id === 'rev-gone');
   if (!gone || gone.unplaced !== true || gone.fileKey !== `${generalPdfPath}|1`) throw new Error(`An unplaceable highlight was not kept as unplaced: ${JSON.stringify(gone)}`);
-  if (pageHighlights(3).map(node => node.dataset.color).sort().join(',') !== 'blue,yellow') throw new Error('Page 3 does not show the migrated and the re-placed highlights');
-  if (doc.querySelectorAll('.user-hl').length !== 4) throw new Error(`Another project's highlight or the unplaced one was drawn: ${doc.querySelectorAll('.user-hl').length}`);
+  if (pageHighlights(3).map(node => node.dataset.color).sort().join(',') !== 'blue,yellow,yellow') throw new Error('Page 3 does not show the migrated and the re-placed highlights');
+  if (doc.querySelectorAll('.user-hl').length !== 5) throw new Error(`Another project's highlight or the unplaced one was drawn: ${doc.querySelectorAll('.user-hl').length}`);
   const statusNotice = doc.getElementById('statusNotice');
   if (statusNotice.textContent !== "1 highlight couldn't be placed in this revision · Show") throw new Error(`Unplaced notice is wrong: ${statusNotice.textContent}`);
   doc.getElementById('unplacedHighlightsShow').click();

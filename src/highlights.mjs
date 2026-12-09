@@ -1,8 +1,8 @@
 // The owner's own highlights: storage shape, v1.0.4 migration, line merging, revision re-anchoring,
 // and the mapping from a pdf.js text-layer selection to page-text offsets.
 //
-// A Highlight is {id, projectId, specNumber, pageIndex, text, color, rects, createdAt, fileKey?, unplaced?,
-// pageFractions?}. `specNumber` holds the item's spec key (see highlightSpecKey). Rects are in PDF points,
+// A Highlight is {id, projectId, specNumber, pageIndex, text, color, rects, createdAt, fileKey?, textStart?,
+// unplaced?, pageFractions?}. `textStart` is the text's offset in the page text when it was placed. `specNumber` holds the item's spec key (see highlightSpecKey). Rects are in PDF points,
 // except for marks migrated from v1.0.4 (`pageFractions`), whose rects are fractions of the page box until
 // the app converts them on first open. `fileKey` is the spec PDF's `path|size` when the rects were made.
 
@@ -49,6 +49,7 @@ export function normalizeHighlight(raw) {
   };
   const fileKey = nonEmptyString(raw.fileKey);
   if (fileKey) highlight.fileKey = fileKey;
+  if (Number.isInteger(raw.textStart) && raw.textStart >= 0) highlight.textStart = raw.textStart;
   if (raw.unplaced === true) highlight.unplaced = true;
   if (raw.pageFractions === true) highlight.pageFractions = true;
   return highlight;
@@ -109,22 +110,45 @@ function escapeRegExp(value) {
   return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
+function closestMatch(matches, distance) {
+  let best = matches[0];
+  let bestDistance = distance(best);
+  for (const match of matches.slice(1)) {
+    const value = distance(match);
+    if (value < bestDistance) { best = match; bestDistance = value; }
+  }
+  return best;
+}
+
 /**
  * Finds the highlight's text on its page, then on the pages after and before it, up to `radius` away.
  * Whitespace runs match any whitespace. Pages that are not strings are skipped.
+ * On the origin page, where the text may repeat ("Type MC"), the occurrence closest to `h.textStart`
+ * wins; without one, the occurrence whose `options.matchY(pageIndex, start, end)` (PDF y of its box)
+ * is closest to the old rects' y; otherwise the first. Nearby pages take the first occurrence.
  */
-export function reanchorHighlight(h, pageTexts, radius = 2) {
+export function reanchorHighlight(h, pageTexts, radius = 2, options = {}) {
   const words = String(h?.text ?? '').trim().split(/\s+/).filter(Boolean);
   const origin = Number(h?.pageIndex);
   if (!words.length || !Number.isInteger(origin) || !Array.isArray(pageTexts)) return null;
-  const pattern = new RegExp(words.map(escapeRegExp).join('\\s+'));
+  const pattern = new RegExp(words.map(escapeRegExp).join('\\s+'), 'g');
   const order = [origin];
   for (let distance = 1; distance <= radius; distance++) order.push(origin + distance, origin - distance);
   for (const pageIndex of order) {
     const text = pageTexts[pageIndex];
     if (pageIndex < 0 || typeof text !== 'string') continue;
-    const match = pattern.exec(text);
-    if (match) return { pageIndex, start:match.index, end:match.index + match[0].length };
+    const matches = [...text.matchAll(pattern)].map((match) => ({ pageIndex, start:match.index, end:match.index + match[0].length }));
+    if (!matches.length) continue;
+    if (pageIndex !== origin || matches.length === 1) return matches[0];
+    if (Number.isInteger(h.textStart)) return closestMatch(matches, (match) => Math.abs(match.start - h.textStart));
+    const oldY = Number(h.rects?.[0]?.y);
+    if (typeof options.matchY === 'function' && !h.pageFractions && Number.isFinite(oldY)) {
+      return closestMatch(matches, (match) => {
+        const y = Number(options.matchY(pageIndex, match.start, match.end));
+        return Number.isFinite(y) ? Math.abs(y - oldY) : Infinity;
+      });
+    }
+    return matches[0];
   }
   return null;
 }
@@ -171,9 +195,12 @@ export function pageTextOffset(entries, position) {
 }
 
 // pdf.js 4.10 appends one span per non-empty text item, in item order, to the text layer or to a
-// `.markedContent` span inside it; end-of-line items add a <br>.
+// (possibly nested) `.markedContent` span inside it; end-of-line items add a <br>. In tagged PDFs the
+// struct-tree layer also appends an empty `span[role="img"]` per figure with alt text to its marked-content
+// span, and text spans that point at annotations lose their role. Item spans always hold text.
 function textLayerSpans(textLayer) {
   return [...textLayer.querySelectorAll('span')].filter((span) => !span.classList.contains('markedContent')
+    && span.getAttribute('role') !== 'img' && span.textContent !== ''
     && (span.parentElement === textLayer || span.parentElement?.classList.contains('markedContent')));
 }
 

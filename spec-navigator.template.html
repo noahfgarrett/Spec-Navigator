@@ -3374,7 +3374,7 @@
         const range = trimViewerTextRange(pageData.text,SpecNav.pageTextOffset(pageData.entries,bounds.start),SpecNav.pageTextOffset(pageData.entries,bounds.end));
         if (!range) continue;
         const rects = SpecNav.mergeLineRects(SpecNav.occurrenceRects(pageData.entries,range.start,range.end,pageData.styles,measureViewerGlyphs));
-        const mark = SpecNav.normalizeHighlight({...base, pageIndex, text:pageData.text.slice(range.start,range.end), rects, createdAt:Date.now()});
+        const mark = SpecNav.normalizeHighlight({...base, pageIndex, text:pageData.text.slice(range.start,range.end), textStart:range.start, rects, createdAt:Date.now()});
         if (mark) created.push(mark);
       }
       if (!created.length) {
@@ -3454,12 +3454,18 @@
           if (data) pageData.set(pageIndex,data);
         }
         const pageTexts = Array.from({length:numPages},(_,pageIndex) => pageData.get(pageIndex)?.text);
+        // For marks without a stored offset, a repeated phrase is told apart by its height on the page.
+        const matchY = (pageIndex, start, end) => {
+          const data = pageData.get(pageIndex);
+          return data ? SpecNav.occurrenceRects(data.entries,start,end,data.styles,measureViewerGlyphs)[0]?.y ?? null : null;
+        };
         for (const mark of stale) {
-          const anchor = SpecNav.reanchorHighlight(mark,pageTexts);
+          const anchor = SpecNav.reanchorHighlight(mark,pageTexts,2,{matchY});
           const data = anchor ? pageData.get(anchor.pageIndex) : null;
           const rects = data ? SpecNav.mergeLineRects(SpecNav.occurrenceRects(data.entries,anchor.start,anchor.end,data.styles,measureViewerGlyphs)) : [];
           if (rects.length) {
             mark.pageIndex = anchor.pageIndex;
+            mark.textStart = anchor.start;
             mark.rects = rects.slice(0,80);
             mark.fileKey = fileKey;
             delete mark.unplaced;
