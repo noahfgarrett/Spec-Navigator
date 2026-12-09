@@ -128,6 +128,7 @@ function makeDirectoryHandle(window, entries, rootName = 'Demo') {
   dom.window.showDirectoryPicker = async () => makeDirectoryHandle(dom.window, pkg.entries);
   dom.window.document.getElementById('folderButton').click();
   await waitFor(() => dom.window.document.getElementById('progressLabel').textContent === 'Package reconciliation complete', 'dedicated folder picker reconciliation');
+  if (!dom.window.SpecNav || typeof dom.window.SpecNav.formatSpecNumber !== 'function') throw new Error('SpecNav modules were not bundled');
   const qa = dom.window.__SPEC_NAVIGATOR_QA__;
   if (qa.parseFilenameRevision('Spec R12 final.pdf') !== 12 || qa.parseFilenameRevision('Spec without revision.pdf') !== null) throw new Error('Filename r# parsing failed');
   if (!qa.hasDatOrApp('SPEC_DAT_R99.PDF') || !qa.hasDatOrApp('spec_app_r100.pdf') || qa.hasDatOrApp('spec update.pdf') || !qa.hasOptionalMarker('23_11 TBL table.pdf','TBL')) throw new Error('Optional filename marker detection failed');

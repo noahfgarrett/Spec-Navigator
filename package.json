@@ -9,7 +9,8 @@
     "desktop:dev": "tauri dev",
     "desktop:check": "npm run build:desktop && cargo check --manifest-path src-tauri/Cargo.toml",
     "desktop:build": "tauri build",
-    "test": "node build-standalone.js && node qa-test.js",
+    "test:unit": "node --test tests/unit/*.test.mjs",
+    "test": "node build-standalone.js && node --test tests/unit/*.test.mjs && node qa-test.js",
     "prepare-release": "node build-standalone.js && node prepare-release.js"
   },
   "engines": {

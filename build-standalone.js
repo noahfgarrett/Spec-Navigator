@@ -51,6 +51,21 @@ for (const [marker, options] of Object.entries(pdfBundles)) {
   html = html.replace(marker, () => code);
 }
 
+const moduleMarker = '/*__SPEC_NAVIGATOR_MODULES__*/';
+const moduleResult = esbuild.buildSync({
+  entryPoints:[path.join(root, 'src/index.mjs')],
+  bundle:true,
+  format:'iife',
+  globalName:'SpecNav',
+  platform:'browser',
+  target:'es2021',
+  minify:true,
+  write:false
+});
+const moduleCode = moduleResult.outputFiles[0].text.replace(/<\/script/gi, '<\\/script');
+if (!html.includes(moduleMarker)) throw new Error(`Missing template marker: ${moduleMarker}`);
+html = html.replace(moduleMarker, () => moduleCode);
+
 const output = path.join(root, 'Spec_Navigator.html');
 fs.writeFileSync(output, html);
 console.log(`${output}\n${fs.statSync(output).size} bytes`);
