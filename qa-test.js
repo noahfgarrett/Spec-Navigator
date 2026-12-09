@@ -266,8 +266,9 @@ function makeDirectoryHandle(window, entries, rootName = 'Demo') {
   const topToolHeights = [...dom.window.document.querySelectorAll('.viewer-topbar .viewer-tool')].map(button => dom.window.getComputedStyle(button).height);
   if (new Set(topToolHeights).size !== 1 || !['36px','var(--control-height)'].includes(topToolHeights[0])) throw new Error(`Viewer toolbar button heights are inconsistent: ${topToolHeights.join(',')}`);
   dom.window.document.getElementById('viewerThemeToggle').click();
-  if (dom.window.document.documentElement.dataset.theme !== 'dark') throw new Error('Dark mode did not activate');
+  if (dom.window.document.documentElement.dataset.theme !== 'light') throw new Error('Light mode did not activate from the dark default');
   dom.window.document.getElementById('viewerThemeToggle').click();
+  if (dom.window.document.documentElement.dataset.theme !== 'dark') throw new Error('Dark mode did not reactivate');
   qa.addViewerHighlightForTest(0,[{x:.1,y:.1,width:.2,height:.025}],'QA selected text');
   if (dom.window.document.querySelectorAll('.viewer-user-highlight').length !== 1 || qa.viewerSnapshot().userHighlights !== 1) throw new Error('In-app PDF highlight did not render or persist in session state');
   const documentSearch = dom.window.document.getElementById('viewerDocSearch');
@@ -410,6 +411,21 @@ function makeDirectoryHandle(window, entries, rootName = 'Demo') {
 
   if (errors.length) throw errors[0];
   console.log('Dedicated folder selection: PASS');
+  const migrationDom = new JSDOM(fs.readFileSync('Spec_Navigator.html', 'utf8'), {
+    runScripts: 'dangerously',
+    pretendToBeVisual: true,
+    url: 'https://local.spec-navigator.test/#qa-theme',
+    virtualConsole: vc,
+    beforeParse(window) {
+      window.TextEncoder = TextEncoder;
+      window.TextDecoder = TextDecoder;
+      window.crypto = webcrypto;
+      window.localStorage.setItem('spec-navigator-preferences-v1', JSON.stringify({ theme: 'light' }));
+    },
+  });
+  if (migrationDom.window.document.documentElement.dataset.theme !== 'dark') throw new Error('Theme migration did not reset a saved light theme to dark');
+  migrationDom.window.close();
+  console.log('Theme migration: PASS (saved light theme resets to dark once)');
   console.log('Optional PDF rules: PASS (DAT, APP, hyphen, and TBL default exclusions; opt-in duplicates preserved)');
   console.log('Highest r# selection: PASS (standard r3 selected over r1 without suppressing selected optional duplicates)');
   console.log('Synthetic package reconciliation: PASS (4 index rows, 2 matches, 2 index exceptions, 3 folder-only PDFs)');
