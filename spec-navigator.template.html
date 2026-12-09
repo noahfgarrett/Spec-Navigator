@@ -1284,9 +1284,15 @@
       focusable[next].focus();
     }
 
+    // Tauri does not mirror document.title, so the desktop sets the native title (taskbar, Alt+Tab) too.
     function setAppTitle(projectName) {
-      document.title = projectName ? `${projectName} \u2014 Spec Navigator` : 'Spec Navigator';
+      const title = projectName ? `${projectName} \u2014 Spec Navigator` : 'Spec Navigator';
+      document.title = title;
       el('projectSwitcherName').textContent = projectName || '';
+      const setNativeTitle = globalThis.__SPEC_NAVIGATOR_DESKTOP__?.window?.setTitle;
+      if (typeof setNativeTitle !== 'function') return;
+      try { Promise.resolve(setNativeTitle(title)).catch(error => { if (DEBUG) console.warn('[window] title not set', error); }); }
+      catch (error) { if (DEBUG) console.warn('[window] title not set', error); }
     }
 
     // Tauri drags only from the element that receives the mousedown, so every empty bar region carries the attribute.

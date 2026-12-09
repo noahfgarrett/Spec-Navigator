@@ -1592,6 +1592,26 @@ function makeDirectoryHandle(window, entries, rootName = 'Demo') {
   if (qa.viewerSnapshot().selectedIndex !== 1 || hostCalls('open').at(-1).opts.page !== 5) throw new Error(`Switching back did not restore Demo's spec and page: index ${qa.viewerSnapshot().selectedIndex}, ${JSON.stringify(hostCalls('open').at(-1).opts)}`);
   if (!sessionsNow()[otherId] || !sessionsNow()[firstProjectId]) throw new Error(`Both projects should keep a session: ${JSON.stringify(sessionsNow())}`);
 
+  // Desktop edition through a fake bridge: the native window title follows the project (I2).
+  const nativeTitles = [];
+  const desktopFiles = () => pkg.entries.map(entry => ({ name:entry.path.split('/').pop(), size:entry.bytes.length, lastModified:1754000000000, type:'', __relativePath:entry.path, arrayBuffer:async () => new dom.window.Uint8Array(entry.bytes).buffer }));
+  dom.window.__SPEC_NAVIGATOR_DESKTOP__ = {
+    window:{ setTitle:async title => { nativeTitles.push(title); } },
+    basename:path => String(path).split(/[\\/]/).pop(),
+    chooseFolder:async () => ({ __desktopDirectory:true, path:'/Projects/Demo', name:'Demo' }),
+    readDirectory:async () => desktopFiles(),
+    statPath:async () => ({ exists:true, mtime:0, size:0 }),
+    watchDirectory:async () => () => {},
+  };
+  doc.getElementById('projectSwitcher').click();
+  doc.querySelector('#projectMenu [data-project-action="folder"]').click();
+  await waitFor(() => doc.body.dataset.view === 'viewer' && qa.viewerSnapshot().pages === 12 && doc.getElementById('statusSync').textContent === '● Synced' && JSON.parse(dom.window.localStorage.getItem('spec-navigator-preferences-v1')).recentProjects[0].path === '/Projects/Demo', 'desktop project opened');
+  if (nativeTitles.at(-1) !== 'Demo \u2014 Spec Navigator') throw new Error(`The native window title did not show the project: ${JSON.stringify(nativeTitles)}`);
+  doc.getElementById('projectSwitcher').click();
+  doc.querySelector('#projectMenu [data-project-action="close"]').click();
+  if (nativeTitles.at(-1) !== 'Spec Navigator') throw new Error(`Close project did not reset the native window title: ${JSON.stringify(nativeTitles)}`);
+  delete dom.window.__SPEC_NAVIGATOR_DESKTOP__;
+
   if (errors.length) throw errors[0];
   console.log('Dedicated folder selection: PASS');
   const migrationDom = new JSDOM(fs.readFileSync('Spec_Navigator.html', 'utf8'), {

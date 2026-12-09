@@ -141,7 +141,8 @@ globalThis.__SPEC_NAVIGATOR_DESKTOP__ = Object.freeze({
     minimize:() => appWindow.minimize(),
     toggleMaximize:() => appWindow.toggleMaximize(),
     close:() => appWindow.close(),
-    startDragging:() => appWindow.startDragging()
+    startDragging:() => appWindow.startDragging(),
+    setTitle:title => appWindow.setTitle(String(title))
   }),
   basename:path => String(path || '').replace(/[\\/]+$/, '').split(/[\\/]/).pop() || 'Project folder',
   chooseFolder,
