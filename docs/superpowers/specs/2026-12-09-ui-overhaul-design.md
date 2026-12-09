@@ -221,6 +221,10 @@ The **manifest table** (`#divisionList`) is not carried over; the sidebar list r
 
 ### 5.5 Synced-folder behavior
 
+- **Folder layout** (*owner confirmed*): the synced folder keeps the same layout as today's ACC export.
+  - That means `DIVISION NN` folders of PDFs plus `Current Project Specifications Index.xlsx`, so the existing matching and revision rules (`reconcile`, highest `r#`) apply unchanged.
+  - New versions may arrive as a new `r#` file beside the old one, or overwrite the same filename. Change detection (below) handles both, because it compares the *selected* file's name, size and mtime.
+  - Old revisions may accumulate; the stat-only rescan must stay fast with several hundred extra files. Measure it with a synthetic folder of 3,000 PDFs.
 - **Desktop:**
   - Rescan on launch (existing).
   - Also **watch the project folder recursively** with `@tauri-apps/plugin-fs` `watch`. This needs the plugin's watch feature and the `fs:allow-watch` capability; the builder confirms the exact Cargo feature name.
