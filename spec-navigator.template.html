@@ -1101,7 +1101,7 @@
       excludedFiles: [], lastOptimization: null, exceptionTab: 'missing', busy: false, packageName: '', scannedAt: 0,
       inclusionRules:{...DEFAULT_INCLUSION_RULES,...(preferences.inclusionRules || {})}, project:null
     };
-    const viewerWheelZoom = { factor:1, origin:null, frame:0 };
+    const viewerWheelZoom = { gesture:null, origin:null, frame:0 };
     let viewerZoomHudTimer = 0;
     // The one-shot animation running on each element: {className, finish}.
     const runningMotion = new WeakMap();
@@ -4739,29 +4739,38 @@
       else if (event.key === 'End') { event.preventDefault(); viewport.scrollTop = viewport.scrollHeight; }
     }
 
-    // Ctrl/Cmd + wheel (and trackpad pinch, which browsers report as ctrl-wheel). Factors multiply as
-    // events arrive; the host is asked to rescale at most once per animation frame.
+    // Ctrl/Cmd + wheel (and trackpad pinch, which browsers report as ctrl-wheel). Each event moves the
+    // gesture's unrounded target (pdf.js rounds applied scales to 0.01, so small deltas would otherwise be
+    // lost); the host is asked to rescale at most once per animation frame.
     function handleViewerWheelZoom(event) {
       if (document.body.dataset.view !== 'viewer' || !(event.ctrlKey || event.metaKey)) return;
       event.preventDefault();
       if (!viewer.pageCount || !viewer.host || !event.deltaY) return;
-      viewerWheelZoom.factor *= SpecNav.wheelZoomFactor(event.deltaY,event.deltaMode);
+      viewerWheelZoom.gesture = SpecNav.wheelZoomGesture(viewerWheelZoom.gesture,viewer.host.scale,SpecNav.wheelZoomFactor(event.deltaY,event.deltaMode));
       viewerWheelZoom.origin = [event.clientX,event.clientY];
       if (viewerWheelZoom.frame) return;
       const flush = () => { viewerWheelZoom.frame = 0; flushViewerWheelZoom(); };
       viewerWheelZoom.frame = typeof requestAnimationFrame === 'function' ? requestAnimationFrame(flush) : setTimeout(flush,16);
     }
 
+    // The gesture stays after a flush (its target keeps the unapplied remainder); `applied` records the
+    // scale the host actually took, so a zoom by any other route restarts the next gesture from there.
     function flushViewerWheelZoom() {
-      const { factor, origin } = viewerWheelZoom;
-      viewerWheelZoom.factor = 1;
+      const { gesture, origin } = viewerWheelZoom;
       viewerWheelZoom.origin = null;
-      if (!viewer.host || !viewer.pageCount) return;
-      setViewerZoom(SpecNav.clampZoom(viewer.host.scale * factor),origin);
+      if (!gesture || !viewer.host || !viewer.pageCount) return;
+      if (SpecNav.roundViewerScale(gesture.target) !== SpecNav.roundViewerScale(viewer.host.scale)) applyViewerZoom(gesture.target,origin);
+      viewerWheelZoom.gesture = {...gesture, applied:viewer.host.scale};
+    }
+
+    // Menu, keyboard and fit commands: a wheel gesture in progress ends here.
+    function setViewerZoom(value, origin = null) {
+      viewerWheelZoom.gesture = null;
+      applyViewerZoom(value,origin);
     }
 
     // origin: pointer [clientX, clientY] to keep under the cursor, or null to keep the current page.
-    function setViewerZoom(value, origin = null) {
+    function applyViewerZoom(value, origin = null) {
       if (!viewer.pageCount || !viewer.host) return;
       viewer.host.setScale(typeof value === 'number' ? SpecNav.clampZoom(value) : value, origin || undefined);
       showViewerZoomHud();

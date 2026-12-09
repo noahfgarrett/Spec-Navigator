@@ -21,3 +21,20 @@ export function stepZoom(scale, direction) {
   const next = direction > 0 ? Math.floor(quarters + EPSILON) + 1 : Math.ceil(quarters - EPSILON) - 1;
   return clampZoom(next * ZOOM_STEP);
 }
+
+// pdf.js PDFViewer.updateScale rounds every new scale to 0.01.
+export function roundViewerScale(scale) {
+  return Math.round(scale * 100) / 100;
+}
+
+/**
+ * One Ctrl/Cmd+wheel or pinch gesture keeps its own unrounded target, so deltas too small to move
+ * pdf.js's rounded scale still add up and a notch in then out returns to where it started.
+ * `gesture` is the previous {target, applied} or null; `applied` is the host scale it last saw.
+ * When the host scale has moved by another route (menu, keyboard, fit, a new spec) it restarts there.
+ */
+export function wheelZoomGesture(gesture, hostScale, factor) {
+  const continuing = Boolean(gesture) && Math.abs(gesture.applied - hostScale) < EPSILON;
+  const start = continuing ? gesture.target : hostScale;
+  return { target: clampZoom(start * factor), applied: hostScale };
+}
