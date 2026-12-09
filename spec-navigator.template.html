@@ -418,20 +418,43 @@
     .sidebar-resizer:hover, .sidebar-resizer:focus-visible, .sidebar-resizer.dragging { background:linear-gradient(90deg, transparent 2px, var(--accent) 2px, var(--accent) 4px, transparent 4px); }
     #viewerApp.sidebar-collapsed .viewer-sidebar, #viewerApp.sidebar-collapsed .sidebar-resizer { display:none; }
     .viewer-main { flex:1; min-width:0; min-height:0; overflow:hidden; display:flex; flex-direction:column; }
-    .viewer-meta { min-height:48px; display:flex; align-items:center; gap:13px; padding:6px 12px 6px 10px; background:var(--hover); border-bottom:1px solid var(--line); color:var(--muted); font-size:10px; overflow:hidden; }
-    .viewer-meta[hidden] { display:none; }
-    .viewer-find { flex:1 1 auto; min-width:0; display:flex; align-items:center; gap:5px; }
-    .viewer-find input[type="search"] { flex:1 1 300px; min-width:180px; max-width:520px; height:34px; border:1px solid var(--line); border-radius:8px; background:var(--ctl); color:var(--ink); padding:0 9px; outline:none; font-size:11px; }
-    .viewer-find .viewer-tool { height:34px; min-height:34px; padding:0 8px; font-size:11px; }
-    .viewer-find-status { min-width:124px; max-width:190px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-weight:720; color:var(--muted); }
-    .viewer-summary-button { color:var(--accent); border-color:var(--tint-line) !important; }
-    .viewer-search-scope { height:32px; display:inline-flex; align-items:center; gap:6px; padding:0 8px; border:1px solid var(--line); border-radius:8px; background:var(--ctl); color:var(--ink); font-size:10px; font-weight:730; white-space:nowrap; cursor:pointer; }
-    .viewer-search-scope input { width:14px; height:14px; margin:0; accent-color:var(--accent); }
-    .viewer-scope-mode-options { display:inline-flex; padding:2px; border:1px solid var(--line); border-radius:8px; background:var(--hover); }
-    .viewer-scope-mode-option { position:relative; display:inline-flex; align-items:center; border-radius:6px; color:var(--muted); cursor:pointer; white-space:nowrap; }
-    .viewer-scope-mode-option input { position:absolute; opacity:0; pointer-events:none; }
-    .viewer-scope-mode-option span { display:block; padding:4px 7px; border-radius:6px; }
-    .viewer-scope-mode-option input:checked + span { color:#fff; background:var(--accent-fill); }
+    .find-bar { position:absolute; top:12px; right:12px; z-index:8; max-width:calc(100% - 24px); display:flex; align-items:center; gap:4px; padding:4px; border:1px solid var(--line); border-radius:9px; background:var(--side); box-shadow:var(--shadow); font-family:var(--font-sans); }
+    .find-bar[hidden] { display:none; }
+    .find-field { flex:0 1 170px; min-width:96px; height:28px; display:flex; align-items:center; gap:7px; padding:0 3px 0 8px; border:1px solid var(--tint-line); border-radius:6px; background:var(--bg); color:var(--faint); }
+    .find-field > svg { flex:none; width:13px; height:13px; }
+    .find-field input { flex:1; min-width:0; height:100%; padding:0; border:0; outline:none; background:transparent; color:var(--ink); font:12.5px var(--font-sans); }
+    .find-field input::-webkit-search-cancel-button { display:none; }
+    .find-field input::placeholder { color:var(--faint); }
+    .find-field:focus-within { border-color:var(--accent); }
+    .find-count { flex:none; max-width:150px; padding:0 6px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--muted); font:11.5px var(--font-mono); }
+    .find-count:empty { display:none; }
+    .find-count.busy { color:var(--accent); }
+    .find-icon { flex:none; width:26px; height:26px; padding:0; border:0; border-radius:6px; display:grid; place-items:center; background:transparent; color:var(--muted); }
+    .find-icon svg { width:14px; height:14px; }
+    .find-icon:hover:not(:disabled) { background:var(--hover); color:var(--ink); }
+    .find-icon:disabled { opacity:.38; cursor:default; }
+    .find-options-toggle { width:22px; height:22px; border-radius:5px; color:var(--faint); font:600 11px var(--font-sans); letter-spacing:-.02em; }
+    .find-options-toggle[data-word-mode="standalone"], .find-options-toggle[aria-expanded="true"] { background:var(--tint); color:var(--accent); }
+    .find-seg { flex:none; height:26px; display:flex; padding:2px; border-radius:6px; background:var(--bg); }
+    .find-seg button { padding:0 8px; border:0; border-radius:4px; background:transparent; color:var(--muted); font:11.5px var(--font-sans); white-space:nowrap; }
+    .find-seg button:hover { color:var(--ink); }
+    .find-seg button[aria-checked="true"] { background:var(--ctl); color:var(--ink); }
+    .find-text { flex:none; height:26px; padding:0 9px; border:0; border-radius:6px; background:var(--ctl); color:var(--ink); font:11.5px var(--font-sans); white-space:nowrap; }
+    .find-text:hover:not(:disabled) { background:var(--hover); }
+    .find-text:disabled { opacity:.42; cursor:default; }
+    .find-bar button:focus-visible { outline:2px solid var(--accent); outline-offset:-2px; }
+    :root[data-theme="light"] .find-bar { background:var(--bg); }
+    :root[data-theme="light"] .find-seg { background:var(--chrome); }
+    :root[data-theme="light"] .find-seg button[aria-checked="true"], :root[data-theme="light"] .find-text { box-shadow:inset 0 0 0 1px var(--line); }
+    .find-options { min-width:250px; }
+    .find-option { display:flex; align-items:flex-start; gap:9px; padding:7px 10px; border-radius:6px; cursor:pointer; }
+    .find-option:hover { background:var(--hover); }
+    .find-option input { margin:2px 0 0; accent-color:var(--accent); }
+    .find-option small { display:block; margin-top:1px; color:var(--faint); font-size:11px; }
+    .find-options-hint { padding:6px 10px 7px; color:var(--muted); font-size:11.5px; line-height:1.45; }
+    .find-options-hint kbd, .find-options-hint code { white-space:nowrap; padding:0 4px; border-radius:4px; background:var(--hover); color:var(--ink); font:11px var(--font-mono); }
+    .search-progress { position:absolute; left:0; bottom:-1px; z-index:1; width:0; height:2px; border-radius:0 2px 2px 0; background:linear-gradient(90deg, transparent, var(--accent)); pointer-events:none; transition:width .18s ease-out; }
+    .search-progress[hidden] { display:none; }
     .status-bar { flex:none; height:26px; display:flex; align-items:center; gap:16px; padding:0 12px; background:var(--chrome); border-top:1px solid var(--line); color:var(--faint); font-size:11.5px; white-space:nowrap; overflow:hidden; }
     .status-sync { flex:none; color:var(--muted); }
     .status-sync:empty, .status-notice:empty { display:none; }
@@ -450,31 +473,37 @@
     .zoom-hud { position:absolute; left:50%; bottom:22px; transform:translateX(-50%); z-index:5; padding:5px 12px; border-radius:999px; background:var(--chrome); color:var(--ink); border:1px solid var(--line); font:12px var(--font-mono); opacity:0; pointer-events:none; transition:opacity .18s ease; }
     .zoom-hud.visible { opacity:.92; }
     .viewer-document-area { flex:1; min-width:0; min-height:0; position:relative; overflow:hidden; background:var(--doc); }
-    .viewer-viewport { position:absolute; inset:0 18px 0 0; overflow-y:scroll; overflow-x:auto; overscroll-behavior:contain; background:var(--doc); scrollbar-gutter:stable; scrollbar-color:var(--faint) var(--line); scrollbar-width:thin; }
+    .viewer-viewport { position:absolute; inset:0 14px 0 0; overflow-y:scroll; overflow-x:auto; overscroll-behavior:contain; background:var(--doc); scrollbar-gutter:stable; scrollbar-color:var(--faint) var(--line); scrollbar-width:thin; }
     .viewer-viewport::-webkit-scrollbar { width:10px; height:12px; }
     .viewer-viewport::-webkit-scrollbar-track { background:var(--line); }
     .viewer-viewport::-webkit-scrollbar-thumb { min-height:48px; background:var(--faint); border:2px solid var(--line); border-radius:999px; }
     .viewer-viewport::-webkit-scrollbar-thumb:hover { background:var(--muted); }
-    .viewer-scroll-rail { position:absolute; z-index:6; top:5px; right:3px; bottom:5px; width:12px; border-radius:999px; background:var(--line); box-shadow:inset 0 0 0 1px rgba(23,33,35,.20); cursor:pointer; touch-action:none; }
-    .viewer-scroll-thumb { position:absolute; left:2px; right:2px; top:0; min-height:42px; border-radius:999px; background:var(--muted); box-shadow:0 1px 3px rgba(0,0,0,.32); }
-    .viewer-scroll-thumb:hover, .viewer-scroll-rail.dragging .viewer-scroll-thumb { background:var(--accent); }
+    .viewer-scroll-rail { position:absolute; z-index:6; top:8px; right:4px; bottom:8px; width:6px; border-radius:3px; background:color-mix(in srgb, var(--ink) 5%, transparent); cursor:pointer; touch-action:none; }
+    .viewer-scroll-rail::before { content:""; position:absolute; inset:-8px -4px; }
+    .viewer-scroll-rail:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+    .viewer-scroll-thumb { position:absolute; left:0; right:0; top:0; min-height:42px; border-radius:3px; background:color-mix(in srgb, var(--ink) 22%, transparent); }
+    .viewer-scroll-rail:hover .viewer-scroll-thumb, .viewer-scroll-rail.dragging .viewer-scroll-thumb { background:color-mix(in srgb, var(--ink) 38%, transparent); }
+    .rail-ticks { position:absolute; inset:0; pointer-events:none; }
+    .rail-tick { position:absolute; left:-1px; right:-1px; height:2px; margin-top:-1px; background:color-mix(in srgb, var(--hit-current) 72%, transparent); }
+    .rail-tick.current { z-index:1; height:3px; margin-top:-1.5px; background:var(--hit-current); box-shadow:0 0 0 1px var(--doc); }
     .viewer-spec-list::-webkit-scrollbar { width:12px; }
     .viewer-spec-list::-webkit-scrollbar-track { background:var(--line); }
     .viewer-spec-list::-webkit-scrollbar-thumb { background:var(--faint); border:3px solid var(--line); border-radius:999px; }
     .viewer-pages { padding:12px 0; }
-    .viewer-user-highlight-layer, .viewer-highlight-layer { position:absolute; inset:0; overflow:hidden; }
+    .viewer-user-highlight-layer { position:absolute; inset:0; overflow:hidden; }
     .viewer-user-highlight-layer { pointer-events:none; z-index:3; }
     #viewerApp.highlight-mode .viewer-user-highlight { pointer-events:none; }
     .viewer-user-highlight { position:absolute; border-radius:2px; background:rgba(255,219,52,.52); mix-blend-mode:multiply; box-shadow:inset 0 -1px 0 rgba(172,117,0,.28); pointer-events:auto; cursor:pointer; }
-    .viewer-highlight-layer { pointer-events:none; z-index:1; }
-    .viewer-highlight { position:absolute; min-width:4px; border-radius:2px; background:var(--hit); border:1px solid var(--hit-current); box-shadow:0 0 0 1px rgba(255,255,255,.28), 0 1px 4px rgba(92,61,0,.22); mix-blend-mode:multiply; animation:viewer-highlight-in .26s ease-out; }
-    .viewer-highlight.active { background:var(--hit-current); border-color:var(--hit-current); mix-blend-mode:multiply; }
+    /* Above the canvas, below the text layer (z-index 2) so selection still works; pages are always white. */
+    .find-hit-layer { position:absolute; inset:0; z-index:1; overflow:hidden; pointer-events:none; mix-blend-mode:multiply; }
+    .find-hit { position:absolute; border-radius:1px; background:var(--hit); }
+    .find-hit.current { background:var(--hit-current); box-shadow:0 0 0 1.5px var(--hit-current); }
+    #viewerApp.find-closed .find-hit-layer, #viewerApp.find-closed .rail-ticks { display:none; }
     #viewerViewport .pdfViewer .page { left:var(--page-align-x, 0px); }
     #viewerViewport .textLayer { z-index:2; }
     #viewerViewport .textLayer ::selection { background:var(--tint-line); }
     .hiddenCanvasElement { position:absolute; top:0; left:0; width:0; height:0; display:none; }
-    @keyframes viewer-highlight-in { from { opacity:.15; transform:scaleY(.6); } to { opacity:1; transform:scaleY(1); } }
-    .viewer-loading, .spec-open-error { position:absolute; inset:0 18px 0 0; display:grid; place-items:center; padding:30px; text-align:center; color:var(--muted); background:var(--doc); z-index:2; }
+    .viewer-loading, .spec-open-error { position:absolute; inset:0 14px 0 0; display:grid; place-items:center; padding:30px; text-align:center; color:var(--muted); background:var(--doc); z-index:2; }
     .viewer-loading[hidden], .spec-open-error[hidden] { display:none; }
     .viewer-loading strong, .spec-open-error strong { display:block; color:var(--ink); font-size:17px; margin-bottom:6px; }
     .spec-open-error-card { max-width:min(640px, 100%); display:grid; gap:8px; justify-items:center; }
@@ -523,9 +552,6 @@
       .exception-row { grid-template-columns: 110px 1fr; }
       .status-pill { grid-column: 2; }
       .spec-table th:nth-child(4), .spec-table td:nth-child(4), .spec-table th:nth-child(6), .spec-table td:nth-child(6) { display:none; }
-      .viewer-find { width:100%; flex-wrap:wrap; }
-      .viewer-find input[type="search"] { flex:1; width:auto; min-width:190px; }
-      .viewer-find-status { display:none; }
     }
     @media (max-width: 899px) {
       .viewer-sidebar, #viewerApp.sidebar-collapsed .viewer-sidebar { display:none; position:absolute; top:0; bottom:0; left:0; width:min(var(--sidebar-width), 88vw); box-shadow:12px 0 40px rgba(0,0,0,.32); z-index:7; }
@@ -567,9 +593,10 @@
       </div>
       <label class="bar-group bar-page" title="Go to page"><input id="viewerPageInput" type="number" min="1" value="1" aria-label="Go to page"><span class="bar-page-total">/ <span id="viewerPageCount">0</span></span></label>
       <span class="bar-sep" aria-hidden="true"></span>
-      <button id="findToggle" class="bar-icon" type="button" aria-controls="viewerFindRow" aria-expanded="false" aria-label="Find in specs" title="Find (Ctrl+F)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg></button>
+      <button id="findToggle" class="bar-icon" type="button" aria-controls="findBar" aria-expanded="false" aria-label="Find in specs" title="Find (Ctrl+F)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg></button>
       <button id="moreMenuButton" class="bar-icon" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="moreMenu" aria-label="More" title="More"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="12" r="1.2"/><circle cx="12" cy="6" r="1.2"/><circle cx="12" cy="18" r="1.2"/></svg></button>
     </div>
+    <div id="searchProgress" class="search-progress" role="progressbar" aria-label="Searching all specs" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" hidden></div>
     <div class="window-controls" id="windowControls" hidden>
       <button id="windowMinimize" class="window-control" type="button" aria-label="Minimize"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M0 5.5h10"/></svg></button>
       <button id="windowMaximize" class="window-control" type="button" aria-label="Maximize"><svg viewBox="0 0 10 10" aria-hidden="true"><rect x=".5" y=".5" width="9" height="9"/></svg></button>
@@ -604,6 +631,13 @@
     </div>
     <div id="facetOptions" class="facet-options"></div>
     <div class="facet-foot"><button id="facetClear" class="facet-clear" type="button">Clear all filters</button></div>
+  </div>
+  <div id="findOptions" class="bar-menu find-options" role="dialog" aria-label="Match options" hidden>
+    <div class="bar-menu-label">Match</div>
+    <label class="find-option"><input id="viewerWordModeAnywhere" type="radio" name="viewerWordMode" value="anywhere" data-viewer-word-mode checked><span>Within words<small>“rod” also finds “produce”</small></span></label>
+    <label class="find-option"><input id="viewerWordModeStandalone" type="radio" name="viewerWordMode" value="standalone" data-viewer-word-mode><span>Whole words only<small>“rod” finds only “rod”</small></span></label>
+    <div class="bar-menu-sep" role="separator"></div>
+    <div class="find-options-hint">Separate several terms with <kbd>;</kbd> for example <code>Type MC; THHN</code></div>
   </div>
   <div id="viewerZoomPopover" class="zoom-popover" role="menu" aria-label="Zoom presets" hidden></div>
   <section id="welcomeScreen" aria-label="Spec Navigator start">
@@ -758,7 +792,7 @@
     <div class="dialog-foot"><button id="doneDialog" class="btn primary" type="button">Done</button></div>
   </dialog>
 
-  <main id="viewerApp" aria-labelledby="viewerCurrentTitle">
+  <main id="viewerApp" class="find-closed" aria-labelledby="viewerCurrentTitle">
     <div class="viewer-app">
       <div class="viewer-body">
         <aside id="viewerSidebar" class="viewer-sidebar" aria-label="Specifications">
@@ -779,21 +813,18 @@
         </aside>
         <div id="sidebarResizer" class="sidebar-resizer" role="separator" aria-orientation="vertical" aria-controls="viewerSidebar" aria-label="Resize specification list" aria-valuemin="240" aria-valuemax="420" aria-valuenow="322" tabindex="0"></div>
         <section class="viewer-main" aria-label="Specification document">
-          <div id="viewerFindRow" class="viewer-meta" hidden>
-            <div class="viewer-find">
-              <input id="viewerDocSearch" type="search" placeholder="Find text… Use ; for multiple terms" aria-label="Find one or more values in the current specification">
-              <label class="viewer-search-scope" title="Search every spec in the sidebar filters sequentially"><input id="viewerSearchAll" type="checkbox" data-viewer-search-all>All specs</label>
-              <span class="viewer-scope-mode-options" role="radiogroup" aria-label="Word matching mode"><label class="viewer-scope-mode-option" title="Match text even when it appears inside a longer word"><input id="viewerWordModeAnywhere" type="radio" name="viewerWordMode" value="anywhere" data-viewer-word-mode checked><span>Within words</span></label><label class="viewer-scope-mode-option" title="Match only standalone words or phrases"><input id="viewerWordModeStandalone" type="radio" name="viewerWordMode" value="standalone" data-viewer-word-mode><span>Standalone</span></label></span>
-              <button id="viewerFind" class="viewer-tool" type="button">Find</button>
-              <button id="viewerFindPrev" class="viewer-tool" type="button" aria-label="Previous text match" disabled>↑</button>
-              <button id="viewerFindNext" class="viewer-tool" type="button" aria-label="Next text match" disabled>↓</button>
-              <button id="viewerSearchSummary" class="viewer-tool viewer-summary-button" type="button" title="Show every occurrence with sentence context" disabled>Summary</button>
-              <span id="viewerFindStatus" class="viewer-find-status" role="status" aria-live="polite">—</span>
-            </div>
-          </div>
           <div class="viewer-document-area">
             <div id="viewerViewport" class="viewer-viewport">
               <div id="viewerPages" class="pdfViewer viewer-pages"></div>
+            </div>
+            <div id="findBar" class="find-bar" role="search" aria-label="Find in specs" hidden>
+              <div class="find-field"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg><input id="viewerDocSearch" type="search" placeholder="Find in this spec" aria-label="Find text in the current specification" autocomplete="off" spellcheck="false"><button id="findOptionsToggle" class="find-icon find-options-toggle" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="findOptions" aria-label="Match options" title="Match options" data-word-mode="anywhere">Aa</button></div>
+              <span id="viewerFindStatus" class="find-count" role="status" aria-live="polite"></span>
+              <button id="viewerFindPrev" class="find-icon" type="button" aria-label="Previous match" title="Previous match (Shift+Enter)" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m6 14.5 6-6 6 6"/></svg></button>
+              <button id="viewerFindNext" class="find-icon" type="button" aria-label="Next match" title="Next match (Enter)" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m6 9.5 6 6 6-6"/></svg></button>
+              <div id="findScope" class="find-seg" role="radiogroup" aria-label="Search scope"><button type="button" role="radio" aria-checked="true" data-find-scope="spec" title="Search the open spec">This spec</button><button type="button" role="radio" aria-checked="false" data-find-scope="all" title="Search every spec in the sidebar filters, one at a time">All specs</button></div>
+              <button id="viewerSearchSummary" class="find-text" type="button" title="Show every occurrence with sentence context" disabled>Summary</button>
+              <button id="findClose" class="find-icon" type="button" aria-label="Close find" title="Close (Esc)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m7 7 10 10M17 7 7 17"/></svg></button>
             </div>
             <div id="zoomHud" class="zoom-hud" role="status" aria-live="polite" aria-atomic="true">100%</div>
             <div id="viewerLoading" class="viewer-loading"><div><strong>Choose a specification</strong>Use the searchable contents to start browsing.</div></div>
@@ -806,7 +837,7 @@
                 <button id="specOpenErrorCopy" class="viewer-tool" type="button">Copy path</button>
               </div>
             </div>
-            <div id="viewerScrollRail" class="viewer-scroll-rail" role="scrollbar" aria-label="Document scroll position" aria-controls="viewerViewport" aria-orientation="vertical" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" tabindex="0"><div id="viewerScrollThumb" class="viewer-scroll-thumb"></div></div>
+            <div id="viewerScrollRail" class="viewer-scroll-rail" role="scrollbar" aria-label="Document scroll position" aria-controls="viewerViewport" aria-orientation="vertical" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" tabindex="0"><div id="viewerScrollThumb" class="viewer-scroll-thumb"></div><div id="viewerRailTicks" class="rail-ticks" aria-hidden="true"></div></div>
           </div>
         </section>
         <div id="viewerSearchSummaryModal" class="search-summary-modal" role="dialog" aria-modal="true" aria-labelledby="viewerSearchSummaryTitle" hidden>
@@ -889,7 +920,8 @@
       host: null, pageCount: 0, loadToken: 0, currentPage: 0, zoom: 1, zoomPreset: 'page-width',
       navRaf: 0, workerUrl: '', resizeObserver: null,
       pageText: new Map(), textMatches: [], textMatchIndex: -1, textSearchToken: 0, lastTextQuery: '',
-      searchingAll: false, searchLoadingTask: null, activeHighlight: null, highlightScrollKey: '', searchTerms: [],
+      searchingAll: false, searchLoadingTask: null, activeHighlight: null, searchTerms: [],
+      pageMatchCache:{source:null, length:-1, specIndex:-1, pages:new Map()}, railTicksRaf:0, glyphMeasureContext:undefined, glyphMeasureFamily:'',
       searchScope: {
         divisions:new Set(preferences.viewer?.searchScope?.divisions || []), sections:new Set(preferences.viewer?.searchScope?.sections || []),
         disciplines:new Set(preferences.viewer?.searchScope?.disciplines || []), sources:new Set(preferences.viewer?.searchScope?.sources || [])
@@ -936,9 +968,10 @@
     syncInclusionRuleControls();
     el('reopenOnLaunch').checked = preferences.reopenOnLaunch !== false;
     renderRecentProjects();
-    el('viewerSearchAll').checked = viewer.searchAll;
+    syncFindScopeUi();
     el('viewerWordModeStandalone').checked = viewer.wordMode === 'standalone';
     el('viewerWordModeAnywhere').checked = viewer.wordMode !== 'standalone';
+    el('findOptionsToggle').dataset.wordMode = viewer.wordMode;
     el('viewerScopeModeAnd').checked = viewer.scopeMode === 'and';
     el('viewerScopeModeOr').checked = viewer.scopeMode === 'or';
     el('viewerDocSearch').value = String(preferences.viewer?.query || '');
@@ -1018,7 +1051,7 @@
     });
     window.addEventListener('blur', () => closeBarPopover());
     el('viewerCurrentTitle').addEventListener('click', revealCurrentSpecInSidebar);
-    el('findToggle').addEventListener('click', () => { if (el('viewerFindRow').hidden) showViewerFindRow(); else hideViewerFindRow(); });
+    el('findToggle').addEventListener('click', () => { if (el('findBar').hidden) showFindBar(); else hideFindBar(); });
     el('viewerSearch').addEventListener('input', buildViewerNav);
     el('viewerSearch').addEventListener('keydown', handleViewerSearchKey);
     el('viewerSpecList').addEventListener('scroll', () => { updateViewerStickyDivision(); scheduleViewerNavRender(); }, { passive:true });
@@ -1050,11 +1083,13 @@
     el('viewerPageInput').addEventListener('change', jumpToViewerPage);
     el('viewerPageInput').addEventListener('focus', event => event.target.select());
     el('viewerPageInput').addEventListener('keydown', event => { if (event.key === 'Enter') { event.preventDefault(); jumpToViewerPage(); } });
-    el('viewerFind').addEventListener('click', searchViewerDocument);
-    el('viewerDocSearch').addEventListener('keydown', event => { if (event.key === 'Enter') { event.preventDefault(); searchViewerDocument(); } });
+    el('viewerDocSearch').addEventListener('keydown', event => { if (event.key === 'Enter') { event.preventDefault(); searchViewerDocument(event.shiftKey ? -1 : 1); } });
     el('viewerDocSearch').addEventListener('search', () => { if (!el('viewerDocSearch').value) clearViewerTextSearch(); });
-    el('viewerSearchAll').addEventListener('change', changeViewerSearchScope);
-    el('viewerFindRow').addEventListener('change', changeViewerWordMode);
+    el('findScope').addEventListener('click', handleFindScopeClick);
+    el('findScope').addEventListener('keydown', handleFindScopeKey);
+    el('findOptionsToggle').addEventListener('click', () => toggleBarPopover(el('findOptions'),el('findOptionsToggle')));
+    el('findOptions').addEventListener('change', changeViewerWordMode);
+    el('findClose').addEventListener('click', () => hideFindBar(true));
     el('viewerHighlightTool').addEventListener('click', toggleViewerHighlightTool);
     el('viewerPages').addEventListener('pointerdown', beginViewerHighlightDrag);
     el('viewerPages').addEventListener('mousedown', beginViewerHighlightDrag);
@@ -1078,7 +1113,7 @@
       goToViewerTextMatch();
     });
     document.addEventListener('keydown', handleViewerShortcuts);
-    viewer.resizeObserver = typeof ResizeObserver === 'function' ? new ResizeObserver(scheduleViewerScrollRail) : null;
+    viewer.resizeObserver = typeof ResizeObserver === 'function' ? new ResizeObserver(() => { scheduleViewerScrollRail(); scheduleViewerRailTicks(); }) : null;
     viewer.resizeObserver?.observe(el('viewerViewport'));
     window.addEventListener('resize',updateViewerNavToggleUi);
     initializePersistentFolder();
@@ -1120,7 +1155,7 @@
         page:documentOpen ? viewer.currentPage : Number(viewerPreferences.page) || 0,
         scale:documentOpen ? viewer.zoomPreset || viewer.zoom : viewerPreferences.scale,
         sidebarCollapsed:viewerApp.classList.contains('sidebar-collapsed'), sidebarWidth:viewer.sidebarWidth, query:el('viewerDocSearch').value,
-        searchAll:el('viewerSearchAll').checked, wordMode:viewer.wordMode, scopeMode:viewer.scopeMode,
+        searchAll:viewer.searchAll, wordMode:viewer.wordMode, scopeMode:viewer.scopeMode,
         searchScope:Object.fromEntries(Object.entries(viewer.searchScope).map(([key,selection]) => [key,[...selection]]))
       };
       preferences.highlights = viewer.userHighlights.slice(-1000);
@@ -1539,7 +1574,11 @@
       const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(event.target?.tagName) || event.target?.isContentEditable;
       const command = event.ctrlKey || event.metaKey;
       if (command && event.key.toLowerCase() === 'f') {
-        event.preventDefault(); showViewerFindRow();
+        event.preventDefault(); showFindBar();
+      } else if (event.key === 'F3') {
+        event.preventDefault();
+        if (el('findBar').hidden) showFindBar(false);
+        searchViewerDocument(event.shiftKey ? -1 : 1);
       } else if (command && !event.shiftKey && event.key.toLowerCase() === 'p') {
         event.preventDefault(); focusViewerSidebarSearch();
       } else if (command && (event.key === '+' || event.key === '=')) {
@@ -1561,7 +1600,9 @@
       } else if (event.key === 'Escape' && !el('viewerSearchSummaryModal').hidden) {
         event.preventDefault(); closeViewerSearchSummary();
       } else if (event.key === 'Escape' && viewer.searchingAll) {
-        event.preventDefault(); clearViewerTextSearch(false); el('viewerFindStatus').textContent = 'Cancelled';
+        event.preventDefault(); cancelViewerSearch();
+      } else if (event.key === 'Escape' && !el('findBar').hidden) {
+        event.preventDefault(); hideFindBar(true);
       }
     }
 
@@ -1622,19 +1663,6 @@
       event.preventDefault();
       const first = viewer.navRows.find(row => row.type === 'spec');
       if (first) selectViewerSpec(first.itemIndex);
-    }
-
-    // Until Task 8's floating find bar, the find toggle shows or hides the existing find row.
-    function showViewerFindRow() {
-      el('viewerFindRow').hidden = false;
-      el('findToggle').setAttribute('aria-expanded','true');
-      el('viewerDocSearch').focus();
-      el('viewerDocSearch').select();
-    }
-
-    function hideViewerFindRow() {
-      el('viewerFindRow').hidden = true;
-      el('findToggle').setAttribute('aria-expanded','false');
     }
 
     function clampSidebarWidth(value) {
@@ -1706,6 +1734,7 @@
       // The popovers live at the top of the DOM, so Tab from the trigger would never reach them.
       const focusTarget = popover.querySelector('input[type="checkbox"]:checked:not(:disabled), [aria-checked="true"]')
         || popover.querySelector('input[type="checkbox"]:not(:disabled)')
+        || popover.querySelector('input[type="radio"]:checked:not(:disabled)')
         || popover.querySelector('button:not(:disabled):not([aria-disabled="true"]), input:not(:disabled)');
       focusTarget?.focus();
     }
@@ -2475,7 +2504,9 @@
       document.body.dataset.view = 'viewer';
       buildViewerScopeOptions();
       buildViewerNav();
-      changeViewerSearchScope(false);
+      syncFindScopeUi();
+      updateViewerScopeUi();
+      savePreferences();
       renderViewerStatusBar();
       const restorePage = storedIndex >= 0 ? Number(preferences.viewer?.page) || 0 : 0;
       const restoreZoom = storedIndex >= 0 ? normalizeViewerZoom(preferences.viewer?.scale) : 'page-width';
@@ -2491,8 +2522,8 @@
       viewerApp.classList.remove('sidebar-open','sidebar-collapsed','highlight-mode');
       viewer.highlightMode = false;
       el('viewerHighlightTool').setAttribute('aria-pressed','false');
-      hideViewerFindRow();
-      closeViewerSearchSummary();
+      hideFindBar();
+      clearViewerTextSearch(false);
       viewer.loadToken++;
       destroyViewerDocument();
       el('specOpenError').hidden = true;
@@ -2550,9 +2581,6 @@
     function renderViewerScopeControls() {
       el('viewerScopeModeAnd').checked = viewer.scopeMode === 'and';
       el('viewerScopeModeOr').checked = viewer.scopeMode === 'or';
-      el('viewerWordModeStandalone').checked = viewer.wordMode === 'standalone';
-      el('viewerWordModeAnywhere').checked = viewer.wordMode !== 'standalone';
-      el('viewerSearchAll').checked = viewer.searchAll;
       const facet = FILTER_FACETS[el('facetPopover').dataset.facet];
       if (!facet) return;
       const destination = el('facetOptions');
@@ -2688,13 +2716,14 @@
       applyViewerScopeChange();
     }
 
+    // Within words / Whole words only. Like a scope change, it drops (and so cancels) the current search.
     function changeViewerWordMode(event) {
       const wordInput = event.target.closest('[data-viewer-word-mode]');
-      if (!wordInput || viewer.searchingAll) return;
+      if (!wordInput) return;
       viewer.wordMode = wordInput.value === 'standalone' ? 'standalone' : 'anywhere';
+      el('findOptionsToggle').dataset.wordMode = viewer.wordMode;
       clearViewerTextSearch(false);
       savePreferences();
-      el('viewerFindStatus').textContent = viewer.wordMode === 'standalone' ? 'Standalone words only' : 'Matches within words';
     }
 
     function clearViewerScopeFilters() {
@@ -2922,6 +2951,7 @@
       host.on('pagechanging', handleViewerPageChanging);
       host.on('scalechanging', handleViewerScaleChanging);
       host.on('pagerendered', handleViewerPageRendered);
+      host.on('textlayerrendered', handleViewerTextLayerRendered);
       viewer.host = host;
       return host;
     }
@@ -3036,8 +3066,10 @@
       const percent = `${Math.round(scale * 100)}%`;
       el('viewerZoomMenu').textContent = percent;
       el('viewerZoomMenu').setAttribute('aria-label',`Zoom ${percent}`);
+      restoreViewerFindHits();
       schedulePreferencesSave();
       scheduleViewerScrollRail();
+      scheduleViewerRailTicks();
     }
 
     // pdf.js rebuilds a page's children when it re-renders, so page overlays are redrawn here.
@@ -3197,6 +3229,45 @@
       rail.setAttribute('aria-valuetext',`${Math.round(progress * 100)}% through the document`);
     }
 
+    function scheduleViewerRailTicks() {
+      if (viewer.railTicksRaf) return;
+      viewer.railTicksRaf = requestAnimationFrame(() => { viewer.railTicksRaf = 0; renderViewerRailTicks(); });
+    }
+
+    // One tick per current-spec hit line: page offset plus the hit's y, over the total scroll height.
+    // Ticks closer than 0.1% of the rail merge; the current hit's tick is drawn last, on top.
+    function renderViewerRailTicks() {
+      const container = el('viewerRailTicks');
+      const pages = viewerPageMatchIndexes();
+      const viewportElement = el('viewerViewport');
+      const scrollHeight = viewportElement.scrollHeight;
+      if (!viewer.host || !pages.size || !(scrollHeight > 0)) return container.replaceChildren();
+      const ticks = new Map();
+      for (const [pageIndex, indexes] of pages) {
+        const slot = viewer.host.pageElement(pageIndex);
+        const viewport = viewer.host.pageViewport(pageIndex);
+        if (!slot || !viewport) continue;
+        const pageTop = viewerPageContentOrigin(slot,viewportElement).top;
+        const scaleY = slot.clientHeight / viewport.height || 1;
+        for (const matchIndex of indexes) {
+          const rect = viewer.textMatches[matchIndex].rects?.[0];
+          const corners = rect ? viewport.convertToViewportRectangle([rect.x,rect.y,rect.x + rect.width,rect.y + rect.height]) : [0,0,0,0];
+          const fraction = Math.max(0,Math.min(1,(pageTop + Math.min(corners[1],corners[3]) * scaleY) / scrollHeight));
+          const key = Math.round(fraction * 1000);
+          const current = matchIndex === viewer.textMatchIndex;
+          const tick = ticks.get(key);
+          if (!tick) ticks.set(key,{fraction,current});
+          else if (current) Object.assign(tick,{fraction,current});
+        }
+      }
+      container.replaceChildren(...[...ticks.values()].sort((a,b) => Number(a.current) - Number(b.current)).map(tick => {
+        const node = document.createElement('b');
+        node.className = tick.current ? 'rail-tick current' : 'rail-tick';
+        node.style.top = `${(tick.fraction * 100).toFixed(3)}%`;
+        return node;
+      }));
+    }
+
     function beginViewerScrollDrag(event) {
       if (event.button !== undefined && event.button !== 0) return;
       event.preventDefault();
@@ -3296,79 +3367,134 @@
       viewer.host.currentPage = requested;
     }
 
-    async function viewerPageTextFor(pageIndex) {
-      let pageData = viewer.pageText.get(pageIndex);
-      if (!pageData) {
-        const pdfDoc = currentViewerDocument();
-        if (!pdfDoc) return null;
-        pageData = await getViewerPageText(pdfDoc,pageIndex);
-        viewer.pageText.set(pageIndex,pageData);
+    // Draws PDF-space rects into a page layer. Positions are percentages of the page viewport, so a
+    // CSS-scaled page (mid-zoom, before pdf.js re-renders) keeps them over the same glyphs.
+    function drawPageRects(layer, rects, viewport, className) {
+      const width = Number(viewport?.width);
+      const height = Number(viewport?.height);
+      if (!layer || !Array.isArray(rects) || !(width > 0) || !(height > 0) || typeof viewport.convertToViewportRectangle !== 'function') return;
+      for (const rect of rects) {
+        if (![rect?.x,rect?.y,rect?.width,rect?.height].every(Number.isFinite) || rect.width <= 0 || rect.height <= 0) continue;
+        const [x1,y1,x2,y2] = viewport.convertToViewportRectangle([rect.x,rect.y,rect.x + rect.width,rect.y + rect.height]);
+        const node = layer.ownerDocument.createElement('div');
+        node.className = className;
+        node.style.left = `${Math.min(x1,x2) / width * 100}%`;
+        node.style.top = `${Math.min(y1,y2) / height * 100}%`;
+        node.style.width = `${Math.abs(x2 - x1) / width * 100}%`;
+        node.style.height = `${Math.abs(y2 - y1) / height * 100}%`;
+        layer.appendChild(node);
       }
-      return pageData;
     }
 
-    // Draws this spec's find hits on one pdf.js page. Positions are percentages of the page
-    // viewport, so a CSS-scaled page (mid-zoom) keeps them aligned until pdf.js re-renders.
-    async function refreshViewerHighlights(pageIndex) {
+    // Current-spec matches grouped by page, rebuilt only when the results or the open spec change.
+    function viewerPageMatchIndexes() {
+      const cache = viewer.pageMatchCache;
+      if (cache.source !== viewer.textMatches || cache.length !== viewer.textMatches.length || cache.specIndex !== viewer.selectedIndex) {
+        const pages = new Map();
+        viewer.textMatches.forEach((match,index) => {
+          if (match.specIndex !== viewer.selectedIndex) return;
+          if (!pages.has(match.pageIndex)) pages.set(match.pageIndex,[]);
+          pages.get(match.pageIndex).push(index);
+        });
+        viewer.pageMatchCache = {source:viewer.textMatches, length:viewer.textMatches.length, specIndex:viewer.selectedIndex, pages};
+      }
+      return viewer.pageMatchCache.pages;
+    }
+
+    // Draws this spec's find hits into a .find-hit-layer on one pdf.js page (replacing any old layer).
+    function refreshViewerHighlights(pageIndex) {
       const host = viewer.host;
       const slot = host?.pageElement(pageIndex);
       if (!slot) return;
-      slot.querySelector('.viewer-highlight-layer')?.remove();
-      const pageMatches = viewer.textMatches.filter(match => match.specIndex === viewer.selectedIndex && match.pageIndex === pageIndex);
-      if (!pageMatches.length) return;
-      const token = viewer.loadToken;
-      try {
-        const pageData = await viewerPageTextFor(pageIndex);
-        const viewport = host.pageViewport(pageIndex);
-        if (!pageData || !viewport || token !== viewer.loadToken || !slot.isConnected) return;
-        slot.querySelector('.viewer-highlight-layer')?.remove();
-        const pageWidth = Math.max(1, viewport.width);
-        const pageHeight = Math.max(1, viewport.height);
-        const cssScale = Number(viewport.scale) || 1;
-        const layer = document.createElement('div');
-        layer.className = 'viewer-highlight-layer';
-        layer.setAttribute('aria-label', `${pageMatches.length} highlighted occurrence${pageMatches.length === 1 ? '' : 's'}`);
-        let activeTop = null;
-        for (const match of pageMatches) {
-          const matchIndex = viewer.textMatches.indexOf(match);
-          const active = matchIndex === viewer.textMatchIndex;
-          for (const fragment of fragmentsForViewerOccurrence(pageData.entries, match.start, match.end)) {
-            const item = fragment.item;
-            if (!item?.transform) continue;
-            const tx = window.pdfjsLib.Util.transform(viewport.transform, item.transform);
-            const fontHeight = Math.max(5, Math.hypot(tx[2], tx[3]));
-            const fullWidth = Math.max(4, (Number(item.width) || fontHeight * Math.max(1, String(item.str || '').length) * .5) * cssScale);
-            const charCount = Math.max(1, String(item.str || '').length);
-            const left = tx[4] + fullWidth * (fragment.start / charCount);
-            const width = Math.max(4, fullWidth * ((fragment.end - fragment.start) / charCount));
-            const top = Math.max(0, tx[5] - fontHeight * 1.02);
-            const marker = document.createElement('div');
-            marker.className = `viewer-highlight${active ? ' active' : ''}`;
-            marker.dataset.searchResultIndex = String(matchIndex);
-            marker.style.left = `${Math.max(0,left - 1) / pageWidth * 100}%`;
-            marker.style.top = `${top / pageHeight * 100}%`;
-            marker.style.width = `${Math.min(width + 2, Math.max(4,pageWidth - left)) / pageWidth * 100}%`;
-            marker.style.height = `${fontHeight * 1.16 / pageHeight * 100}%`;
-            layer.appendChild(marker);
-            if (active && activeTop === null) activeTop = top;
-          }
-        }
-        if (!layer.children.length) return;
-        slot.appendChild(layer);
-        const scrollKey = `${viewer.selectedIndex}:${pageIndex}:${viewer.textMatchIndex}`;
-        if (activeTop !== null && viewer.highlightScrollKey !== scrollKey) {
-          viewer.highlightScrollKey = scrollKey;
-          const viewportElement = el('viewerViewport');
-          const target = slot.offsetTop + slot.clientTop + activeTop - viewportElement.clientHeight * .28;
-          if (typeof viewportElement.scrollTo === 'function') viewportElement.scrollTo({top:Math.max(0,target),behavior:'smooth'});
-          else viewportElement.scrollTop = Math.max(0,target);
-        }
-      } catch (error) {
-        if (DEBUG) console.warn('[viewer] could not draw search highlights', error);
+      slot.querySelector('.find-hit-layer')?.remove();
+      const indexes = viewerPageMatchIndexes().get(pageIndex);
+      const viewport = host.pageViewport(pageIndex);
+      if (!indexes?.length || !viewport) return;
+      const layer = document.createElement('div');
+      layer.className = 'find-hit-layer';
+      layer.setAttribute('aria-hidden','true');
+      for (const matchIndex of indexes) {
+        const drawnBefore = layer.children.length;
+        drawPageRects(layer,viewer.textMatches[matchIndex].rects,viewport,matchIndex === viewer.textMatchIndex ? 'find-hit current' : 'find-hit');
+        for (let child = drawnBefore; child < layer.children.length; child++) layer.children[child].dataset.searchResultIndex = String(matchIndex);
+      }
+      if (layer.children.length) slot.appendChild(layer);
+    }
+
+    function drawViewerFindHits() {
+      el('viewerPages').querySelectorAll('.find-hit-layer').forEach(layer => layer.remove());
+      for (const pageIndex of viewerPageMatchIndexes().keys()) refreshViewerHighlights(pageIndex);
+    }
+
+    // pdf.js drops a page's extra children when it resets the page for a new scale. Put the hits back
+    // straight away on pages that keep their (CSS-scaled) canvas, so they don't blink until the re-render.
+    function restoreViewerFindHits() {
+      if (!viewer.host) return;
+      for (const pageIndex of viewerPageMatchIndexes().keys()) {
+        const slot = viewer.host.pageElement(pageIndex);
+        if (slot && !slot.querySelector('.find-hit-layer') && slot.querySelector('.canvasWrapper')) refreshViewerHighlights(pageIndex);
       }
     }
 
-    function buildViewerPageTextData(items) {
+    function handleViewerTextLayerRendered(event) {
+      const pageIndex = Number(event?.pageNumber) - 1;
+      if (!Number.isInteger(pageIndex) || pageIndex < 0 || !viewerPageMatchIndexes().has(pageIndex)) return;
+      if (!viewer.host?.pageElement(pageIndex)?.querySelector('.find-hit-layer')) refreshViewerHighlights(pageIndex);
+    }
+
+    // A page's content box (where the canvas and text layer sit) in the viewport's scroll coordinates.
+    function viewerPageContentOrigin(slot, viewportElement) {
+      const page = slot.getBoundingClientRect();
+      const view = viewportElement.getBoundingClientRect();
+      return {top:page.top - view.top + viewportElement.scrollTop + slot.clientTop, left:page.left - view.left + viewportElement.scrollLeft + slot.clientLeft};
+    }
+
+    // The match's first rect in viewport scroll coordinates, or null when its page isn't laid out.
+    function viewerHitBox(match) {
+      const host = viewer.host;
+      const slot = host?.pageElement(match.pageIndex);
+      const viewport = host?.pageViewport(match.pageIndex);
+      const rect = match.rects?.[0];
+      if (!slot || !viewport || !rect) return null;
+      const viewportElement = el('viewerViewport');
+      const origin = viewerPageContentOrigin(slot,viewportElement);
+      const [x1,y1,x2,y2] = viewport.convertToViewportRectangle([rect.x,rect.y,rect.x + rect.width,rect.y + rect.height]);
+      const scaleX = slot.clientWidth / viewport.width || 1;
+      const scaleY = slot.clientHeight / viewport.height || 1;
+      return {top:origin.top + Math.min(y1,y2) * scaleY, bottom:origin.top + Math.max(y1,y2) * scaleY, left:origin.left + Math.min(x1,x2) * scaleX, right:origin.left + Math.max(x1,x2) * scaleX};
+    }
+
+    // Scrolls only when the hit is outside the middle of the view, placing it about a quarter down.
+    function scrollViewerHitIntoView(match) {
+      const box = viewerHitBox(match);
+      if (!box) return;
+      const viewportElement = el('viewerViewport');
+      const {scrollTop, scrollLeft, clientHeight, clientWidth} = viewportElement;
+      const margin = clientHeight * .1;
+      const top = box.top >= scrollTop + margin && box.bottom <= scrollTop + clientHeight - margin ? scrollTop : Math.max(0, box.top - clientHeight * .28);
+      const left = box.left >= scrollLeft && box.right <= scrollLeft + clientWidth ? scrollLeft : Math.max(0, box.left - clientWidth * .3);
+      if (top === scrollTop && left === scrollLeft) return;
+      const reduceMotion = Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches);
+      if (typeof viewportElement.scrollTo === 'function') viewportElement.scrollTo({top, left, behavior:reduceMotion ? 'auto' : 'smooth'});
+      else { viewportElement.scrollTop = top; viewportElement.scrollLeft = left; }
+    }
+
+    // Text widths at the font family pdf.js's text layer uses, so hits sit where selection does.
+    function measureViewerGlyphs(text, fontFamily) {
+      if (viewer.glyphMeasureContext === undefined) {
+        viewer.glyphMeasureContext = typeof OffscreenCanvas === 'function' ? new OffscreenCanvas(1,1).getContext('2d') || null : null;
+      }
+      const context = viewer.glyphMeasureContext;
+      if (!context) return null;
+      const family = fontFamily || 'sans-serif';
+      if (viewer.glyphMeasureFamily !== family) {
+        context.font = `100px ${family}`;
+        viewer.glyphMeasureFamily = family;
+      }
+      return context.measureText(text).width;
+    }
+
+    function buildViewerPageTextData(items, styles = null) {
       const entries = [];
       let text = '';
       let previous = null;
@@ -3381,7 +3507,7 @@
         entries.push({item,start,end:text.length});
         previous = item;
       }
-      return {text,lowerText:text.toLowerCase(),entries};
+      return {text,lowerText:text.toLowerCase(),entries,styles:styles || null};
     }
 
     function parseViewerSearchTerms(value) {
@@ -3410,21 +3536,11 @@
           const start = pageData.lowerText.indexOf(term.lower, from);
           if (start < 0) break;
           const end = start + term.lower.length;
-          if (viewerOccurrenceMatchesWordMode(pageData.text,start,end)) matches.push({specIndex,pageIndex,term:term.display,termIndex,start,end,snippet:extractViewerSentence(pageData.text,start,end)});
+          if (viewerOccurrenceMatchesWordMode(pageData.text,start,end)) matches.push({specIndex,pageIndex,term:term.display,termIndex,start,end,snippet:extractViewerSentence(pageData.text,start,end),rects:SpecNav.occurrenceRects(pageData.entries,start,end,pageData.styles,measureViewerGlyphs)});
           from = start + Math.max(1,term.lower.length);
         }
       });
       return matches.sort((a,b) => a.start-b.start || a.end-b.end || a.termIndex-b.termIndex);
-    }
-
-    function fragmentsForViewerOccurrence(entries, start, end) {
-      const fragments = [];
-      for (const entry of entries) {
-        const overlapStart = Math.max(start,entry.start);
-        const overlapEnd = Math.min(end,entry.end);
-        if (overlapStart < overlapEnd) fragments.push({item:entry.item,start:overlapStart-entry.start,end:overlapEnd-entry.start});
-      }
-      return fragments;
     }
 
     function extractViewerSentence(text, matchStart, matchEnd) {
@@ -3452,27 +3568,74 @@
       return {text:`${leading ? '…' : ''}${clean}${trailing ? '…' : ''}`,matchStart:relativeStart+(leading?1:0),matchEnd:relativeStart+(leading?1:0)+(matchEnd-matchStart)};
     }
 
-    function changeViewerSearchScope(clearSearch = true) {
-      if (clearSearch !== false) clearViewerTextSearch(false);
-      const allSpecs = el('viewerSearchAll').checked;
+    function syncFindScopeUi() {
+      el('findScope').querySelectorAll('[data-find-scope]').forEach(button => button.setAttribute('aria-checked',String((button.dataset.findScope === 'all') === viewer.searchAll)));
+      el('viewerDocSearch').placeholder = viewer.searchAll ? 'Find in all specs' : 'Find in this spec';
+      el('viewerDocSearch').setAttribute('aria-label',viewer.searchAll ? 'Find text in every spec in the sidebar filters' : 'Find text in the current specification');
+    }
+
+    // This spec | All specs. Switching drops (and so cancels) the current search.
+    function setViewerSearchScope(allSpecs) {
+      if (viewer.searchAll === allSpecs) return;
       viewer.searchAll = allSpecs;
-      el('viewerDocSearch').placeholder = allSpecs ? 'Search all specs… Use ; for multiple terms' : 'Find text… Use ; for multiple terms';
-      el('viewerDocSearch').setAttribute('aria-label', allSpecs ? 'Find text across all included specifications' : 'Find text in the current specification');
-      el('viewerFind').textContent = allSpecs ? 'Search all' : 'Find';
-      const scopedCount = getViewerScopedEntries().length;
-      el('viewerFindStatus').textContent = allSpecs ? `${scopedCount.toLocaleString()} specs in scope` : '—';
+      clearViewerTextSearch(false);
+      syncFindScopeUi();
+      if (allSpecs) {
+        const scopedCount = getViewerScopedEntries().length;
+        el('viewerFindStatus').textContent = `${scopedCount.toLocaleString()} spec${scopedCount === 1 ? '' : 's'}`;
+      }
       updateViewerScopeUi();
       savePreferences();
     }
 
+    function handleFindScopeClick(event) {
+      const button = event.target.closest('[data-find-scope]');
+      if (!button) return;
+      setViewerSearchScope(button.dataset.findScope === 'all');
+      el('viewerDocSearch').focus();
+    }
+
+    function handleFindScopeKey(event) {
+      if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+      event.preventDefault();
+      setViewerSearchScope(event.key === 'ArrowRight');
+      el('findScope').querySelector(`[data-find-scope="${viewer.searchAll ? 'all' : 'spec'}"]`)?.focus();
+    }
+
+    function showFindBar(focusField = true) {
+      el('findBar').hidden = false;
+      viewerApp.classList.remove('find-closed');
+      el('findToggle').setAttribute('aria-expanded','true');
+      if (!focusField) return;
+      el('viewerDocSearch').focus();
+      el('viewerDocSearch').select();
+    }
+
+    // Closing stops a running All specs search; finished results stay (hidden) for F3 or reopening.
+    function hideFindBar(restoreFocus = false) {
+      if (barPopover?.popover === el('findOptions')) closeBarPopover();
+      if (viewer.searchingAll) cancelViewerSearch();
+      const hadFocus = el('findBar').contains(document.activeElement);
+      el('findBar').hidden = true;
+      viewerApp.classList.add('find-closed');
+      el('findToggle').setAttribute('aria-expanded','false');
+      if ((restoreFocus || hadFocus) && document.body.dataset.view === 'viewer') el('findToggle').focus();
+    }
+
     function setViewerSearchBusy(busy) {
       viewer.searchingAll = busy;
-      el('viewerFind').textContent = busy ? 'Cancel' : viewer.searchAll ? 'Search all' : 'Find';
-      el('viewerSearchAll').disabled = busy;
-      el('viewerDocSearch').disabled = busy;
+      el('searchProgress').hidden = !busy;
+      if (!busy) el('searchProgress').style.width = '0%';
+      el('viewerFindStatus').classList.toggle('busy',busy);
       el('facetClear').disabled = busy || !viewerScopeFilterCount();
       el('facetPopover').querySelectorAll('input').forEach(input => { input.disabled = busy; });
-      el('viewerFindRow').querySelectorAll('[data-viewer-word-mode]').forEach(input => { input.disabled = busy; });
+    }
+
+    function showViewerSearchProgress(done, total) {
+      const percent = total ? Math.round(done / total * 100) : 0;
+      el('viewerFindStatus').textContent = `${done.toLocaleString()} / ${total.toLocaleString()}`;
+      el('searchProgress').style.width = `${percent}%`;
+      el('searchProgress').setAttribute('aria-valuenow',String(percent));
     }
 
     function clearViewerTextSearch(clearInput = false) {
@@ -3485,55 +3648,52 @@
       viewer.lastSearchScopeLabel = '';
       viewer.lastSearchSpecCount = 0;
       viewer.activeHighlight = null;
-      viewer.highlightScrollKey = '';
-      document.querySelectorAll('.viewer-highlight-layer').forEach(layer => layer.remove());
+      document.querySelectorAll('.find-hit-layer').forEach(layer => layer.remove());
+      el('viewerRailTicks').replaceChildren();
       closeViewerSearchSummary();
       if (viewer.searchLoadingTask?.destroy) Promise.resolve(viewer.searchLoadingTask.destroy()).catch(() => {});
       viewer.searchLoadingTask = null;
       setViewerSearchBusy(false);
       if (clearInput) el('viewerDocSearch').value = '';
-      el('viewerFindStatus').textContent = '—';
+      el('viewerFindStatus').textContent = '';
       el('viewerFindPrev').disabled = true;
       el('viewerFindNext').disabled = true;
       el('viewerSearchSummary').disabled = true;
-      el('viewerSearchSummary').textContent = 'Summary';
       renderViewerNav();
     }
 
-    async function searchViewerDocument() {
-      if (viewer.searchingAll) {
-        clearViewerTextSearch(false);
-        el('viewerFindStatus').textContent = 'Cancelled';
-        return;
-      }
-      const pdfDoc = currentViewerDocument();
-      if (!pdfDoc) return;
+    function cancelViewerSearch() {
+      clearViewerTextSearch(false);
+      el('viewerFindStatus').textContent = 'Cancelled';
+    }
+
+    // Enter / ↓ / F3 (direction 1) and Shift+Enter / ↑ / Shift+F3 (-1). A new query (or scope or word
+    // mode) starts a search, replacing one that is running; the same query steps through the results.
+    async function searchViewerDocument(direction = 1) {
       const terms = parseViewerSearchTerms(el('viewerDocSearch').value);
       if (!terms.length) return clearViewerTextSearch(false);
-      const queryKey = `${viewer.wordMode}|${terms.map(term => term.lower).join(';')}`;
-      if (queryKey === viewer.lastTextQuery && viewer.textMatches.length) return stepViewerTextMatch(1);
+      const queryKey = `${viewer.searchAll ? 'all' : 'spec'}|${viewer.wordMode}|${terms.map(term => term.lower).join(';')}`;
+      if (queryKey === viewer.lastTextQuery) {
+        if (viewer.searchingAll) return;
+        if (viewer.textMatches.length) return stepViewerTextMatch(direction);
+      }
+      if (viewer.searchingAll) clearViewerTextSearch(false);
+      const pdfDoc = currentViewerDocument();
+      if (!pdfDoc) return;
       if (viewer.searchAll) return searchAllViewerDocuments(terms,queryKey);
       const currentItem = viewer.items[viewer.selectedIndex];
       if (!currentItem || !viewerItemInSearchScope(currentItem)) {
         clearViewerTextSearch(false);
-        el('viewerFindStatus').textContent = 'Current spec is outside scope';
+        el('viewerFindStatus').textContent = 'Current spec is outside the filters';
         return;
       }
       const token = ++viewer.textSearchToken;
-      viewer.lastTextQuery = queryKey;
-      viewer.searchTerms = terms;
+      resetViewerSearchResults(queryKey,terms);
       viewer.lastSearchScopeLabel = `${viewerScopeDetailedLabel()} · current spec ${displaySpec(currentItem)} · ${viewer.wordMode === 'standalone' ? 'standalone words' : 'within words'}`;
       viewer.lastSearchSpecCount = 1;
-      viewer.textMatches = [];
-      viewer.textMatchIndex = -1;
-      viewer.activeHighlight = null;
-      viewer.highlightScrollKey = '';
-      document.querySelectorAll('.viewer-highlight-layer').forEach(layer => layer.remove());
-      el('viewerSearchSummary').disabled = true;
-      el('viewerSearchSummary').textContent = 'Summary';
-      el('viewerFindPrev').disabled = true;
-      el('viewerFindNext').disabled = true;
-      el('viewerFindStatus').textContent = '0 matches · starting';
+      el('viewerFindStatus').textContent = 'Searching…';
+      // Results are published at the end, so a step during the search can't land on a partial list.
+      const found = [];
       try {
         for (let pageIndex = 0; pageIndex < pdfDoc.numPages; pageIndex++) {
           if (token !== viewer.textSearchToken) return;
@@ -3542,44 +3702,49 @@
             pageData = await getViewerPageText(pdfDoc,pageIndex);
             viewer.pageText.set(pageIndex,pageData);
           }
-          viewer.textMatches.push(...findViewerOccurrences(pageData,terms,viewer.selectedIndex,pageIndex));
-          el('viewerFindStatus').textContent = `${viewer.textMatches.length.toLocaleString()} matches · ${pageIndex + 1}/${pdfDoc.numPages} pages`;
+          found.push(...findViewerOccurrences(pageData,terms,viewer.selectedIndex,pageIndex));
           if (pageIndex % 6 === 5) await nextFrame();
         }
         if (token !== viewer.textSearchToken) return;
+        viewer.textMatches = found;
         finishViewerTextSearch(false);
       } catch (error) {
         failViewerTextSearch(error, token);
       }
     }
 
+    function resetViewerSearchResults(queryKey, terms) {
+      viewer.lastTextQuery = queryKey;
+      viewer.searchTerms = terms;
+      viewer.textMatches = [];
+      viewer.textMatchIndex = -1;
+      viewer.activeHighlight = null;
+      document.querySelectorAll('.find-hit-layer').forEach(layer => layer.remove());
+      el('viewerRailTicks').replaceChildren();
+      el('viewerSearchSummary').disabled = true;
+      el('viewerFindPrev').disabled = true;
+      el('viewerFindNext').disabled = true;
+    }
+
+    // Searches every spec in the sidebar filters one at a time, keeping at most one extra PDF open.
+    // Cancelled by a new search, a scope or word-mode change, Esc, closing the find bar or the project.
     async function searchAllViewerDocuments(terms,queryKey) {
       const token = ++viewer.textSearchToken;
       const scopedEntries = getViewerScopedEntries();
-      viewer.lastTextQuery = queryKey;
-      viewer.searchTerms = terms;
+      viewer.pageText.clear();
+      resetViewerSearchResults(queryKey,terms);
       viewer.lastSearchScopeLabel = `${viewerScopeDetailedLabel()} · ${viewer.wordMode === 'standalone' ? 'standalone words' : 'within words'}`;
       viewer.lastSearchSpecCount = scopedEntries.length;
-      viewer.textMatches = [];
-      viewer.textMatchIndex = -1;
-      viewer.pageText.clear();
-      viewer.activeHighlight = null;
-      viewer.highlightScrollKey = '';
-      document.querySelectorAll('.viewer-highlight-layer').forEach(layer => layer.remove());
-      el('viewerSearchSummary').disabled = true;
-      el('viewerSearchSummary').textContent = 'Summary';
-      el('viewerFindPrev').disabled = true;
-      el('viewerFindNext').disabled = true;
       if (!scopedEntries.length) {
-        el('viewerFindStatus').textContent = 'No specs in scope';
+        el('viewerFindStatus').textContent = 'No specs in the filters';
         return;
       }
       setViewerSearchBusy(true);
+      showViewerSearchProgress(0,scopedEntries.length);
       try {
         for (let scopedIndex = 0; scopedIndex < scopedEntries.length; scopedIndex++) {
           if (token !== viewer.textSearchToken) return;
           const {item,index:specIndex} = scopedEntries[scopedIndex];
-          el('viewerFindStatus').textContent = `${viewer.textMatches.length.toLocaleString()} matches · ${scopedIndex + 1}/${scopedEntries.length} scoped specs`;
           let pdfDoc = null;
           let temporaryTask = null;
           try {
@@ -3596,8 +3761,8 @@
             for (let pageIndex = 0; pageIndex < pdfDoc.numPages; pageIndex++) {
               if (token !== viewer.textSearchToken) return;
               const pageData = await getViewerPageText(pdfDoc,pageIndex);
+              if (token !== viewer.textSearchToken) return;
               viewer.textMatches.push(...findViewerOccurrences(pageData,terms,specIndex,pageIndex));
-              el('viewerFindStatus').textContent = `${viewer.textMatches.length.toLocaleString()} matches · ${scopedIndex + 1}/${scopedEntries.length} scoped specs`;
               if (pageIndex % 12 === 11) await nextFrame();
             }
           } catch (error) {
@@ -3606,6 +3771,8 @@
             if (temporaryTask?.destroy) await Promise.resolve(temporaryTask.destroy()).catch(() => {});
             if (viewer.searchLoadingTask === temporaryTask) viewer.searchLoadingTask = null;
           }
+          if (token !== viewer.textSearchToken) return;
+          showViewerSearchProgress(scopedIndex + 1,scopedEntries.length);
           renderViewerNav();
           await nextFrame();
         }
@@ -3614,14 +3781,14 @@
       } catch (error) {
         failViewerTextSearch(error, token);
       } finally {
-        if (token === viewer.textSearchToken) setViewerSearchBusy(false);
+        if (token === viewer.textSearchToken && viewer.searchingAll) setViewerSearchBusy(false);
       }
     }
 
     async function getViewerPageText(pdfDoc, pageIndex) {
       const page = await pdfDoc.getPage(pageIndex + 1);
       const content = await page.getTextContent({disableNormalization:false});
-      return buildViewerPageTextData(content.items);
+      return buildViewerPageTextData(content.items,content.styles);
     }
 
     function finishViewerTextSearch(allSpecs) {
@@ -3629,7 +3796,6 @@
       renderViewerNav();
       if (!viewer.textMatches.length) {
         el('viewerFindStatus').textContent = 'No matches';
-        el('viewerSearchSummary').disabled = true;
         return;
       }
       const atOrAfterCurrent = viewer.textMatches.findIndex(match => match.specIndex > viewer.selectedIndex || match.specIndex === viewer.selectedIndex && match.pageIndex >= viewer.currentPage);
@@ -3637,7 +3803,6 @@
       el('viewerFindPrev').disabled = false;
       el('viewerFindNext').disabled = false;
       el('viewerSearchSummary').disabled = false;
-      el('viewerSearchSummary').textContent = `Summary (${viewer.textMatches.length.toLocaleString()})`;
       if (allSpecs) {
         const specCount = new Set(viewer.textMatches.map(match => match.specIndex)).size;
         toast(`${viewer.textMatches.length.toLocaleString()} occurrence${viewer.textMatches.length === 1 ? '' : 's'} across ${specCount.toLocaleString()} of ${viewer.lastSearchSpecCount.toLocaleString()} searched specs.`, 4300);
@@ -3653,7 +3818,7 @@
     }
 
     function stepViewerTextMatch(direction) {
-      if (!viewer.textMatches.length) return searchViewerDocument();
+      if (!viewer.textMatches.length) return searchViewerDocument(direction);
       viewer.textMatchIndex = (viewer.textMatchIndex + direction + viewer.textMatches.length) % viewer.textMatches.length;
       goToViewerTextMatch();
     }
@@ -3663,26 +3828,27 @@
       if (!match) return;
       const previous = viewer.activeHighlight;
       viewer.activeHighlight = match;
-      viewer.highlightScrollKey = '';
+      el('viewerFindStatus').textContent = `${(viewer.textMatchIndex + 1).toLocaleString()} of ${viewer.textMatches.length.toLocaleString()}`;
       const specChanged = match.specIndex !== viewer.selectedIndex;
       if (specChanged) {
         await selectViewerSpec(match.specIndex, {preserveSearch:true,targetPage:match.pageIndex});
+        // A later step (or a new search) took over while this spec was opening.
+        if (viewer.activeHighlight !== match) return;
       } else if (viewer.host) {
         viewer.host.currentPage = match.pageIndex + 1;
       }
       if (match.specIndex === viewer.selectedIndex && viewer.pageCount) {
-        await refreshViewerHighlights(match.pageIndex);
-        // A fresh result set (or a new spec) draws every hit page once; stepping only restyles the
-        // previous active page. Pages pdf.js renders later draw themselves on pagerendered.
-        const freshDraw = !previous || previous.specIndex !== viewer.selectedIndex || specChanged;
-        const otherPages = freshDraw
-          ? new Set(viewer.textMatches.filter(value => value.specIndex === viewer.selectedIndex).map(value => value.pageIndex))
-          : new Set([previous.pageIndex]);
-        otherPages.delete(match.pageIndex);
-        for (const pageIndex of otherPages) await refreshViewerHighlights(pageIndex);
+        // A fresh result set (or a new spec) draws every hit page; stepping only restyles the
+        // previous and the new current page. Pages pdf.js re-renders later redraw on pagerendered.
+        if (!previous || previous.specIndex !== match.specIndex || specChanged) {
+          drawViewerFindHits();
+        } else {
+          refreshViewerHighlights(previous.pageIndex);
+          if (previous.pageIndex !== match.pageIndex) refreshViewerHighlights(match.pageIndex);
+        }
+        scrollViewerHitIntoView(match);
       }
-      const item = viewer.items[match.specIndex];
-      el('viewerFindStatus').textContent = `${viewer.textMatchIndex + 1} of ${viewer.textMatches.length} · ${match.term}`;
+      scheduleViewerRailTicks();
       if (!el('viewerSearchSummaryModal').hidden) renderViewerSearchSummary();
     }
 
@@ -4238,9 +4404,9 @@
       viewer.lastSearchScopeLabel=''; viewer.lastSearchSpecCount=0;
       el('matchSearch').value=''; el('exceptionSearch').value=''; el('viewerSearch').value=''; el('viewerDocSearch').value='';
       viewer.navOrder=[]; viewer.navDivisions=[]; viewer.stickyDivisionKey=''; viewer.titleWidths.clear();
-      el('viewerSearchAll').checked=viewer.searchAll; closeBarPopover(); updateViewerScopeUi(); renderViewerStatusBar();
+      syncFindScopeUi(); closeBarPopover(); updateViewerScopeUi(); renderViewerStatusBar();
       el('viewerScopeModeAnd').checked=viewer.scopeMode === 'and'; el('viewerScopeModeOr').checked=viewer.scopeMode === 'or';
-      el('viewerWordModeStandalone').checked=viewer.wordMode === 'standalone'; el('viewerWordModeAnywhere').checked=viewer.wordMode !== 'standalone';
+      el('viewerWordModeStandalone').checked=viewer.wordMode === 'standalone'; el('viewerWordModeAnywhere').checked=viewer.wordMode !== 'standalone'; el('findOptionsToggle').dataset.wordMode=viewer.wordMode;
       ['statIndex','statMatched','statMissing','statExtra','statSkipped'].forEach(id => el(id).textContent='0');
       el('indexFileName').textContent='—'; el('divisionSummary').textContent='—';
       el('divisionList').innerHTML='<div class="empty">Reading package…</div>';

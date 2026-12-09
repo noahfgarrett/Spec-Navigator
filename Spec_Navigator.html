@@ -3167,20 +3167,43 @@
     .sidebar-resizer:hover, .sidebar-resizer:focus-visible, .sidebar-resizer.dragging { background:linear-gradient(90deg, transparent 2px, var(--accent) 2px, var(--accent) 4px, transparent 4px); }
     #viewerApp.sidebar-collapsed .viewer-sidebar, #viewerApp.sidebar-collapsed .sidebar-resizer { display:none; }
     .viewer-main { flex:1; min-width:0; min-height:0; overflow:hidden; display:flex; flex-direction:column; }
-    .viewer-meta { min-height:48px; display:flex; align-items:center; gap:13px; padding:6px 12px 6px 10px; background:var(--hover); border-bottom:1px solid var(--line); color:var(--muted); font-size:10px; overflow:hidden; }
-    .viewer-meta[hidden] { display:none; }
-    .viewer-find { flex:1 1 auto; min-width:0; display:flex; align-items:center; gap:5px; }
-    .viewer-find input[type="search"] { flex:1 1 300px; min-width:180px; max-width:520px; height:34px; border:1px solid var(--line); border-radius:8px; background:var(--ctl); color:var(--ink); padding:0 9px; outline:none; font-size:11px; }
-    .viewer-find .viewer-tool { height:34px; min-height:34px; padding:0 8px; font-size:11px; }
-    .viewer-find-status { min-width:124px; max-width:190px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-weight:720; color:var(--muted); }
-    .viewer-summary-button { color:var(--accent); border-color:var(--tint-line) !important; }
-    .viewer-search-scope { height:32px; display:inline-flex; align-items:center; gap:6px; padding:0 8px; border:1px solid var(--line); border-radius:8px; background:var(--ctl); color:var(--ink); font-size:10px; font-weight:730; white-space:nowrap; cursor:pointer; }
-    .viewer-search-scope input { width:14px; height:14px; margin:0; accent-color:var(--accent); }
-    .viewer-scope-mode-options { display:inline-flex; padding:2px; border:1px solid var(--line); border-radius:8px; background:var(--hover); }
-    .viewer-scope-mode-option { position:relative; display:inline-flex; align-items:center; border-radius:6px; color:var(--muted); cursor:pointer; white-space:nowrap; }
-    .viewer-scope-mode-option input { position:absolute; opacity:0; pointer-events:none; }
-    .viewer-scope-mode-option span { display:block; padding:4px 7px; border-radius:6px; }
-    .viewer-scope-mode-option input:checked + span { color:#fff; background:var(--accent-fill); }
+    .find-bar { position:absolute; top:12px; right:12px; z-index:8; max-width:calc(100% - 24px); display:flex; align-items:center; gap:4px; padding:4px; border:1px solid var(--line); border-radius:9px; background:var(--side); box-shadow:var(--shadow); font-family:var(--font-sans); }
+    .find-bar[hidden] { display:none; }
+    .find-field { flex:0 1 170px; min-width:96px; height:28px; display:flex; align-items:center; gap:7px; padding:0 3px 0 8px; border:1px solid var(--tint-line); border-radius:6px; background:var(--bg); color:var(--faint); }
+    .find-field > svg { flex:none; width:13px; height:13px; }
+    .find-field input { flex:1; min-width:0; height:100%; padding:0; border:0; outline:none; background:transparent; color:var(--ink); font:12.5px var(--font-sans); }
+    .find-field input::-webkit-search-cancel-button { display:none; }
+    .find-field input::placeholder { color:var(--faint); }
+    .find-field:focus-within { border-color:var(--accent); }
+    .find-count { flex:none; max-width:150px; padding:0 6px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--muted); font:11.5px var(--font-mono); }
+    .find-count:empty { display:none; }
+    .find-count.busy { color:var(--accent); }
+    .find-icon { flex:none; width:26px; height:26px; padding:0; border:0; border-radius:6px; display:grid; place-items:center; background:transparent; color:var(--muted); }
+    .find-icon svg { width:14px; height:14px; }
+    .find-icon:hover:not(:disabled) { background:var(--hover); color:var(--ink); }
+    .find-icon:disabled { opacity:.38; cursor:default; }
+    .find-options-toggle { width:22px; height:22px; border-radius:5px; color:var(--faint); font:600 11px var(--font-sans); letter-spacing:-.02em; }
+    .find-options-toggle[data-word-mode="standalone"], .find-options-toggle[aria-expanded="true"] { background:var(--tint); color:var(--accent); }
+    .find-seg { flex:none; height:26px; display:flex; padding:2px; border-radius:6px; background:var(--bg); }
+    .find-seg button { padding:0 8px; border:0; border-radius:4px; background:transparent; color:var(--muted); font:11.5px var(--font-sans); white-space:nowrap; }
+    .find-seg button:hover { color:var(--ink); }
+    .find-seg button[aria-checked="true"] { background:var(--ctl); color:var(--ink); }
+    .find-text { flex:none; height:26px; padding:0 9px; border:0; border-radius:6px; background:var(--ctl); color:var(--ink); font:11.5px var(--font-sans); white-space:nowrap; }
+    .find-text:hover:not(:disabled) { background:var(--hover); }
+    .find-text:disabled { opacity:.42; cursor:default; }
+    .find-bar button:focus-visible { outline:2px solid var(--accent); outline-offset:-2px; }
+    :root[data-theme="light"] .find-bar { background:var(--bg); }
+    :root[data-theme="light"] .find-seg { background:var(--chrome); }
+    :root[data-theme="light"] .find-seg button[aria-checked="true"], :root[data-theme="light"] .find-text { box-shadow:inset 0 0 0 1px var(--line); }
+    .find-options { min-width:250px; }
+    .find-option { display:flex; align-items:flex-start; gap:9px; padding:7px 10px; border-radius:6px; cursor:pointer; }
+    .find-option:hover { background:var(--hover); }
+    .find-option input { margin:2px 0 0; accent-color:var(--accent); }
+    .find-option small { display:block; margin-top:1px; color:var(--faint); font-size:11px; }
+    .find-options-hint { padding:6px 10px 7px; color:var(--muted); font-size:11.5px; line-height:1.45; }
+    .find-options-hint kbd, .find-options-hint code { white-space:nowrap; padding:0 4px; border-radius:4px; background:var(--hover); color:var(--ink); font:11px var(--font-mono); }
+    .search-progress { position:absolute; left:0; bottom:-1px; z-index:1; width:0; height:2px; border-radius:0 2px 2px 0; background:linear-gradient(90deg, transparent, var(--accent)); pointer-events:none; transition:width .18s ease-out; }
+    .search-progress[hidden] { display:none; }
     .status-bar { flex:none; height:26px; display:flex; align-items:center; gap:16px; padding:0 12px; background:var(--chrome); border-top:1px solid var(--line); color:var(--faint); font-size:11.5px; white-space:nowrap; overflow:hidden; }
     .status-sync { flex:none; color:var(--muted); }
     .status-sync:empty, .status-notice:empty { display:none; }
@@ -3199,31 +3222,37 @@
     .zoom-hud { position:absolute; left:50%; bottom:22px; transform:translateX(-50%); z-index:5; padding:5px 12px; border-radius:999px; background:var(--chrome); color:var(--ink); border:1px solid var(--line); font:12px var(--font-mono); opacity:0; pointer-events:none; transition:opacity .18s ease; }
     .zoom-hud.visible { opacity:.92; }
     .viewer-document-area { flex:1; min-width:0; min-height:0; position:relative; overflow:hidden; background:var(--doc); }
-    .viewer-viewport { position:absolute; inset:0 18px 0 0; overflow-y:scroll; overflow-x:auto; overscroll-behavior:contain; background:var(--doc); scrollbar-gutter:stable; scrollbar-color:var(--faint) var(--line); scrollbar-width:thin; }
+    .viewer-viewport { position:absolute; inset:0 14px 0 0; overflow-y:scroll; overflow-x:auto; overscroll-behavior:contain; background:var(--doc); scrollbar-gutter:stable; scrollbar-color:var(--faint) var(--line); scrollbar-width:thin; }
     .viewer-viewport::-webkit-scrollbar { width:10px; height:12px; }
     .viewer-viewport::-webkit-scrollbar-track { background:var(--line); }
     .viewer-viewport::-webkit-scrollbar-thumb { min-height:48px; background:var(--faint); border:2px solid var(--line); border-radius:999px; }
     .viewer-viewport::-webkit-scrollbar-thumb:hover { background:var(--muted); }
-    .viewer-scroll-rail { position:absolute; z-index:6; top:5px; right:3px; bottom:5px; width:12px; border-radius:999px; background:var(--line); box-shadow:inset 0 0 0 1px rgba(23,33,35,.20); cursor:pointer; touch-action:none; }
-    .viewer-scroll-thumb { position:absolute; left:2px; right:2px; top:0; min-height:42px; border-radius:999px; background:var(--muted); box-shadow:0 1px 3px rgba(0,0,0,.32); }
-    .viewer-scroll-thumb:hover, .viewer-scroll-rail.dragging .viewer-scroll-thumb { background:var(--accent); }
+    .viewer-scroll-rail { position:absolute; z-index:6; top:8px; right:4px; bottom:8px; width:6px; border-radius:3px; background:color-mix(in srgb, var(--ink) 5%, transparent); cursor:pointer; touch-action:none; }
+    .viewer-scroll-rail::before { content:""; position:absolute; inset:-8px -4px; }
+    .viewer-scroll-rail:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+    .viewer-scroll-thumb { position:absolute; left:0; right:0; top:0; min-height:42px; border-radius:3px; background:color-mix(in srgb, var(--ink) 22%, transparent); }
+    .viewer-scroll-rail:hover .viewer-scroll-thumb, .viewer-scroll-rail.dragging .viewer-scroll-thumb { background:color-mix(in srgb, var(--ink) 38%, transparent); }
+    .rail-ticks { position:absolute; inset:0; pointer-events:none; }
+    .rail-tick { position:absolute; left:-1px; right:-1px; height:2px; margin-top:-1px; background:color-mix(in srgb, var(--hit-current) 72%, transparent); }
+    .rail-tick.current { z-index:1; height:3px; margin-top:-1.5px; background:var(--hit-current); box-shadow:0 0 0 1px var(--doc); }
     .viewer-spec-list::-webkit-scrollbar { width:12px; }
     .viewer-spec-list::-webkit-scrollbar-track { background:var(--line); }
     .viewer-spec-list::-webkit-scrollbar-thumb { background:var(--faint); border:3px solid var(--line); border-radius:999px; }
     .viewer-pages { padding:12px 0; }
-    .viewer-user-highlight-layer, .viewer-highlight-layer { position:absolute; inset:0; overflow:hidden; }
+    .viewer-user-highlight-layer { position:absolute; inset:0; overflow:hidden; }
     .viewer-user-highlight-layer { pointer-events:none; z-index:3; }
     #viewerApp.highlight-mode .viewer-user-highlight { pointer-events:none; }
     .viewer-user-highlight { position:absolute; border-radius:2px; background:rgba(255,219,52,.52); mix-blend-mode:multiply; box-shadow:inset 0 -1px 0 rgba(172,117,0,.28); pointer-events:auto; cursor:pointer; }
-    .viewer-highlight-layer { pointer-events:none; z-index:1; }
-    .viewer-highlight { position:absolute; min-width:4px; border-radius:2px; background:var(--hit); border:1px solid var(--hit-current); box-shadow:0 0 0 1px rgba(255,255,255,.28), 0 1px 4px rgba(92,61,0,.22); mix-blend-mode:multiply; animation:viewer-highlight-in .26s ease-out; }
-    .viewer-highlight.active { background:var(--hit-current); border-color:var(--hit-current); mix-blend-mode:multiply; }
+    /* Above the canvas, below the text layer (z-index 2) so selection still works; pages are always white. */
+    .find-hit-layer { position:absolute; inset:0; z-index:1; overflow:hidden; pointer-events:none; mix-blend-mode:multiply; }
+    .find-hit { position:absolute; border-radius:1px; background:var(--hit); }
+    .find-hit.current { background:var(--hit-current); box-shadow:0 0 0 1.5px var(--hit-current); }
+    #viewerApp.find-closed .find-hit-layer, #viewerApp.find-closed .rail-ticks { display:none; }
     #viewerViewport .pdfViewer .page { left:var(--page-align-x, 0px); }
     #viewerViewport .textLayer { z-index:2; }
     #viewerViewport .textLayer ::selection { background:var(--tint-line); }
     .hiddenCanvasElement { position:absolute; top:0; left:0; width:0; height:0; display:none; }
-    @keyframes viewer-highlight-in { from { opacity:.15; transform:scaleY(.6); } to { opacity:1; transform:scaleY(1); } }
-    .viewer-loading, .spec-open-error { position:absolute; inset:0 18px 0 0; display:grid; place-items:center; padding:30px; text-align:center; color:var(--muted); background:var(--doc); z-index:2; }
+    .viewer-loading, .spec-open-error { position:absolute; inset:0 14px 0 0; display:grid; place-items:center; padding:30px; text-align:center; color:var(--muted); background:var(--doc); z-index:2; }
     .viewer-loading[hidden], .spec-open-error[hidden] { display:none; }
     .viewer-loading strong, .spec-open-error strong { display:block; color:var(--ink); font-size:17px; margin-bottom:6px; }
     .spec-open-error-card { max-width:min(640px, 100%); display:grid; gap:8px; justify-items:center; }
@@ -3272,9 +3301,6 @@
       .exception-row { grid-template-columns: 110px 1fr; }
       .status-pill { grid-column: 2; }
       .spec-table th:nth-child(4), .spec-table td:nth-child(4), .spec-table th:nth-child(6), .spec-table td:nth-child(6) { display:none; }
-      .viewer-find { width:100%; flex-wrap:wrap; }
-      .viewer-find input[type="search"] { flex:1; width:auto; min-width:190px; }
-      .viewer-find-status { display:none; }
     }
     @media (max-width: 899px) {
       .viewer-sidebar, #viewerApp.sidebar-collapsed .viewer-sidebar { display:none; position:absolute; top:0; bottom:0; left:0; width:min(var(--sidebar-width), 88vw); box-shadow:12px 0 40px rgba(0,0,0,.32); z-index:7; }
@@ -3316,9 +3342,10 @@
       </div>
       <label class="bar-group bar-page" title="Go to page"><input id="viewerPageInput" type="number" min="1" value="1" aria-label="Go to page"><span class="bar-page-total">/ <span id="viewerPageCount">0</span></span></label>
       <span class="bar-sep" aria-hidden="true"></span>
-      <button id="findToggle" class="bar-icon" type="button" aria-controls="viewerFindRow" aria-expanded="false" aria-label="Find in specs" title="Find (Ctrl+F)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg></button>
+      <button id="findToggle" class="bar-icon" type="button" aria-controls="findBar" aria-expanded="false" aria-label="Find in specs" title="Find (Ctrl+F)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg></button>
       <button id="moreMenuButton" class="bar-icon" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="moreMenu" aria-label="More" title="More"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="12" r="1.2"/><circle cx="12" cy="6" r="1.2"/><circle cx="12" cy="18" r="1.2"/></svg></button>
     </div>
+    <div id="searchProgress" class="search-progress" role="progressbar" aria-label="Searching all specs" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" hidden></div>
     <div class="window-controls" id="windowControls" hidden>
       <button id="windowMinimize" class="window-control" type="button" aria-label="Minimize"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M0 5.5h10"/></svg></button>
       <button id="windowMaximize" class="window-control" type="button" aria-label="Maximize"><svg viewBox="0 0 10 10" aria-hidden="true"><rect x=".5" y=".5" width="9" height="9"/></svg></button>
@@ -3353,6 +3380,13 @@
     </div>
     <div id="facetOptions" class="facet-options"></div>
     <div class="facet-foot"><button id="facetClear" class="facet-clear" type="button">Clear all filters</button></div>
+  </div>
+  <div id="findOptions" class="bar-menu find-options" role="dialog" aria-label="Match options" hidden>
+    <div class="bar-menu-label">Match</div>
+    <label class="find-option"><input id="viewerWordModeAnywhere" type="radio" name="viewerWordMode" value="anywhere" data-viewer-word-mode checked><span>Within words<small>“rod” also finds “produce”</small></span></label>
+    <label class="find-option"><input id="viewerWordModeStandalone" type="radio" name="viewerWordMode" value="standalone" data-viewer-word-mode><span>Whole words only<small>“rod” finds only “rod”</small></span></label>
+    <div class="bar-menu-sep" role="separator"></div>
+    <div class="find-options-hint">Separate several terms with <kbd>;</kbd> for example <code>Type MC; THHN</code></div>
   </div>
   <div id="viewerZoomPopover" class="zoom-popover" role="menu" aria-label="Zoom presets" hidden></div>
   <section id="welcomeScreen" aria-label="Spec Navigator start">
@@ -3507,7 +3541,7 @@
     <div class="dialog-foot"><button id="doneDialog" class="btn primary" type="button">Done</button></div>
   </dialog>
 
-  <main id="viewerApp" aria-labelledby="viewerCurrentTitle">
+  <main id="viewerApp" class="find-closed" aria-labelledby="viewerCurrentTitle">
     <div class="viewer-app">
       <div class="viewer-body">
         <aside id="viewerSidebar" class="viewer-sidebar" aria-label="Specifications">
@@ -3528,21 +3562,18 @@
         </aside>
         <div id="sidebarResizer" class="sidebar-resizer" role="separator" aria-orientation="vertical" aria-controls="viewerSidebar" aria-label="Resize specification list" aria-valuemin="240" aria-valuemax="420" aria-valuenow="322" tabindex="0"></div>
         <section class="viewer-main" aria-label="Specification document">
-          <div id="viewerFindRow" class="viewer-meta" hidden>
-            <div class="viewer-find">
-              <input id="viewerDocSearch" type="search" placeholder="Find text… Use ; for multiple terms" aria-label="Find one or more values in the current specification">
-              <label class="viewer-search-scope" title="Search every spec in the sidebar filters sequentially"><input id="viewerSearchAll" type="checkbox" data-viewer-search-all>All specs</label>
-              <span class="viewer-scope-mode-options" role="radiogroup" aria-label="Word matching mode"><label class="viewer-scope-mode-option" title="Match text even when it appears inside a longer word"><input id="viewerWordModeAnywhere" type="radio" name="viewerWordMode" value="anywhere" data-viewer-word-mode checked><span>Within words</span></label><label class="viewer-scope-mode-option" title="Match only standalone words or phrases"><input id="viewerWordModeStandalone" type="radio" name="viewerWordMode" value="standalone" data-viewer-word-mode><span>Standalone</span></label></span>
-              <button id="viewerFind" class="viewer-tool" type="button">Find</button>
-              <button id="viewerFindPrev" class="viewer-tool" type="button" aria-label="Previous text match" disabled>↑</button>
-              <button id="viewerFindNext" class="viewer-tool" type="button" aria-label="Next text match" disabled>↓</button>
-              <button id="viewerSearchSummary" class="viewer-tool viewer-summary-button" type="button" title="Show every occurrence with sentence context" disabled>Summary</button>
-              <span id="viewerFindStatus" class="viewer-find-status" role="status" aria-live="polite">—</span>
-            </div>
-          </div>
           <div class="viewer-document-area">
             <div id="viewerViewport" class="viewer-viewport">
               <div id="viewerPages" class="pdfViewer viewer-pages"></div>
+            </div>
+            <div id="findBar" class="find-bar" role="search" aria-label="Find in specs" hidden>
+              <div class="find-field"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg><input id="viewerDocSearch" type="search" placeholder="Find in this spec" aria-label="Find text in the current specification" autocomplete="off" spellcheck="false"><button id="findOptionsToggle" class="find-icon find-options-toggle" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="findOptions" aria-label="Match options" title="Match options" data-word-mode="anywhere">Aa</button></div>
+              <span id="viewerFindStatus" class="find-count" role="status" aria-live="polite"></span>
+              <button id="viewerFindPrev" class="find-icon" type="button" aria-label="Previous match" title="Previous match (Shift+Enter)" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m6 14.5 6-6 6 6"/></svg></button>
+              <button id="viewerFindNext" class="find-icon" type="button" aria-label="Next match" title="Next match (Enter)" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m6 9.5 6 6 6-6"/></svg></button>
+              <div id="findScope" class="find-seg" role="radiogroup" aria-label="Search scope"><button type="button" role="radio" aria-checked="true" data-find-scope="spec" title="Search the open spec">This spec</button><button type="button" role="radio" aria-checked="false" data-find-scope="all" title="Search every spec in the sidebar filters, one at a time">All specs</button></div>
+              <button id="viewerSearchSummary" class="find-text" type="button" title="Show every occurrence with sentence context" disabled>Summary</button>
+              <button id="findClose" class="find-icon" type="button" aria-label="Close find" title="Close (Esc)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m7 7 10 10M17 7 7 17"/></svg></button>
             </div>
             <div id="zoomHud" class="zoom-hud" role="status" aria-live="polite" aria-atomic="true">100%</div>
             <div id="viewerLoading" class="viewer-loading"><div><strong>Choose a specification</strong>Use the searchable contents to start browsing.</div></div>
@@ -3555,7 +3586,7 @@
                 <button id="specOpenErrorCopy" class="viewer-tool" type="button">Copy path</button>
               </div>
             </div>
-            <div id="viewerScrollRail" class="viewer-scroll-rail" role="scrollbar" aria-label="Document scroll position" aria-controls="viewerViewport" aria-orientation="vertical" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" tabindex="0"><div id="viewerScrollThumb" class="viewer-scroll-thumb"></div></div>
+            <div id="viewerScrollRail" class="viewer-scroll-rail" role="scrollbar" aria-label="Document scroll position" aria-controls="viewerViewport" aria-orientation="vertical" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" tabindex="0"><div id="viewerScrollThumb" class="viewer-scroll-thumb"></div><div id="viewerRailTicks" class="rail-ticks" aria-hidden="true"></div></div>
           </div>
         </section>
         <div id="viewerSearchSummaryModal" class="search-summary-modal" role="dialog" aria-modal="true" aria-labelledby="viewerSearchSummaryTitle" hidden>
@@ -4051,7 +4082,7 @@ startxref
 `),B+=1);for(let{data:d}of C)d!==null&&h.push(d);await(I?Px(A,B,C,l,h):Tx(A,B,C,l,h));let E=h.reduce((d,m)=>d+m.length,e.length),f=new Uint8Array(E);f.set(e);let u=e.length;for(let d of h)cu(d,u,f),u+=d.length;return f}var XQ=class{constructor(A){this._msgHandler=A,this._contentLength=null,this._fullRequestReader=null,this._rangeRequestReaders=[]}getFullReader(){return ze(!this._fullRequestReader,"PDFWorkerStream.getFullReader can only be called once."),this._fullRequestReader=new zQ(this._msgHandler),this._fullRequestReader}getRangeReader(A,t){let i=new _Q(A,t,this._msgHandler);return this._rangeRequestReaders.push(i),i}cancelAllRequests(A){this._fullRequestReader?.cancel(A);for(let t of this._rangeRequestReaders.slice(0))t.cancel(A)}},zQ=class{constructor(A){this._msgHandler=A,this.onProgress=null,this._contentLength=null,this._isRangeSupported=!1,this._isStreamingSupported=!1;let t=this._msgHandler.sendWithStream("GetReader");this._reader=t.getReader(),this._headersReady=this._msgHandler.sendWithPromise("ReaderHeadersReady").then(i=>{this._isStreamingSupported=i.isStreamingSupported,this._isRangeSupported=i.isRangeSupported,this._contentLength=i.contentLength})}get headersReady(){return this._headersReady}get contentLength(){return this._contentLength}get isStreamingSupported(){return this._isStreamingSupported}get isRangeSupported(){return this._isRangeSupported}async read(){let{value:A,done:t}=await this._reader.read();return t?{value:void 0,done:!0}:{value:A.buffer,done:!1}}cancel(A){this._reader.cancel(A)}},_Q=class{constructor(A,t,i){this._msgHandler=i,this.onProgress=null;let a=this._msgHandler.sendWithStream("GetRangeReader",{begin:A,end:t});this._reader=a.getReader()}get isStreamingSupported(){return!1}async read(){let{value:A,done:t}=await this._reader.read();return t?{value:void 0,done:!0}:{value:A.buffer,done:!1}}cancel(A){this._reader.cancel(A)}},hi=class{constructor(A){this.name=A,this.terminated=!1,this._capability=Promise.withResolvers()}get finished(){return this._capability.promise}finish(){this._capability.resolve()}terminate(){this.terminated=!0}ensureNotTerminated(){if(this.terminated)throw new Error("Worker task was terminated")}},u1=class u1{static setup(A,t){let i=!1;A.on("test",a=>{i||(i=!0,A.send("test",a instanceof Uint8Array))}),A.on("configure",a=>{Xu(a.verbosity)}),A.on("GetDocRequest",a=>this.createDocumentHandler(a,t))}static createDocumentHandler(A,t){let i,a=!1,s=null,n=new Set,r=zu(),{docId:o,apiVersion:g}=A,c="4.10.38";if(g!==c)throw new Error(`The API version "${g}" does not match the Worker version "${c}".`);let I=[];for(let d in[])I.push(d);if(I.length)throw new Error("The `Array.prototype` contains unexpected enumerable properties: "+I.join(", ")+"; thus breaking e.g. `for...in` iteration of `Array`s.");let l=o+"_worker",h=new co(l,o,t);function C(){if(a)throw new Error("Worker was terminated")}function B(d){n.add(d)}function Q(d){d.finish(),n.delete(d)}async function E(d){await i.ensureDoc("checkHeader"),await i.ensureDoc("parseStartXRef"),await i.ensureDoc("parse",[d]),await i.ensureDoc("checkFirstPage",[d]),await i.ensureDoc("checkLastPage",[d]);let m=await i.ensureDoc("isPureXfa");if(m){let D=new hi("loadXfaFonts");B(D),await Promise.all([i.loadXfaFonts(h,D).catch(y=>{}).then(()=>Q(D)),i.loadXfaImages()])}let[x,p]=await Promise.all([i.ensureDoc("numPages"),i.ensureDoc("fingerprints")]),w=m?await i.ensureDoc("htmlForXfa"):null;return{numPages:x,fingerprints:p,htmlForXfa:w}}async function f({data:d,password:m,disableAutoFetch:x,rangeChunkSize:p,length:w,docBaseUrl:D,enableXfa:y,evaluatorOptions:N}){let v={source:null,disableAutoFetch:x,docBaseUrl:D,docId:o,enableXfa:y,evaluatorOptions:N,handler:h,length:w,password:m,rangeChunkSize:p};if(d)return v.source=d,new go(v);let L=new XQ(h),V=L.getFullReader(),sA=Promise.withResolvers(),U,F=[],AA=0;return V.headersReady.then(function(){if(V.isRangeSupported){v.source=L,v.length=V.contentLength,v.disableAutoFetch||=V.isStreamingSupported,U=new jQ(v);for(let _ of F)U.sendProgressiveData(_);F=[],sA.resolve(U),s=null}}).catch(function(_){sA.reject(_),s=null}),new Promise(function(_,IA){let fA=function({value:pA,done:xA}){try{if(C(),xA){if(!U){let R=jE(F);F=[],w&&R.length!==w&&k("reported HTTP length is different from actual"),v.source=R,U=new go(v),sA.resolve(U)}s=null;return}AA+=pA.byteLength,V.isStreamingSupported||h.send("DocProgress",{loaded:AA,total:Math.max(AA,V.contentLength||0)}),U?U.sendProgressiveData(pA):F.push(pA),V.read().then(fA,IA)}catch(R){IA(R)}};V.read().then(fA,IA)}).catch(function(_){sA.reject(_),s=null}),s=_=>{L.cancelAllRequests(_)},sA.promise}function u(d){function m(w){C(),h.send("GetDoc",{pdfInfo:w})}function x(w){if(C(),w instanceof wa){let D=new hi(`PasswordException: response ${w.code}`);B(D),h.sendWithPromise("PasswordRequest",w).then(function({password:y}){Q(D),i.updatePassword(y),p()}).catch(function(){Q(D),h.send("DocException",w)})}else h.send("DocException",ut(w))}function p(){C(),E(!1).then(m,function(w){if(C(),!(w instanceof Wi)){x(w);return}i.requestLoadedStream().then(function(){C(),E(!0).then(m,x)})})}C(),f(d).then(function(w){if(a)throw w.terminate(new Ge("Worker was terminated.")),new Error("Worker was terminated");i=w,i.requestLoadedStream(!0).then(D=>{h.send("DataLoaded",{length:D.bytes.byteLength})})}).then(p,x)}return h.on("GetPage",function(d){return i.getPage(d.pageIndex).then(function(m){return Promise.all([i.ensure(m,"rotate"),i.ensure(m,"ref"),i.ensure(m,"userUnit"),i.ensure(m,"view")]).then(function([x,p,w,D]){return{rotate:x,ref:p,refStr:p?.toString()??null,userUnit:w,view:D}})})}),h.on("GetPageIndex",function(d){let m=cA.get(d.num,d.gen);return i.ensureCatalog("getPageIndex",[m])}),h.on("GetDestinations",function(d){return i.ensureCatalog("destinations")}),h.on("GetDestination",function(d){return i.ensureCatalog("getDestination",[d.id])}),h.on("GetPageLabels",function(d){return i.ensureCatalog("pageLabels")}),h.on("GetPageLayout",function(d){return i.ensureCatalog("pageLayout")}),h.on("GetPageMode",function(d){return i.ensureCatalog("pageMode")}),h.on("GetViewerPreferences",function(d){return i.ensureCatalog("viewerPreferences")}),h.on("GetOpenAction",function(d){return i.ensureCatalog("openAction")}),h.on("GetAttachments",function(d){return i.ensureCatalog("attachments")}),h.on("GetDocJSActions",function(d){return i.ensureCatalog("jsActions")}),h.on("GetPageJSActions",function({pageIndex:d}){return i.getPage(d).then(function(m){return i.ensure(m,"jsActions")})}),h.on("GetOutline",function(d){return i.ensureCatalog("documentOutline")}),h.on("GetOptionalContentConfig",function(d){return i.ensureCatalog("optionalContentConfig")}),h.on("GetPermissions",function(d){return i.ensureCatalog("permissions")}),h.on("GetMetadata",function(d){return Promise.all([i.ensureDoc("documentInfo"),i.ensureCatalog("metadata")])}),h.on("GetMarkInfo",function(d){return i.ensureCatalog("markInfo")}),h.on("GetData",function(d){return i.requestLoadedStream().then(function(m){return m.bytes})}),h.on("GetAnnotations",function({pageIndex:d,intent:m}){return i.getPage(d).then(function(x){let p=new hi(`GetAnnotations: page ${d}`);return B(p),x.getAnnotationsData(h,p,m).then(w=>(Q(p),w),w=>{throw Q(p),w})})}),h.on("GetFieldObjects",function(d){return i.ensureDoc("fieldObjects").then(m=>m?.allFields||null)}),h.on("HasJSActions",function(d){return i.ensureDoc("hasJSActions")}),h.on("GetCalculationOrderIds",function(d){return i.ensureDoc("calculationOrderIds")}),h.on("SaveDocument",async function({isPureXfa:d,numPages:m,annotationStorage:x,filename:p}){let w=[i.requestLoadedStream(),i.ensureCatalog("acroForm"),i.ensureCatalog("acroFormRef"),i.ensureDoc("startXRef"),i.ensureDoc("xref"),i.ensureDoc("linearization"),i.ensureCatalog("structTreeRoot")],D=new _e,y=[],N=d?null:_E(x),[v,L,V,sA,U,F,AA]=await Promise.all(w),_=U.trailer.getRaw("Root")||null,IA;if(N){AA?await AA.canUpdateStructTree({pdfManager:i,xref:U,newAnnotationsByPage:N})&&(IA=AA):await y0.canCreateStructureTree({catalogRef:_,pdfManager:i,newAnnotationsByPage:N})&&(IA=null);let j=Ai.generateImages(x.values(),U,i.evaluatorOptions.isOffscreenCanvasSupported),iA=IA===void 0?y:[];for(let[tA,q]of N)iA.push(i.getPage(tA).then(X=>{let $=new hi(`Save (editor): page ${tA}`);return B($),X.saveNewAnnotations(h,$,q,j,D).finally(function(){Q($)})}));IA===null?y.push(Promise.all(iA).then(async()=>{await y0.createStructureTree({newAnnotationsByPage:N,xref:U,catalogRef:_,pdfManager:i,changes:D})})):IA&&y.push(Promise.all(iA).then(async()=>{await IA.updateStructureTree({newAnnotationsByPage:N,pdfManager:i,changes:D})}))}if(d)y.push(i.serializeXfaData(x));else for(let j=0;j<m;j++)y.push(i.getPage(j).then(function(iA){let tA=new hi(`Save: page ${j}`);return B(tA),iA.save(h,tA,x,D).finally(function(){Q(tA)})}));let fA=await Promise.all(y),pA=null;if(d){if(pA=fA[0],!pA)return v.bytes}else if(D.size===0)return v.bytes;let xA=V&&L instanceof G&&D.values().some(j=>j.needAppearances),R=L instanceof G&&L.get("XFA")||null,Y=null,M=!1;if(Array.isArray(R)){for(let j=0,iA=R.length;j<iA;j+=2)R[j]==="datasets"&&(Y=R[j+1],M=!0);Y===null&&(Y=U.getNewTemporaryRef())}else R&&k("Unsupported XFA type.");let K=Object.create(null);if(U.trailer){let j=Object.create(null),iA=U.trailer.get("Info")||null;if(iA instanceof G)for(let[tA,q]of iA)typeof q=="string"&&(j[tA]=WA(q));K={rootRef:_,encryptRef:U.trailer.getRaw("Encrypt")||null,newRef:U.getNewTemporaryRef(),infoRef:U.trailer.getRaw("Info")||null,info:j,fileIds:U.trailer.get("ID")||null,startXRef:F?sA:U.lastXRefStreamPos??sA,filename:p}}return Wx({originalData:v.bytes,xrefInfo:K,changes:D,xref:U,hasXfa:!!R,xfaDatasetsRef:Y,hasXfaDatasetsEntry:M,needAppearances:xA,acroFormRef:V,acroForm:L,xfaData:pA,useXrefStream:VE(U.topDict,"XRef")}).finally(()=>{U.resetNewTemporaryRef()})}),h.on("GetOperatorList",function(d,m){let x=d.pageIndex;i.getPage(x).then(function(p){let w=new hi(`GetOperatorList: page ${x}`);B(w);let D=r>=r0.INFOS?Date.now():0;p.getOperatorList({handler:h,sink:m,task:w,intent:d.intent,cacheKey:d.cacheKey,annotationStorage:d.annotationStorage,modifiedIds:d.modifiedIds}).then(function(y){Q(w),D&&JA(`page=${x+1} - getOperatorList: time=${Date.now()-D}ms, len=${y.length}`),m.close()},function(y){Q(w),!w.terminated&&m.error(y)})})}),h.on("GetTextContent",function(d,m){let{pageIndex:x,includeMarkedContent:p,disableNormalization:w}=d;i.getPage(x).then(function(D){let y=new hi("GetTextContent: page "+x);B(y);let N=r>=r0.INFOS?Date.now():0;D.extractTextContent({handler:h,task:y,sink:m,includeMarkedContent:p,disableNormalization:w}).then(function(){Q(y),N&&JA(`page=${x+1} - getTextContent: time=${Date.now()-N}ms`),m.close()},function(v){Q(y),!y.terminated&&m.error(v)})})}),h.on("GetStructTree",function(d){return i.getPage(d.pageIndex).then(function(m){return i.ensure(m,"getStructTree")})}),h.on("FontFallback",function(d){return i.fontFallback(d.id,h)}),h.on("Cleanup",function(d){return i.cleanup(!0)}),h.on("Terminate",function(d){a=!0;let m=[];if(i){i.terminate(new Ge("Worker was terminated."));let x=i.cleanup();m.push(x),i=null}else g1();s?.(new Ge("Worker was terminated."));for(let x of n)m.push(x.finished),x.terminate();return Promise.all(m).then(function(){h.destroy(),h=null})}),h.on("Ready",function(d){u(A),A=null}),l}static initializeFromPort(A){let t=new co("worker","main",A);this.setup(t,A),t.send("ready",null)}};typeof window>"u"&&!Wu&&typeof self<"u"&&typeof self.postMessage=="function"&&"onmessage"in self&&u1.initializeFromPort(self);var $Q=u1;var Vx=JE.WorkerMessageHandler;return qu(Zx);})();
 </script>
   <script>/*__SPEC_NAVIGATOR_DESKTOP_BRIDGE__*/</script>
-  <script>var SpecNav=(()=>{var b=Object.defineProperty;var C=Object.getOwnPropertyDescriptor;var Z=Object.getOwnPropertyNames;var X=Object.prototype.hasOwnProperty;var k=(e,r)=>{for(var n in r)b(e,n,{get:r[n],enumerable:!0})},B=(e,r,n,i)=>{if(r&&typeof r=="object"||typeof r=="function")for(let s of Z(r))!X.call(e,s)&&s!==n&&b(e,s,{get:()=>r[s],enumerable:!(i=C(r,s))||i.enumerable});return e};var j=e=>B(b({},"__esModule",{value:!0}),e);var ie={};k(ie,{MAX_RECENT_PROJECTS:()=>le,PAGE_ALIGN_PROPERTY:()=>T,VIEWER_MAX_CANVAS_PIXELS:()=>ge,WHEEL_ZOOM_K:()=>he,ZOOM_MAX:()=>me,ZOOM_MIN:()=>de,clampZoom:()=>I,createProjectId:()=>W,createViewerHost:()=>re,deviceAlignOffset:()=>N,findRecentByPath:()=>$,formatLastOpened:()=>J,formatSpecNumber:()=>Y,migrateTheme:()=>U,removeRecentProject:()=>z,resolveTheme:()=>H,specMatchesQuery:()=>G,specNumberDigits:()=>M,stepZoom:()=>oe,upsertRecentProject:()=>q,wheelZoomFactor:()=>ne});function Y(e){return e==null?"":String(e).replace(/_/g," ").trim()}function M(e){return String(e).replace(/\D/g,"")}function G(e,r){let n=M(r);return n.length<2?!1:M(e).startsWith(n)}function U(e){return e.themeMigratedV2===!0?{...e}:{...e,theme:"dark",themeMigratedV2:!0}}function H(e,r){return e==="system"?r?"dark":"light":e==="light"?"light":"dark"}var le=10;function W(){return globalThis.crypto.randomUUID()}function q(e,r){let n=(Array.isArray(e)?e:[]).filter(i=>i&&i.projectId!==r.projectId);return[r,...n].slice(0,10)}function z(e,r){return(Array.isArray(e)?e:[]).filter(n=>n&&n.projectId!==r)}function $(e,r){return!r||!Array.isArray(e)?null:e.find(n=>n&&n.path===r)||null}var O=6e4,L=60*O;function J(e,r=Date.now()){let n=Number(e);if(!Number.isFinite(n)||n<=0)return"";let i=Math.max(0,r-n);if(i<O)return"Just now";if(i<L)return`${Math.floor(i/O)} min ago`;let s=new Date(n),u=new Date(r),h=new Date(u.getFullYear(),u.getMonth(),u.getDate()).getTime(),o=new Date(u.getFullYear(),u.getMonth(),u.getDate()-1).getTime();if(n>=h)return`${Math.floor(i/L)} hr ago`;if(n>=o)return"Yesterday";let g=s.getFullYear()===u.getFullYear()?{month:"short",day:"numeric"}:{month:"short",day:"numeric",year:"numeric"};return s.toLocaleDateString(void 0,g)}var ge=33554432,K=new Set(["pagechanging","scalechanging","pagerendered","textlayerrendered"]),Q=new Set(["page-width","page-fit","page-height","page-actual","auto"]),ee=150,T="--page-align-x",D=.01;function N(e,r){let n=Number(r)>0?Number(r):1,i=Number(e)*n;if(!Number.isFinite(i))return 0;let s=Math.ceil(i)-i;return s<D||1-s<D?0:s/n}function y(){let e=new Error("The viewer document was closed before it finished opening.");return e.name="AbortError",e}function te(){let e=globalThis.pdfjsLib,r=globalThis.pdfjsViewer;if(!e||!r?.PDFViewer)throw new Error("The built-in PDF viewer could not start.");return{lib:e,web:r}}function re({container:e,viewer:r,maxCanvasPixels:n}){let{lib:i,web:s}=te(),u=new s.EventBus,h=new s.PDFLinkService({eventBus:u,externalLinkTarget:s.LinkTarget?.BLANK}),o=new s.PDFViewer({container:e,viewer:r,eventBus:u,linkService:h,textLayerMode:1,removePageBorders:!1,maxCanvasPixels:n,annotationEditorMode:i.AnnotationEditorType?.DISABLE??-1});h.setViewer(o);let g=null,l=null,w=0,E=null,S=0;function R(){S=0;let t=o.pdfDocument?o.getPageView(o.currentPageNumber-1)?.div:null;if(!t||typeof t.getBoundingClientRect!="function"||!r?.style?.setProperty)return;let a=parseFloat(r.style.getPropertyValue(T))||0,p=parseFloat(globalThis.getComputedStyle?.(t)?.borderLeftWidth)||0,f=t.getBoundingClientRect().left+p-a,c=N(f,globalThis.devicePixelRatio);Math.abs(c-a)>1e-4&&r.style.setProperty(T,`${c}px`)}function _(){if(S)return;S=(typeof globalThis.requestAnimationFrame=="function"?globalThis.requestAnimationFrame:a=>setTimeout(a,0))(R)||1}for(let t of["pagesinit","scalechanging","pagechanging"])u.on(t,_);globalThis.addEventListener?.("resize",_),(typeof ResizeObserver=="function"?new ResizeObserver(()=>{if(!o.pdfDocument)return;let t=o.currentScaleValue;Q.has(t)&&(o.currentScaleValue=t),o.update(),_()}):null)?.observe(e);function V(t,a){return new Promise((p,f)=>{let c=P=>{u.off("pagesinit",d),E===m&&(E=null),P?f(P):p()},d=()=>c(a()?null:y()),m=()=>c(y());E=m,u.on("pagesinit",d),o.setDocument(t),h.setDocument(t,null),o.pagesPromise?.catch(P=>c(P))})}function v(){for(let t=0;t<o.pagesCount;t++)o.getPageView(t)?.destroy()}async function A(){w++;let t=E;E=null,t?.();let a=g;g=null,l=null;try{v(),o.setDocument(null),h.setDocument(null,null)}finally{a&&await a.destroy()}}async function F(t,a={}){if(!(t instanceof Uint8Array))throw new TypeError("ViewerHost.open expects a Uint8Array.");(g||o.pdfDocument)&&await A();let p=++w,f=()=>p===w,c=i.getDocument({data:t,isEvalSupported:!1,useSystemFonts:!0});g=c;let d;try{d=await c.promise}catch(P){throw g===c&&(g=null),await Promise.resolve(c.destroy()).catch(()=>{}),f()?P:y()}if(!f())throw y();l=d,await V(d,f),o.currentScaleValue=a.scale??"page-width";let m=a.page;return Number.isInteger(m)&&m>=1&&m<=d.numPages&&(o.currentPageNumber=m),{numPages:d.numPages}}function x(t){return!l||!Number.isInteger(t)||t<0?null:o.getPageView(t)||null}return{open:F,close:A,get pdfDocument(){return l},get numPages(){return l?l.numPages:0},get currentPage(){return l?o.currentPageNumber:0},set currentPage(t){!l||!Number.isInteger(t)||t<1||t>l.numPages||(o.currentPageNumber=t)},get scale(){return o.currentScale},setScale(t,a){if(l){if(Array.isArray(a)&&typeof t=="number"&&t>0){let p=e.getBoundingClientRect(),[f,c]=o.containerTopLeft;o.updateScale({scaleFactor:t/o.currentScale,origin:[a[0]-p.left+c,a[1]-p.top+f],drawingDelay:ee});return}o.currentScaleValue=t}},pageElement(t){return x(t)?.div||null},pageTextLayer(t){return x(t)?.textLayer?.div||null},pageViewport(t){return x(t)?.viewport||null},on(t,a){if(!K.has(t))throw new Error(`Unsupported viewer event: ${t}`);return u.on(t,a),()=>u.off(t,a)}}}var de=.25,me=8,he=.001;function ne(e,r,n=.001){let i=r===1?16:r===2?800:1;return Math.exp(-e*i*n)}function I(e){return Math.min(8,Math.max(.25,e))}function oe(e,r){let n=e/.25,i=r>0?Math.floor(n+1e-6)+1:Math.ceil(n-1e-6)-1;return I(i*.25)}return j(ie);})();
+  <script>var SpecNav=(()=>{var L=Object.defineProperty;var X=Object.getOwnPropertyDescriptor;var B=Object.getOwnPropertyNames;var j=Object.prototype.hasOwnProperty;var Y=(e,t)=>{for(var r in t)L(e,r,{get:t[r],enumerable:!0})},G=(e,t,r,i)=>{if(t&&typeof t=="object"||typeof t=="function")for(let c of B(t))!j.call(e,c)&&c!==r&&L(e,c,{get:()=>t[c],enumerable:!(i=X(t,c))||i.enumerable});return e};var z=e=>G(L({},"__esModule",{value:!0}),e);var fe={};Y(fe,{MAX_RECENT_PROJECTS:()=>me,PAGE_ALIGN_PROPERTY:()=>I,VIEWER_MAX_CANVAS_PIXELS:()=>Ee,WHEEL_ZOOM_K:()=>we,ZOOM_MAX:()=>Me,ZOOM_MIN:()=>be,clampZoom:()=>U,createProjectId:()=>J,createViewerHost:()=>se,deviceAlignOffset:()=>C,findRecentByPath:()=>ee,fontExtents:()=>Z,formatLastOpened:()=>te,formatSpecNumber:()=>H,migrateTheme:()=>q,occurrenceRects:()=>ae,removeRecentProject:()=>Q,resolveTheme:()=>$,specMatchesQuery:()=>W,specNumberDigits:()=>O,stepZoom:()=>le,textRangeRect:()=>k,upsertRecentProject:()=>K,wheelZoomFactor:()=>ue});function H(e){return e==null?"":String(e).replace(/_/g," ").trim()}function O(e){return String(e).replace(/\D/g,"")}function W(e,t){let r=O(t);return r.length<2?!1:O(e).startsWith(r)}function q(e){return e.themeMigratedV2===!0?{...e}:{...e,theme:"dark",themeMigratedV2:!0}}function $(e,t){return e==="system"?t?"dark":"light":e==="light"?"light":"dark"}var me=10;function J(){return globalThis.crypto.randomUUID()}function K(e,t){let r=(Array.isArray(e)?e:[]).filter(i=>i&&i.projectId!==t.projectId);return[t,...r].slice(0,10)}function Q(e,t){return(Array.isArray(e)?e:[]).filter(r=>r&&r.projectId!==t)}function ee(e,t){return!t||!Array.isArray(e)?null:e.find(r=>r&&r.path===t)||null}var F=6e4,v=60*F;function te(e,t=Date.now()){let r=Number(e);if(!Number.isFinite(r)||r<=0)return"";let i=Math.max(0,t-r);if(i<F)return"Just now";if(i<v)return`${Math.floor(i/F)} min ago`;let c=new Date(r),s=new Date(t),a=new Date(s.getFullYear(),s.getMonth(),s.getDate()).getTime(),o=new Date(s.getFullYear(),s.getMonth(),s.getDate()-1).getTime();if(r>=a)return`${Math.floor(i/v)} hr ago`;if(r>=o)return"Yesterday";let h=c.getFullYear()===s.getFullYear()?{month:"short",day:"numeric"}:{month:"short",day:"numeric",year:"numeric"};return c.toLocaleDateString(void 0,h)}var Ee=33554432,ne=new Set(["pagechanging","scalechanging","pagerendered","textlayerrendered"]),re=new Set(["page-width","page-fit","page-height","page-actual","auto"]),oe=150,I="--page-align-x",V=.01;function C(e,t){let r=Number(t)>0?Number(t):1,i=Number(e)*r;if(!Number.isFinite(i))return 0;let c=Math.ceil(i)-i;return c<V||1-c<V?0:c/r}function T(){let e=new Error("The viewer document was closed before it finished opening.");return e.name="AbortError",e}function ie(){let e=globalThis.pdfjsLib,t=globalThis.pdfjsViewer;if(!e||!t?.PDFViewer)throw new Error("The built-in PDF viewer could not start.");return{lib:e,web:t}}function se({container:e,viewer:t,maxCanvasPixels:r}){let{lib:i,web:c}=ie(),s=new c.EventBus,a=new c.PDFLinkService({eventBus:s,externalLinkTarget:c.LinkTarget?.BLANK}),o=new c.PDFViewer({container:e,viewer:t,eventBus:s,linkService:a,textLayerMode:1,removePageBorders:!1,maxCanvasPixels:r,annotationEditorMode:i.AnnotationEditorType?.DISABLE??-1});a.setViewer(o);let h=null,f=null,w=0,E=null,b=0;function _(){b=0;let n=o.pdfDocument?o.getPageView(o.currentPageNumber-1)?.div:null;if(!n||typeof n.getBoundingClientRect!="function"||!t?.style?.setProperty)return;let u=parseFloat(t.style.getPropertyValue(I))||0,m=parseFloat(globalThis.getComputedStyle?.(n)?.borderLeftWidth)||0,g=n.getBoundingClientRect().left+m-u,l=C(g,globalThis.devicePixelRatio);Math.abs(l-u)>1e-4&&t.style.setProperty(I,`${l}px`)}function S(){if(b)return;b=(typeof globalThis.requestAnimationFrame=="function"?globalThis.requestAnimationFrame:u=>setTimeout(u,0))(_)||1}for(let n of["pagesinit","scalechanging","pagechanging"])s.on(n,S);globalThis.addEventListener?.("resize",S),(typeof ResizeObserver=="function"?new ResizeObserver(()=>{if(!o.pdfDocument)return;let n=o.currentScaleValue;re.has(n)&&(o.currentScaleValue=n),o.update(),S()}):null)?.observe(e);function x(n,u){return new Promise((m,g)=>{let l=P=>{s.off("pagesinit",p),E===d&&(E=null),P?g(P):m()},p=()=>l(u()?null:T()),d=()=>l(T());E=d,s.on("pagesinit",p),o.setDocument(n),a.setDocument(n,null),o.pagesPromise?.catch(P=>l(P))})}function D(){for(let n=0;n<o.pagesCount;n++)o.getPageView(n)?.destroy()}async function A(){w++;let n=E;E=null,n?.();let u=h;h=null,f=null;try{D(),o.setDocument(null),a.setDocument(null,null)}finally{u&&await u.destroy()}}async function N(n,u={}){if(!(n instanceof Uint8Array))throw new TypeError("ViewerHost.open expects a Uint8Array.");(h||o.pdfDocument)&&await A();let m=++w,g=()=>m===w,l=i.getDocument({data:n,isEvalSupported:!1,useSystemFonts:!0});h=l;let p;try{p=await l.promise}catch(P){throw h===l&&(h=null),await Promise.resolve(l.destroy()).catch(()=>{}),g()?P:T()}if(!g())throw T();f=p,await x(p,g),o.currentScaleValue=u.scale??"page-width";let d=u.page;return Number.isInteger(d)&&d>=1&&d<=p.numPages&&(o.currentPageNumber=d),{numPages:p.numPages}}function y(n){return!f||!Number.isInteger(n)||n<0?null:o.getPageView(n)||null}return{open:N,close:A,get pdfDocument(){return f},get numPages(){return f?f.numPages:0},get currentPage(){return f?o.currentPageNumber:0},set currentPage(n){!f||!Number.isInteger(n)||n<1||n>f.numPages||(o.currentPageNumber=n)},get scale(){return o.currentScale},setScale(n,u){if(f){if(Array.isArray(u)&&typeof n=="number"&&n>0){let m=e.getBoundingClientRect(),[g,l]=o.containerTopLeft;o.updateScale({scaleFactor:n/o.currentScale,origin:[u[0]-m.left+l,u[1]-m.top+g],drawingDelay:oe});return}o.currentScaleValue=n}},pageElement(n){return y(n)?.div||null},pageTextLayer(n){return y(n)?.textLayer?.div||null},pageViewport(n){return y(n)?.viewport||null},on(n,u){if(!ne.has(n))throw new Error(`Unsupported viewer event: ${n}`);return s.on(n,u),()=>s.off(n,u)}}}function Z(e){let t=Number(e?.ascent),r=Number(e?.descent),i=t>0&&t<1.5,c=r<0&&r>-1,s=i?t:c?1+r:.8,a=c?r:s-1;return s-a>=.5?{ascent:s,descent:a}:{ascent:.8,descent:.8-1}}function k(e,t,r,i,c){let s=e?.transform;if(!Array.isArray(s)||s.length<6||!s.every(Number.isFinite))return null;let a=String(e.str??""),o=Math.max(0,Math.min(a.length,Math.floor(t))),h=Math.max(o,Math.min(a.length,Math.floor(r)));if(!a.length||h<=o)return null;let[f,w,E,b,_,S]=s,M=Math.hypot(E,b)||Number(e.height)||0;if(!(M>0))return null;let x=Number(e.width)>0?Number(e.width):M*a.length*.5,[D,A]=ce(a,o,h,i?.fontFamily,c),N=Math.hypot(f,w)||1,y=[f/N,w/N],n=Math.hypot(E,b)?[E/M,b/M]:[-y[1],y[0]],{ascent:u,descent:m}=Z(i),g=[],l=[];for(let P of[x*D,x*A])for(let R of[m*M,u*M])g.push(_+y[0]*P+n[0]*R),l.push(S+y[1]*P+n[1]*R);let p=Math.min(...g),d=Math.min(...l);return{x:p,y:d,width:Math.max(...g)-p,height:Math.max(...l)-d}}function ce(e,t,r,i,c){if(typeof c=="function"){let s=Number(c(e,i));if(s>0){let a=t?Number(c(e.slice(0,t),i)):0,o=r===e.length?s:Number(c(e.slice(0,r),i));if(Number.isFinite(a)&&Number.isFinite(o)&&o>a)return[a/s,o/s]}}return[t/e.length,r/e.length]}function ae(e,t,r,i,c){let s=[];for(let a of e||[]){if(a.end<=t)continue;if(a.start>=r)break;let o=k(a.item,Math.max(t,a.start)-a.start,Math.min(r,a.end)-a.start,i?.[a.item?.fontName],c);o&&o.width>0&&o.height>0&&s.push(o)}return s}var be=.25,Me=8,we=.001;function ue(e,t,r=.001){let i=t===1?16:t===2?800:1;return Math.exp(-e*i*r)}function U(e){return Math.min(8,Math.max(.25,e))}function le(e,t){let r=e/.25,i=t>0?Math.floor(r+1e-6)+1:Math.ceil(r-1e-6)-1;return U(i*.25)}return z(fe);})();
 </script>
   <script>
   (() => {
@@ -4100,7 +4131,8 @@ startxref
       host: null, pageCount: 0, loadToken: 0, currentPage: 0, zoom: 1, zoomPreset: 'page-width',
       navRaf: 0, workerUrl: '', resizeObserver: null,
       pageText: new Map(), textMatches: [], textMatchIndex: -1, textSearchToken: 0, lastTextQuery: '',
-      searchingAll: false, searchLoadingTask: null, activeHighlight: null, highlightScrollKey: '', searchTerms: [],
+      searchingAll: false, searchLoadingTask: null, activeHighlight: null, searchTerms: [],
+      pageMatchCache:{source:null, length:-1, specIndex:-1, pages:new Map()}, railTicksRaf:0, glyphMeasureContext:undefined, glyphMeasureFamily:'',
       searchScope: {
         divisions:new Set(preferences.viewer?.searchScope?.divisions || []), sections:new Set(preferences.viewer?.searchScope?.sections || []),
         disciplines:new Set(preferences.viewer?.searchScope?.disciplines || []), sources:new Set(preferences.viewer?.searchScope?.sources || [])
@@ -4147,9 +4179,10 @@ startxref
     syncInclusionRuleControls();
     el('reopenOnLaunch').checked = preferences.reopenOnLaunch !== false;
     renderRecentProjects();
-    el('viewerSearchAll').checked = viewer.searchAll;
+    syncFindScopeUi();
     el('viewerWordModeStandalone').checked = viewer.wordMode === 'standalone';
     el('viewerWordModeAnywhere').checked = viewer.wordMode !== 'standalone';
+    el('findOptionsToggle').dataset.wordMode = viewer.wordMode;
     el('viewerScopeModeAnd').checked = viewer.scopeMode === 'and';
     el('viewerScopeModeOr').checked = viewer.scopeMode === 'or';
     el('viewerDocSearch').value = String(preferences.viewer?.query || '');
@@ -4229,7 +4262,7 @@ startxref
     });
     window.addEventListener('blur', () => closeBarPopover());
     el('viewerCurrentTitle').addEventListener('click', revealCurrentSpecInSidebar);
-    el('findToggle').addEventListener('click', () => { if (el('viewerFindRow').hidden) showViewerFindRow(); else hideViewerFindRow(); });
+    el('findToggle').addEventListener('click', () => { if (el('findBar').hidden) showFindBar(); else hideFindBar(); });
     el('viewerSearch').addEventListener('input', buildViewerNav);
     el('viewerSearch').addEventListener('keydown', handleViewerSearchKey);
     el('viewerSpecList').addEventListener('scroll', () => { updateViewerStickyDivision(); scheduleViewerNavRender(); }, { passive:true });
@@ -4261,11 +4294,13 @@ startxref
     el('viewerPageInput').addEventListener('change', jumpToViewerPage);
     el('viewerPageInput').addEventListener('focus', event => event.target.select());
     el('viewerPageInput').addEventListener('keydown', event => { if (event.key === 'Enter') { event.preventDefault(); jumpToViewerPage(); } });
-    el('viewerFind').addEventListener('click', searchViewerDocument);
-    el('viewerDocSearch').addEventListener('keydown', event => { if (event.key === 'Enter') { event.preventDefault(); searchViewerDocument(); } });
+    el('viewerDocSearch').addEventListener('keydown', event => { if (event.key === 'Enter') { event.preventDefault(); searchViewerDocument(event.shiftKey ? -1 : 1); } });
     el('viewerDocSearch').addEventListener('search', () => { if (!el('viewerDocSearch').value) clearViewerTextSearch(); });
-    el('viewerSearchAll').addEventListener('change', changeViewerSearchScope);
-    el('viewerFindRow').addEventListener('change', changeViewerWordMode);
+    el('findScope').addEventListener('click', handleFindScopeClick);
+    el('findScope').addEventListener('keydown', handleFindScopeKey);
+    el('findOptionsToggle').addEventListener('click', () => toggleBarPopover(el('findOptions'),el('findOptionsToggle')));
+    el('findOptions').addEventListener('change', changeViewerWordMode);
+    el('findClose').addEventListener('click', () => hideFindBar(true));
     el('viewerHighlightTool').addEventListener('click', toggleViewerHighlightTool);
     el('viewerPages').addEventListener('pointerdown', beginViewerHighlightDrag);
     el('viewerPages').addEventListener('mousedown', beginViewerHighlightDrag);
@@ -4289,7 +4324,7 @@ startxref
       goToViewerTextMatch();
     });
     document.addEventListener('keydown', handleViewerShortcuts);
-    viewer.resizeObserver = typeof ResizeObserver === 'function' ? new ResizeObserver(scheduleViewerScrollRail) : null;
+    viewer.resizeObserver = typeof ResizeObserver === 'function' ? new ResizeObserver(() => { scheduleViewerScrollRail(); scheduleViewerRailTicks(); }) : null;
     viewer.resizeObserver?.observe(el('viewerViewport'));
     window.addEventListener('resize',updateViewerNavToggleUi);
     initializePersistentFolder();
@@ -4331,7 +4366,7 @@ startxref
         page:documentOpen ? viewer.currentPage : Number(viewerPreferences.page) || 0,
         scale:documentOpen ? viewer.zoomPreset || viewer.zoom : viewerPreferences.scale,
         sidebarCollapsed:viewerApp.classList.contains('sidebar-collapsed'), sidebarWidth:viewer.sidebarWidth, query:el('viewerDocSearch').value,
-        searchAll:el('viewerSearchAll').checked, wordMode:viewer.wordMode, scopeMode:viewer.scopeMode,
+        searchAll:viewer.searchAll, wordMode:viewer.wordMode, scopeMode:viewer.scopeMode,
         searchScope:Object.fromEntries(Object.entries(viewer.searchScope).map(([key,selection]) => [key,[...selection]]))
       };
       preferences.highlights = viewer.userHighlights.slice(-1000);
@@ -4750,7 +4785,11 @@ startxref
       const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(event.target?.tagName) || event.target?.isContentEditable;
       const command = event.ctrlKey || event.metaKey;
       if (command && event.key.toLowerCase() === 'f') {
-        event.preventDefault(); showViewerFindRow();
+        event.preventDefault(); showFindBar();
+      } else if (event.key === 'F3') {
+        event.preventDefault();
+        if (el('findBar').hidden) showFindBar(false);
+        searchViewerDocument(event.shiftKey ? -1 : 1);
       } else if (command && !event.shiftKey && event.key.toLowerCase() === 'p') {
         event.preventDefault(); focusViewerSidebarSearch();
       } else if (command && (event.key === '+' || event.key === '=')) {
@@ -4772,7 +4811,9 @@ startxref
       } else if (event.key === 'Escape' && !el('viewerSearchSummaryModal').hidden) {
         event.preventDefault(); closeViewerSearchSummary();
       } else if (event.key === 'Escape' && viewer.searchingAll) {
-        event.preventDefault(); clearViewerTextSearch(false); el('viewerFindStatus').textContent = 'Cancelled';
+        event.preventDefault(); cancelViewerSearch();
+      } else if (event.key === 'Escape' && !el('findBar').hidden) {
+        event.preventDefault(); hideFindBar(true);
       }
     }
 
@@ -4833,19 +4874,6 @@ startxref
       event.preventDefault();
       const first = viewer.navRows.find(row => row.type === 'spec');
       if (first) selectViewerSpec(first.itemIndex);
-    }
-
-    // Until Task 8's floating find bar, the find toggle shows or hides the existing find row.
-    function showViewerFindRow() {
-      el('viewerFindRow').hidden = false;
-      el('findToggle').setAttribute('aria-expanded','true');
-      el('viewerDocSearch').focus();
-      el('viewerDocSearch').select();
-    }
-
-    function hideViewerFindRow() {
-      el('viewerFindRow').hidden = true;
-      el('findToggle').setAttribute('aria-expanded','false');
     }
 
     function clampSidebarWidth(value) {
@@ -4917,6 +4945,7 @@ startxref
       // The popovers live at the top of the DOM, so Tab from the trigger would never reach them.
       const focusTarget = popover.querySelector('input[type="checkbox"]:checked:not(:disabled), [aria-checked="true"]')
         || popover.querySelector('input[type="checkbox"]:not(:disabled)')
+        || popover.querySelector('input[type="radio"]:checked:not(:disabled)')
         || popover.querySelector('button:not(:disabled):not([aria-disabled="true"]), input:not(:disabled)');
       focusTarget?.focus();
     }
@@ -5686,7 +5715,9 @@ startxref
       document.body.dataset.view = 'viewer';
       buildViewerScopeOptions();
       buildViewerNav();
-      changeViewerSearchScope(false);
+      syncFindScopeUi();
+      updateViewerScopeUi();
+      savePreferences();
       renderViewerStatusBar();
       const restorePage = storedIndex >= 0 ? Number(preferences.viewer?.page) || 0 : 0;
       const restoreZoom = storedIndex >= 0 ? normalizeViewerZoom(preferences.viewer?.scale) : 'page-width';
@@ -5702,8 +5733,8 @@ startxref
       viewerApp.classList.remove('sidebar-open','sidebar-collapsed','highlight-mode');
       viewer.highlightMode = false;
       el('viewerHighlightTool').setAttribute('aria-pressed','false');
-      hideViewerFindRow();
-      closeViewerSearchSummary();
+      hideFindBar();
+      clearViewerTextSearch(false);
       viewer.loadToken++;
       destroyViewerDocument();
       el('specOpenError').hidden = true;
@@ -5761,9 +5792,6 @@ startxref
     function renderViewerScopeControls() {
       el('viewerScopeModeAnd').checked = viewer.scopeMode === 'and';
       el('viewerScopeModeOr').checked = viewer.scopeMode === 'or';
-      el('viewerWordModeStandalone').checked = viewer.wordMode === 'standalone';
-      el('viewerWordModeAnywhere').checked = viewer.wordMode !== 'standalone';
-      el('viewerSearchAll').checked = viewer.searchAll;
       const facet = FILTER_FACETS[el('facetPopover').dataset.facet];
       if (!facet) return;
       const destination = el('facetOptions');
@@ -5899,13 +5927,14 @@ startxref
       applyViewerScopeChange();
     }
 
+    // Within words / Whole words only. Like a scope change, it drops (and so cancels) the current search.
     function changeViewerWordMode(event) {
       const wordInput = event.target.closest('[data-viewer-word-mode]');
-      if (!wordInput || viewer.searchingAll) return;
+      if (!wordInput) return;
       viewer.wordMode = wordInput.value === 'standalone' ? 'standalone' : 'anywhere';
+      el('findOptionsToggle').dataset.wordMode = viewer.wordMode;
       clearViewerTextSearch(false);
       savePreferences();
-      el('viewerFindStatus').textContent = viewer.wordMode === 'standalone' ? 'Standalone words only' : 'Matches within words';
     }
 
     function clearViewerScopeFilters() {
@@ -6133,6 +6162,7 @@ startxref
       host.on('pagechanging', handleViewerPageChanging);
       host.on('scalechanging', handleViewerScaleChanging);
       host.on('pagerendered', handleViewerPageRendered);
+      host.on('textlayerrendered', handleViewerTextLayerRendered);
       viewer.host = host;
       return host;
     }
@@ -6247,8 +6277,10 @@ startxref
       const percent = `${Math.round(scale * 100)}%`;
       el('viewerZoomMenu').textContent = percent;
       el('viewerZoomMenu').setAttribute('aria-label',`Zoom ${percent}`);
+      restoreViewerFindHits();
       schedulePreferencesSave();
       scheduleViewerScrollRail();
+      scheduleViewerRailTicks();
     }
 
     // pdf.js rebuilds a page's children when it re-renders, so page overlays are redrawn here.
@@ -6408,6 +6440,45 @@ startxref
       rail.setAttribute('aria-valuetext',`${Math.round(progress * 100)}% through the document`);
     }
 
+    function scheduleViewerRailTicks() {
+      if (viewer.railTicksRaf) return;
+      viewer.railTicksRaf = requestAnimationFrame(() => { viewer.railTicksRaf = 0; renderViewerRailTicks(); });
+    }
+
+    // One tick per current-spec hit line: page offset plus the hit's y, over the total scroll height.
+    // Ticks closer than 0.1% of the rail merge; the current hit's tick is drawn last, on top.
+    function renderViewerRailTicks() {
+      const container = el('viewerRailTicks');
+      const pages = viewerPageMatchIndexes();
+      const viewportElement = el('viewerViewport');
+      const scrollHeight = viewportElement.scrollHeight;
+      if (!viewer.host || !pages.size || !(scrollHeight > 0)) return container.replaceChildren();
+      const ticks = new Map();
+      for (const [pageIndex, indexes] of pages) {
+        const slot = viewer.host.pageElement(pageIndex);
+        const viewport = viewer.host.pageViewport(pageIndex);
+        if (!slot || !viewport) continue;
+        const pageTop = viewerPageContentOrigin(slot,viewportElement).top;
+        const scaleY = slot.clientHeight / viewport.height || 1;
+        for (const matchIndex of indexes) {
+          const rect = viewer.textMatches[matchIndex].rects?.[0];
+          const corners = rect ? viewport.convertToViewportRectangle([rect.x,rect.y,rect.x + rect.width,rect.y + rect.height]) : [0,0,0,0];
+          const fraction = Math.max(0,Math.min(1,(pageTop + Math.min(corners[1],corners[3]) * scaleY) / scrollHeight));
+          const key = Math.round(fraction * 1000);
+          const current = matchIndex === viewer.textMatchIndex;
+          const tick = ticks.get(key);
+          if (!tick) ticks.set(key,{fraction,current});
+          else if (current) Object.assign(tick,{fraction,current});
+        }
+      }
+      container.replaceChildren(...[...ticks.values()].sort((a,b) => Number(a.current) - Number(b.current)).map(tick => {
+        const node = document.createElement('b');
+        node.className = tick.current ? 'rail-tick current' : 'rail-tick';
+        node.style.top = `${(tick.fraction * 100).toFixed(3)}%`;
+        return node;
+      }));
+    }
+
     function beginViewerScrollDrag(event) {
       if (event.button !== undefined && event.button !== 0) return;
       event.preventDefault();
@@ -6507,79 +6578,134 @@ startxref
       viewer.host.currentPage = requested;
     }
 
-    async function viewerPageTextFor(pageIndex) {
-      let pageData = viewer.pageText.get(pageIndex);
-      if (!pageData) {
-        const pdfDoc = currentViewerDocument();
-        if (!pdfDoc) return null;
-        pageData = await getViewerPageText(pdfDoc,pageIndex);
-        viewer.pageText.set(pageIndex,pageData);
+    // Draws PDF-space rects into a page layer. Positions are percentages of the page viewport, so a
+    // CSS-scaled page (mid-zoom, before pdf.js re-renders) keeps them over the same glyphs.
+    function drawPageRects(layer, rects, viewport, className) {
+      const width = Number(viewport?.width);
+      const height = Number(viewport?.height);
+      if (!layer || !Array.isArray(rects) || !(width > 0) || !(height > 0) || typeof viewport.convertToViewportRectangle !== 'function') return;
+      for (const rect of rects) {
+        if (![rect?.x,rect?.y,rect?.width,rect?.height].every(Number.isFinite) || rect.width <= 0 || rect.height <= 0) continue;
+        const [x1,y1,x2,y2] = viewport.convertToViewportRectangle([rect.x,rect.y,rect.x + rect.width,rect.y + rect.height]);
+        const node = layer.ownerDocument.createElement('div');
+        node.className = className;
+        node.style.left = `${Math.min(x1,x2) / width * 100}%`;
+        node.style.top = `${Math.min(y1,y2) / height * 100}%`;
+        node.style.width = `${Math.abs(x2 - x1) / width * 100}%`;
+        node.style.height = `${Math.abs(y2 - y1) / height * 100}%`;
+        layer.appendChild(node);
       }
-      return pageData;
     }
 
-    // Draws this spec's find hits on one pdf.js page. Positions are percentages of the page
-    // viewport, so a CSS-scaled page (mid-zoom) keeps them aligned until pdf.js re-renders.
-    async function refreshViewerHighlights(pageIndex) {
+    // Current-spec matches grouped by page, rebuilt only when the results or the open spec change.
+    function viewerPageMatchIndexes() {
+      const cache = viewer.pageMatchCache;
+      if (cache.source !== viewer.textMatches || cache.length !== viewer.textMatches.length || cache.specIndex !== viewer.selectedIndex) {
+        const pages = new Map();
+        viewer.textMatches.forEach((match,index) => {
+          if (match.specIndex !== viewer.selectedIndex) return;
+          if (!pages.has(match.pageIndex)) pages.set(match.pageIndex,[]);
+          pages.get(match.pageIndex).push(index);
+        });
+        viewer.pageMatchCache = {source:viewer.textMatches, length:viewer.textMatches.length, specIndex:viewer.selectedIndex, pages};
+      }
+      return viewer.pageMatchCache.pages;
+    }
+
+    // Draws this spec's find hits into a .find-hit-layer on one pdf.js page (replacing any old layer).
+    function refreshViewerHighlights(pageIndex) {
       const host = viewer.host;
       const slot = host?.pageElement(pageIndex);
       if (!slot) return;
-      slot.querySelector('.viewer-highlight-layer')?.remove();
-      const pageMatches = viewer.textMatches.filter(match => match.specIndex === viewer.selectedIndex && match.pageIndex === pageIndex);
-      if (!pageMatches.length) return;
-      const token = viewer.loadToken;
-      try {
-        const pageData = await viewerPageTextFor(pageIndex);
-        const viewport = host.pageViewport(pageIndex);
-        if (!pageData || !viewport || token !== viewer.loadToken || !slot.isConnected) return;
-        slot.querySelector('.viewer-highlight-layer')?.remove();
-        const pageWidth = Math.max(1, viewport.width);
-        const pageHeight = Math.max(1, viewport.height);
-        const cssScale = Number(viewport.scale) || 1;
-        const layer = document.createElement('div');
-        layer.className = 'viewer-highlight-layer';
-        layer.setAttribute('aria-label', `${pageMatches.length} highlighted occurrence${pageMatches.length === 1 ? '' : 's'}`);
-        let activeTop = null;
-        for (const match of pageMatches) {
-          const matchIndex = viewer.textMatches.indexOf(match);
-          const active = matchIndex === viewer.textMatchIndex;
-          for (const fragment of fragmentsForViewerOccurrence(pageData.entries, match.start, match.end)) {
-            const item = fragment.item;
-            if (!item?.transform) continue;
-            const tx = window.pdfjsLib.Util.transform(viewport.transform, item.transform);
-            const fontHeight = Math.max(5, Math.hypot(tx[2], tx[3]));
-            const fullWidth = Math.max(4, (Number(item.width) || fontHeight * Math.max(1, String(item.str || '').length) * .5) * cssScale);
-            const charCount = Math.max(1, String(item.str || '').length);
-            const left = tx[4] + fullWidth * (fragment.start / charCount);
-            const width = Math.max(4, fullWidth * ((fragment.end - fragment.start) / charCount));
-            const top = Math.max(0, tx[5] - fontHeight * 1.02);
-            const marker = document.createElement('div');
-            marker.className = `viewer-highlight${active ? ' active' : ''}`;
-            marker.dataset.searchResultIndex = String(matchIndex);
-            marker.style.left = `${Math.max(0,left - 1) / pageWidth * 100}%`;
-            marker.style.top = `${top / pageHeight * 100}%`;
-            marker.style.width = `${Math.min(width + 2, Math.max(4,pageWidth - left)) / pageWidth * 100}%`;
-            marker.style.height = `${fontHeight * 1.16 / pageHeight * 100}%`;
-            layer.appendChild(marker);
-            if (active && activeTop === null) activeTop = top;
-          }
-        }
-        if (!layer.children.length) return;
-        slot.appendChild(layer);
-        const scrollKey = `${viewer.selectedIndex}:${pageIndex}:${viewer.textMatchIndex}`;
-        if (activeTop !== null && viewer.highlightScrollKey !== scrollKey) {
-          viewer.highlightScrollKey = scrollKey;
-          const viewportElement = el('viewerViewport');
-          const target = slot.offsetTop + slot.clientTop + activeTop - viewportElement.clientHeight * .28;
-          if (typeof viewportElement.scrollTo === 'function') viewportElement.scrollTo({top:Math.max(0,target),behavior:'smooth'});
-          else viewportElement.scrollTop = Math.max(0,target);
-        }
-      } catch (error) {
-        if (DEBUG) console.warn('[viewer] could not draw search highlights', error);
+      slot.querySelector('.find-hit-layer')?.remove();
+      const indexes = viewerPageMatchIndexes().get(pageIndex);
+      const viewport = host.pageViewport(pageIndex);
+      if (!indexes?.length || !viewport) return;
+      const layer = document.createElement('div');
+      layer.className = 'find-hit-layer';
+      layer.setAttribute('aria-hidden','true');
+      for (const matchIndex of indexes) {
+        const drawnBefore = layer.children.length;
+        drawPageRects(layer,viewer.textMatches[matchIndex].rects,viewport,matchIndex === viewer.textMatchIndex ? 'find-hit current' : 'find-hit');
+        for (let child = drawnBefore; child < layer.children.length; child++) layer.children[child].dataset.searchResultIndex = String(matchIndex);
+      }
+      if (layer.children.length) slot.appendChild(layer);
+    }
+
+    function drawViewerFindHits() {
+      el('viewerPages').querySelectorAll('.find-hit-layer').forEach(layer => layer.remove());
+      for (const pageIndex of viewerPageMatchIndexes().keys()) refreshViewerHighlights(pageIndex);
+    }
+
+    // pdf.js drops a page's extra children when it resets the page for a new scale. Put the hits back
+    // straight away on pages that keep their (CSS-scaled) canvas, so they don't blink until the re-render.
+    function restoreViewerFindHits() {
+      if (!viewer.host) return;
+      for (const pageIndex of viewerPageMatchIndexes().keys()) {
+        const slot = viewer.host.pageElement(pageIndex);
+        if (slot && !slot.querySelector('.find-hit-layer') && slot.querySelector('.canvasWrapper')) refreshViewerHighlights(pageIndex);
       }
     }
 
-    function buildViewerPageTextData(items) {
+    function handleViewerTextLayerRendered(event) {
+      const pageIndex = Number(event?.pageNumber) - 1;
+      if (!Number.isInteger(pageIndex) || pageIndex < 0 || !viewerPageMatchIndexes().has(pageIndex)) return;
+      if (!viewer.host?.pageElement(pageIndex)?.querySelector('.find-hit-layer')) refreshViewerHighlights(pageIndex);
+    }
+
+    // A page's content box (where the canvas and text layer sit) in the viewport's scroll coordinates.
+    function viewerPageContentOrigin(slot, viewportElement) {
+      const page = slot.getBoundingClientRect();
+      const view = viewportElement.getBoundingClientRect();
+      return {top:page.top - view.top + viewportElement.scrollTop + slot.clientTop, left:page.left - view.left + viewportElement.scrollLeft + slot.clientLeft};
+    }
+
+    // The match's first rect in viewport scroll coordinates, or null when its page isn't laid out.
+    function viewerHitBox(match) {
+      const host = viewer.host;
+      const slot = host?.pageElement(match.pageIndex);
+      const viewport = host?.pageViewport(match.pageIndex);
+      const rect = match.rects?.[0];
+      if (!slot || !viewport || !rect) return null;
+      const viewportElement = el('viewerViewport');
+      const origin = viewerPageContentOrigin(slot,viewportElement);
+      const [x1,y1,x2,y2] = viewport.convertToViewportRectangle([rect.x,rect.y,rect.x + rect.width,rect.y + rect.height]);
+      const scaleX = slot.clientWidth / viewport.width || 1;
+      const scaleY = slot.clientHeight / viewport.height || 1;
+      return {top:origin.top + Math.min(y1,y2) * scaleY, bottom:origin.top + Math.max(y1,y2) * scaleY, left:origin.left + Math.min(x1,x2) * scaleX, right:origin.left + Math.max(x1,x2) * scaleX};
+    }
+
+    // Scrolls only when the hit is outside the middle of the view, placing it about a quarter down.
+    function scrollViewerHitIntoView(match) {
+      const box = viewerHitBox(match);
+      if (!box) return;
+      const viewportElement = el('viewerViewport');
+      const {scrollTop, scrollLeft, clientHeight, clientWidth} = viewportElement;
+      const margin = clientHeight * .1;
+      const top = box.top >= scrollTop + margin && box.bottom <= scrollTop + clientHeight - margin ? scrollTop : Math.max(0, box.top - clientHeight * .28);
+      const left = box.left >= scrollLeft && box.right <= scrollLeft + clientWidth ? scrollLeft : Math.max(0, box.left - clientWidth * .3);
+      if (top === scrollTop && left === scrollLeft) return;
+      const reduceMotion = Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches);
+      if (typeof viewportElement.scrollTo === 'function') viewportElement.scrollTo({top, left, behavior:reduceMotion ? 'auto' : 'smooth'});
+      else { viewportElement.scrollTop = top; viewportElement.scrollLeft = left; }
+    }
+
+    // Text widths at the font family pdf.js's text layer uses, so hits sit where selection does.
+    function measureViewerGlyphs(text, fontFamily) {
+      if (viewer.glyphMeasureContext === undefined) {
+        viewer.glyphMeasureContext = typeof OffscreenCanvas === 'function' ? new OffscreenCanvas(1,1).getContext('2d') || null : null;
+      }
+      const context = viewer.glyphMeasureContext;
+      if (!context) return null;
+      const family = fontFamily || 'sans-serif';
+      if (viewer.glyphMeasureFamily !== family) {
+        context.font = `100px ${family}`;
+        viewer.glyphMeasureFamily = family;
+      }
+      return context.measureText(text).width;
+    }
+
+    function buildViewerPageTextData(items, styles = null) {
       const entries = [];
       let text = '';
       let previous = null;
@@ -6592,7 +6718,7 @@ startxref
         entries.push({item,start,end:text.length});
         previous = item;
       }
-      return {text,lowerText:text.toLowerCase(),entries};
+      return {text,lowerText:text.toLowerCase(),entries,styles:styles || null};
     }
 
     function parseViewerSearchTerms(value) {
@@ -6621,21 +6747,11 @@ startxref
           const start = pageData.lowerText.indexOf(term.lower, from);
           if (start < 0) break;
           const end = start + term.lower.length;
-          if (viewerOccurrenceMatchesWordMode(pageData.text,start,end)) matches.push({specIndex,pageIndex,term:term.display,termIndex,start,end,snippet:extractViewerSentence(pageData.text,start,end)});
+          if (viewerOccurrenceMatchesWordMode(pageData.text,start,end)) matches.push({specIndex,pageIndex,term:term.display,termIndex,start,end,snippet:extractViewerSentence(pageData.text,start,end),rects:SpecNav.occurrenceRects(pageData.entries,start,end,pageData.styles,measureViewerGlyphs)});
           from = start + Math.max(1,term.lower.length);
         }
       });
       return matches.sort((a,b) => a.start-b.start || a.end-b.end || a.termIndex-b.termIndex);
-    }
-
-    function fragmentsForViewerOccurrence(entries, start, end) {
-      const fragments = [];
-      for (const entry of entries) {
-        const overlapStart = Math.max(start,entry.start);
-        const overlapEnd = Math.min(end,entry.end);
-        if (overlapStart < overlapEnd) fragments.push({item:entry.item,start:overlapStart-entry.start,end:overlapEnd-entry.start});
-      }
-      return fragments;
     }
 
     function extractViewerSentence(text, matchStart, matchEnd) {
@@ -6663,27 +6779,74 @@ startxref
       return {text:`${leading ? '…' : ''}${clean}${trailing ? '…' : ''}`,matchStart:relativeStart+(leading?1:0),matchEnd:relativeStart+(leading?1:0)+(matchEnd-matchStart)};
     }
 
-    function changeViewerSearchScope(clearSearch = true) {
-      if (clearSearch !== false) clearViewerTextSearch(false);
-      const allSpecs = el('viewerSearchAll').checked;
+    function syncFindScopeUi() {
+      el('findScope').querySelectorAll('[data-find-scope]').forEach(button => button.setAttribute('aria-checked',String((button.dataset.findScope === 'all') === viewer.searchAll)));
+      el('viewerDocSearch').placeholder = viewer.searchAll ? 'Find in all specs' : 'Find in this spec';
+      el('viewerDocSearch').setAttribute('aria-label',viewer.searchAll ? 'Find text in every spec in the sidebar filters' : 'Find text in the current specification');
+    }
+
+    // This spec | All specs. Switching drops (and so cancels) the current search.
+    function setViewerSearchScope(allSpecs) {
+      if (viewer.searchAll === allSpecs) return;
       viewer.searchAll = allSpecs;
-      el('viewerDocSearch').placeholder = allSpecs ? 'Search all specs… Use ; for multiple terms' : 'Find text… Use ; for multiple terms';
-      el('viewerDocSearch').setAttribute('aria-label', allSpecs ? 'Find text across all included specifications' : 'Find text in the current specification');
-      el('viewerFind').textContent = allSpecs ? 'Search all' : 'Find';
-      const scopedCount = getViewerScopedEntries().length;
-      el('viewerFindStatus').textContent = allSpecs ? `${scopedCount.toLocaleString()} specs in scope` : '—';
+      clearViewerTextSearch(false);
+      syncFindScopeUi();
+      if (allSpecs) {
+        const scopedCount = getViewerScopedEntries().length;
+        el('viewerFindStatus').textContent = `${scopedCount.toLocaleString()} spec${scopedCount === 1 ? '' : 's'}`;
+      }
       updateViewerScopeUi();
       savePreferences();
     }
 
+    function handleFindScopeClick(event) {
+      const button = event.target.closest('[data-find-scope]');
+      if (!button) return;
+      setViewerSearchScope(button.dataset.findScope === 'all');
+      el('viewerDocSearch').focus();
+    }
+
+    function handleFindScopeKey(event) {
+      if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+      event.preventDefault();
+      setViewerSearchScope(event.key === 'ArrowRight');
+      el('findScope').querySelector(`[data-find-scope="${viewer.searchAll ? 'all' : 'spec'}"]`)?.focus();
+    }
+
+    function showFindBar(focusField = true) {
+      el('findBar').hidden = false;
+      viewerApp.classList.remove('find-closed');
+      el('findToggle').setAttribute('aria-expanded','true');
+      if (!focusField) return;
+      el('viewerDocSearch').focus();
+      el('viewerDocSearch').select();
+    }
+
+    // Closing stops a running All specs search; finished results stay (hidden) for F3 or reopening.
+    function hideFindBar(restoreFocus = false) {
+      if (barPopover?.popover === el('findOptions')) closeBarPopover();
+      if (viewer.searchingAll) cancelViewerSearch();
+      const hadFocus = el('findBar').contains(document.activeElement);
+      el('findBar').hidden = true;
+      viewerApp.classList.add('find-closed');
+      el('findToggle').setAttribute('aria-expanded','false');
+      if ((restoreFocus || hadFocus) && document.body.dataset.view === 'viewer') el('findToggle').focus();
+    }
+
     function setViewerSearchBusy(busy) {
       viewer.searchingAll = busy;
-      el('viewerFind').textContent = busy ? 'Cancel' : viewer.searchAll ? 'Search all' : 'Find';
-      el('viewerSearchAll').disabled = busy;
-      el('viewerDocSearch').disabled = busy;
+      el('searchProgress').hidden = !busy;
+      if (!busy) el('searchProgress').style.width = '0%';
+      el('viewerFindStatus').classList.toggle('busy',busy);
       el('facetClear').disabled = busy || !viewerScopeFilterCount();
       el('facetPopover').querySelectorAll('input').forEach(input => { input.disabled = busy; });
-      el('viewerFindRow').querySelectorAll('[data-viewer-word-mode]').forEach(input => { input.disabled = busy; });
+    }
+
+    function showViewerSearchProgress(done, total) {
+      const percent = total ? Math.round(done / total * 100) : 0;
+      el('viewerFindStatus').textContent = `${done.toLocaleString()} / ${total.toLocaleString()}`;
+      el('searchProgress').style.width = `${percent}%`;
+      el('searchProgress').setAttribute('aria-valuenow',String(percent));
     }
 
     function clearViewerTextSearch(clearInput = false) {
@@ -6696,55 +6859,52 @@ startxref
       viewer.lastSearchScopeLabel = '';
       viewer.lastSearchSpecCount = 0;
       viewer.activeHighlight = null;
-      viewer.highlightScrollKey = '';
-      document.querySelectorAll('.viewer-highlight-layer').forEach(layer => layer.remove());
+      document.querySelectorAll('.find-hit-layer').forEach(layer => layer.remove());
+      el('viewerRailTicks').replaceChildren();
       closeViewerSearchSummary();
       if (viewer.searchLoadingTask?.destroy) Promise.resolve(viewer.searchLoadingTask.destroy()).catch(() => {});
       viewer.searchLoadingTask = null;
       setViewerSearchBusy(false);
       if (clearInput) el('viewerDocSearch').value = '';
-      el('viewerFindStatus').textContent = '—';
+      el('viewerFindStatus').textContent = '';
       el('viewerFindPrev').disabled = true;
       el('viewerFindNext').disabled = true;
       el('viewerSearchSummary').disabled = true;
-      el('viewerSearchSummary').textContent = 'Summary';
       renderViewerNav();
     }
 
-    async function searchViewerDocument() {
-      if (viewer.searchingAll) {
-        clearViewerTextSearch(false);
-        el('viewerFindStatus').textContent = 'Cancelled';
-        return;
-      }
-      const pdfDoc = currentViewerDocument();
-      if (!pdfDoc) return;
+    function cancelViewerSearch() {
+      clearViewerTextSearch(false);
+      el('viewerFindStatus').textContent = 'Cancelled';
+    }
+
+    // Enter / ↓ / F3 (direction 1) and Shift+Enter / ↑ / Shift+F3 (-1). A new query (or scope or word
+    // mode) starts a search, replacing one that is running; the same query steps through the results.
+    async function searchViewerDocument(direction = 1) {
       const terms = parseViewerSearchTerms(el('viewerDocSearch').value);
       if (!terms.length) return clearViewerTextSearch(false);
-      const queryKey = `${viewer.wordMode}|${terms.map(term => term.lower).join(';')}`;
-      if (queryKey === viewer.lastTextQuery && viewer.textMatches.length) return stepViewerTextMatch(1);
+      const queryKey = `${viewer.searchAll ? 'all' : 'spec'}|${viewer.wordMode}|${terms.map(term => term.lower).join(';')}`;
+      if (queryKey === viewer.lastTextQuery) {
+        if (viewer.searchingAll) return;
+        if (viewer.textMatches.length) return stepViewerTextMatch(direction);
+      }
+      if (viewer.searchingAll) clearViewerTextSearch(false);
+      const pdfDoc = currentViewerDocument();
+      if (!pdfDoc) return;
       if (viewer.searchAll) return searchAllViewerDocuments(terms,queryKey);
       const currentItem = viewer.items[viewer.selectedIndex];
       if (!currentItem || !viewerItemInSearchScope(currentItem)) {
         clearViewerTextSearch(false);
-        el('viewerFindStatus').textContent = 'Current spec is outside scope';
+        el('viewerFindStatus').textContent = 'Current spec is outside the filters';
         return;
       }
       const token = ++viewer.textSearchToken;
-      viewer.lastTextQuery = queryKey;
-      viewer.searchTerms = terms;
+      resetViewerSearchResults(queryKey,terms);
       viewer.lastSearchScopeLabel = `${viewerScopeDetailedLabel()} · current spec ${displaySpec(currentItem)} · ${viewer.wordMode === 'standalone' ? 'standalone words' : 'within words'}`;
       viewer.lastSearchSpecCount = 1;
-      viewer.textMatches = [];
-      viewer.textMatchIndex = -1;
-      viewer.activeHighlight = null;
-      viewer.highlightScrollKey = '';
-      document.querySelectorAll('.viewer-highlight-layer').forEach(layer => layer.remove());
-      el('viewerSearchSummary').disabled = true;
-      el('viewerSearchSummary').textContent = 'Summary';
-      el('viewerFindPrev').disabled = true;
-      el('viewerFindNext').disabled = true;
-      el('viewerFindStatus').textContent = '0 matches · starting';
+      el('viewerFindStatus').textContent = 'Searching…';
+      // Results are published at the end, so a step during the search can't land on a partial list.
+      const found = [];
       try {
         for (let pageIndex = 0; pageIndex < pdfDoc.numPages; pageIndex++) {
           if (token !== viewer.textSearchToken) return;
@@ -6753,44 +6913,49 @@ startxref
             pageData = await getViewerPageText(pdfDoc,pageIndex);
             viewer.pageText.set(pageIndex,pageData);
           }
-          viewer.textMatches.push(...findViewerOccurrences(pageData,terms,viewer.selectedIndex,pageIndex));
-          el('viewerFindStatus').textContent = `${viewer.textMatches.length.toLocaleString()} matches · ${pageIndex + 1}/${pdfDoc.numPages} pages`;
+          found.push(...findViewerOccurrences(pageData,terms,viewer.selectedIndex,pageIndex));
           if (pageIndex % 6 === 5) await nextFrame();
         }
         if (token !== viewer.textSearchToken) return;
+        viewer.textMatches = found;
         finishViewerTextSearch(false);
       } catch (error) {
         failViewerTextSearch(error, token);
       }
     }
 
+    function resetViewerSearchResults(queryKey, terms) {
+      viewer.lastTextQuery = queryKey;
+      viewer.searchTerms = terms;
+      viewer.textMatches = [];
+      viewer.textMatchIndex = -1;
+      viewer.activeHighlight = null;
+      document.querySelectorAll('.find-hit-layer').forEach(layer => layer.remove());
+      el('viewerRailTicks').replaceChildren();
+      el('viewerSearchSummary').disabled = true;
+      el('viewerFindPrev').disabled = true;
+      el('viewerFindNext').disabled = true;
+    }
+
+    // Searches every spec in the sidebar filters one at a time, keeping at most one extra PDF open.
+    // Cancelled by a new search, a scope or word-mode change, Esc, closing the find bar or the project.
     async function searchAllViewerDocuments(terms,queryKey) {
       const token = ++viewer.textSearchToken;
       const scopedEntries = getViewerScopedEntries();
-      viewer.lastTextQuery = queryKey;
-      viewer.searchTerms = terms;
+      viewer.pageText.clear();
+      resetViewerSearchResults(queryKey,terms);
       viewer.lastSearchScopeLabel = `${viewerScopeDetailedLabel()} · ${viewer.wordMode === 'standalone' ? 'standalone words' : 'within words'}`;
       viewer.lastSearchSpecCount = scopedEntries.length;
-      viewer.textMatches = [];
-      viewer.textMatchIndex = -1;
-      viewer.pageText.clear();
-      viewer.activeHighlight = null;
-      viewer.highlightScrollKey = '';
-      document.querySelectorAll('.viewer-highlight-layer').forEach(layer => layer.remove());
-      el('viewerSearchSummary').disabled = true;
-      el('viewerSearchSummary').textContent = 'Summary';
-      el('viewerFindPrev').disabled = true;
-      el('viewerFindNext').disabled = true;
       if (!scopedEntries.length) {
-        el('viewerFindStatus').textContent = 'No specs in scope';
+        el('viewerFindStatus').textContent = 'No specs in the filters';
         return;
       }
       setViewerSearchBusy(true);
+      showViewerSearchProgress(0,scopedEntries.length);
       try {
         for (let scopedIndex = 0; scopedIndex < scopedEntries.length; scopedIndex++) {
           if (token !== viewer.textSearchToken) return;
           const {item,index:specIndex} = scopedEntries[scopedIndex];
-          el('viewerFindStatus').textContent = `${viewer.textMatches.length.toLocaleString()} matches · ${scopedIndex + 1}/${scopedEntries.length} scoped specs`;
           let pdfDoc = null;
           let temporaryTask = null;
           try {
@@ -6807,8 +6972,8 @@ startxref
             for (let pageIndex = 0; pageIndex < pdfDoc.numPages; pageIndex++) {
               if (token !== viewer.textSearchToken) return;
               const pageData = await getViewerPageText(pdfDoc,pageIndex);
+              if (token !== viewer.textSearchToken) return;
               viewer.textMatches.push(...findViewerOccurrences(pageData,terms,specIndex,pageIndex));
-              el('viewerFindStatus').textContent = `${viewer.textMatches.length.toLocaleString()} matches · ${scopedIndex + 1}/${scopedEntries.length} scoped specs`;
               if (pageIndex % 12 === 11) await nextFrame();
             }
           } catch (error) {
@@ -6817,6 +6982,8 @@ startxref
             if (temporaryTask?.destroy) await Promise.resolve(temporaryTask.destroy()).catch(() => {});
             if (viewer.searchLoadingTask === temporaryTask) viewer.searchLoadingTask = null;
           }
+          if (token !== viewer.textSearchToken) return;
+          showViewerSearchProgress(scopedIndex + 1,scopedEntries.length);
           renderViewerNav();
           await nextFrame();
         }
@@ -6825,14 +6992,14 @@ startxref
       } catch (error) {
         failViewerTextSearch(error, token);
       } finally {
-        if (token === viewer.textSearchToken) setViewerSearchBusy(false);
+        if (token === viewer.textSearchToken && viewer.searchingAll) setViewerSearchBusy(false);
       }
     }
 
     async function getViewerPageText(pdfDoc, pageIndex) {
       const page = await pdfDoc.getPage(pageIndex + 1);
       const content = await page.getTextContent({disableNormalization:false});
-      return buildViewerPageTextData(content.items);
+      return buildViewerPageTextData(content.items,content.styles);
     }
 
     function finishViewerTextSearch(allSpecs) {
@@ -6840,7 +7007,6 @@ startxref
       renderViewerNav();
       if (!viewer.textMatches.length) {
         el('viewerFindStatus').textContent = 'No matches';
-        el('viewerSearchSummary').disabled = true;
         return;
       }
       const atOrAfterCurrent = viewer.textMatches.findIndex(match => match.specIndex > viewer.selectedIndex || match.specIndex === viewer.selectedIndex && match.pageIndex >= viewer.currentPage);
@@ -6848,7 +7014,6 @@ startxref
       el('viewerFindPrev').disabled = false;
       el('viewerFindNext').disabled = false;
       el('viewerSearchSummary').disabled = false;
-      el('viewerSearchSummary').textContent = `Summary (${viewer.textMatches.length.toLocaleString()})`;
       if (allSpecs) {
         const specCount = new Set(viewer.textMatches.map(match => match.specIndex)).size;
         toast(`${viewer.textMatches.length.toLocaleString()} occurrence${viewer.textMatches.length === 1 ? '' : 's'} across ${specCount.toLocaleString()} of ${viewer.lastSearchSpecCount.toLocaleString()} searched specs.`, 4300);
@@ -6864,7 +7029,7 @@ startxref
     }
 
     function stepViewerTextMatch(direction) {
-      if (!viewer.textMatches.length) return searchViewerDocument();
+      if (!viewer.textMatches.length) return searchViewerDocument(direction);
       viewer.textMatchIndex = (viewer.textMatchIndex + direction + viewer.textMatches.length) % viewer.textMatches.length;
       goToViewerTextMatch();
     }
@@ -6874,26 +7039,27 @@ startxref
       if (!match) return;
       const previous = viewer.activeHighlight;
       viewer.activeHighlight = match;
-      viewer.highlightScrollKey = '';
+      el('viewerFindStatus').textContent = `${(viewer.textMatchIndex + 1).toLocaleString()} of ${viewer.textMatches.length.toLocaleString()}`;
       const specChanged = match.specIndex !== viewer.selectedIndex;
       if (specChanged) {
         await selectViewerSpec(match.specIndex, {preserveSearch:true,targetPage:match.pageIndex});
+        // A later step (or a new search) took over while this spec was opening.
+        if (viewer.activeHighlight !== match) return;
       } else if (viewer.host) {
         viewer.host.currentPage = match.pageIndex + 1;
       }
       if (match.specIndex === viewer.selectedIndex && viewer.pageCount) {
-        await refreshViewerHighlights(match.pageIndex);
-        // A fresh result set (or a new spec) draws every hit page once; stepping only restyles the
-        // previous active page. Pages pdf.js renders later draw themselves on pagerendered.
-        const freshDraw = !previous || previous.specIndex !== viewer.selectedIndex || specChanged;
-        const otherPages = freshDraw
-          ? new Set(viewer.textMatches.filter(value => value.specIndex === viewer.selectedIndex).map(value => value.pageIndex))
-          : new Set([previous.pageIndex]);
-        otherPages.delete(match.pageIndex);
-        for (const pageIndex of otherPages) await refreshViewerHighlights(pageIndex);
+        // A fresh result set (or a new spec) draws every hit page; stepping only restyles the
+        // previous and the new current page. Pages pdf.js re-renders later redraw on pagerendered.
+        if (!previous || previous.specIndex !== match.specIndex || specChanged) {
+          drawViewerFindHits();
+        } else {
+          refreshViewerHighlights(previous.pageIndex);
+          if (previous.pageIndex !== match.pageIndex) refreshViewerHighlights(match.pageIndex);
+        }
+        scrollViewerHitIntoView(match);
       }
-      const item = viewer.items[match.specIndex];
-      el('viewerFindStatus').textContent = `${viewer.textMatchIndex + 1} of ${viewer.textMatches.length} · ${match.term}`;
+      scheduleViewerRailTicks();
       if (!el('viewerSearchSummaryModal').hidden) renderViewerSearchSummary();
     }
 
@@ -7449,9 +7615,9 @@ startxref
       viewer.lastSearchScopeLabel=''; viewer.lastSearchSpecCount=0;
       el('matchSearch').value=''; el('exceptionSearch').value=''; el('viewerSearch').value=''; el('viewerDocSearch').value='';
       viewer.navOrder=[]; viewer.navDivisions=[]; viewer.stickyDivisionKey=''; viewer.titleWidths.clear();
-      el('viewerSearchAll').checked=viewer.searchAll; closeBarPopover(); updateViewerScopeUi(); renderViewerStatusBar();
+      syncFindScopeUi(); closeBarPopover(); updateViewerScopeUi(); renderViewerStatusBar();
       el('viewerScopeModeAnd').checked=viewer.scopeMode === 'and'; el('viewerScopeModeOr').checked=viewer.scopeMode === 'or';
-      el('viewerWordModeStandalone').checked=viewer.wordMode === 'standalone'; el('viewerWordModeAnywhere').checked=viewer.wordMode !== 'standalone';
+      el('viewerWordModeStandalone').checked=viewer.wordMode === 'standalone'; el('viewerWordModeAnywhere').checked=viewer.wordMode !== 'standalone'; el('findOptionsToggle').dataset.wordMode=viewer.wordMode;
       ['statIndex','statMatched','statMissing','statExtra','statSkipped'].forEach(id => el(id).textContent='0');
       el('indexFileName').textContent='—'; el('divisionSummary').textContent='—';
       el('divisionList').innerHTML='<div class="empty">Reading package…</div>';
