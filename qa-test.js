@@ -147,6 +147,9 @@ function makeDirectoryHandle(window, entries, rootName = 'Demo') {
   await waitFor(() => doc.querySelectorAll('#recentList [data-project-id]').length === 1, 'recent project row');
   const recentRow = doc.querySelector('#recentList [data-project-id]');
   if (!recentRow.textContent.includes('5 specs') || !recentRow.textContent.includes('Demo')) throw new Error(`Recent project row is incomplete: ${recentRow.textContent}`);
+  if (doc.getElementById('windowClose')) throw new Error('Browser build rendered window controls');
+  if (doc.getElementById('appBarDrag').hasAttribute('data-tauri-drag-region')) throw new Error('Browser build set a drag region');
+  if (doc.title !== 'Demo \u2014 Spec Navigator') throw new Error(`Unexpected window title after load: ${doc.title}`);
   const firstProjectId = recentRow.dataset.projectId;
   const storedPreferences = JSON.parse(dom.window.localStorage.getItem('spec-navigator-preferences-v1'));
   if (storedPreferences.recentProjects?.[0]?.projectId !== firstProjectId || storedPreferences.recentProjects[0].sourceType !== 'folder') throw new Error('Recent project was not persisted in preferences');

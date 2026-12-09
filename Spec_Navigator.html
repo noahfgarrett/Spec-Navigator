@@ -80,9 +80,24 @@
     }
     .mark svg { width: 24px; height: 24px; }
 
+    #appBar { position:sticky; top:0; z-index:5; display:flex; align-items:stretch; height:44px; background:var(--chrome); border-bottom:1px solid var(--line); user-select:none; }
+    .app-bar-drag { flex:1; min-width:0; display:flex; align-items:center; gap:9px; padding:0 14px; }
+    .app-bar-drag > * { pointer-events:none; }
+    #appBar .mark { flex:none; width:20px; height:20px; border-radius:6px; }
+    #appBar .mark svg { width:12px; height:12px; }
+    .app-bar-name, .app-bar-project { font-size:13px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .app-bar-project { color:var(--ink); }
+    body[data-view="viewer"] .app-bar-name, body[data-view="welcome"] .app-bar-project { display:none; }
+    .window-controls { display:flex; flex:none; }
+    .window-control { width:46px; height:44px; display:grid; place-items:center; padding:0; border:0; background:transparent; color:var(--muted); }
+    .window-control svg { width:10px; height:10px; fill:none; stroke:currentColor; stroke-width:1; }
+    .window-control:hover { background:var(--hover); color:var(--ink); }
+    .window-control:focus-visible { outline:2px solid var(--accent); outline-offset:-2px; }
+    #windowClose:hover { background:#C42B1C; color:#fff; }
+
     main { padding: 0; }
 
-    #welcomeScreen { position:relative; min-height:100vh; display:grid; grid-template-columns:minmax(0,1.05fr) minmax(0,1fr); background:var(--bg); color:var(--ink); }
+    #welcomeScreen { position:relative; min-height:calc(100vh - 44px); display:grid; grid-template-columns:minmax(0,1.05fr) minmax(0,1fr); background:var(--bg); color:var(--ink); }
     #welcomeScreen.dragover { box-shadow:inset 0 0 0 2px var(--accent); }
     .welcome-left { display:flex; flex-direction:column; min-width:0; padding:30px 38px 18px; }
     .welcome-ident { display:flex; align-items:center; gap:16px; }
@@ -442,11 +457,24 @@
   </style>
 </head>
 <body data-view="welcome">
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="logoMark" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.6" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="1.2"/><path d="M12 3.2v1.6M12 19.2v1.6M3.2 12h1.6M19.2 12h1.6" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="1.2" stroke-linecap="round"/><path d="M12 5.6 14.1 12H9.9z" fill="#fff"/><path d="M12 18.4 9.9 12h4.2z" fill="#9FBBFF" fill-opacity=".75"/></symbol></svg>
+  <header id="appBar">
+    <div class="app-bar-drag" id="appBarDrag">
+      <div class="mark" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="#logoMark"/></svg></div>
+      <span class="app-bar-name">Spec Navigator</span>
+      <span class="app-bar-project" id="appBarProject"></span>
+    </div>
+    <div class="window-controls" id="windowControls" hidden>
+      <button id="windowMinimize" class="window-control" type="button" aria-label="Minimize"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M0 5.5h10"/></svg></button>
+      <button id="windowMaximize" class="window-control" type="button" aria-label="Maximize"><svg viewBox="0 0 10 10" aria-hidden="true"><rect x=".5" y=".5" width="9" height="9"/></svg></button>
+      <button id="windowClose" class="window-control" type="button" aria-label="Close"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M0 0l10 10M10 0L0 10"/></svg></button>
+    </div>
+  </header>
   <section id="welcomeScreen" aria-label="Spec Navigator start">
     <div class="welcome-left">
       <div class="welcome-ident">
         <div class="mark" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="7.6" stroke="#fff" stroke-opacity=".35" stroke-width="1.2"/><path d="M12 3.2v1.6M12 19.2v1.6M3.2 12h1.6M19.2 12h1.6" stroke="#fff" stroke-opacity=".55" stroke-width="1.2" stroke-linecap="round"/><path d="M12 5.6 14.1 12H9.9z" fill="#fff"/><path d="M12 18.4 9.9 12h4.2z" fill="#9FBBFF" fill-opacity=".75"/></svg>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#logoMark"/></svg>
         </div>
         <div>
           <h1 class="welcome-name">Spec Navigator</h1>
@@ -860,6 +888,25 @@ startxref
     };
 
     const welcomeScreen = el('welcomeScreen');
+
+    function setAppTitle(projectName) {
+      document.title = projectName ? `${projectName} \u2014 Spec Navigator` : 'Spec Navigator';
+      el('appBarProject').textContent = projectName || '';
+    }
+
+    function setupWindowControls() {
+      const windowApi = globalThis.__SPEC_NAVIGATOR_DESKTOP__?.window;
+      if (!windowApi) { el('windowControls').remove(); return; }
+      el('appBarDrag').setAttribute('data-tauri-drag-region', '');
+      el('windowControls').hidden = false;
+      const bind = (id, action) => el(id).addEventListener('click', () => {
+        action().catch(error => { if (DEBUG) console.warn('[window] action failed', error); });
+      });
+      bind('windowMinimize', () => windowApi.minimize());
+      bind('windowMaximize', () => windowApi.toggleMaximize());
+      bind('windowClose', () => windowApi.close());
+    }
+    setupWindowControls();
     const zipInput = el('zipInput');
     const folderInput = el('folderInput');
     const workspace = el('workspace');
@@ -1825,6 +1872,7 @@ startxref
       try {
         const packageName = file.name.replace(/\.zip$/i, '');
         state.project = await resolveProject({sourceType:'zip', name:packageName, path:source.path || file.name, projectId:source.projectId});
+        setAppTitle(state.project.name);
         const zip = await JSZip.loadAsync(file);
         const zipEntries = Object.values(zip.files).filter(z => !z.dir && !isJunkPath(z.name));
         state.entries = zipEntries.map(z => ({
@@ -1849,6 +1897,7 @@ startxref
       setProgress(6, 'Reading project folder…');
       try {
         state.project = await resolveProject({sourceType:'folder', name:packageName, path:source.path || packageName, handle:source.handle || null, projectId:source.projectId});
+        setAppTitle(state.project.name);
         state.entries = files.filter(f => !isJunkPath(filePath(f))).map(f => ({
           name: f.name, path: normalizePath(filePath(f)), size: f.size, getBytes: () => f.arrayBuffer()
         }));
@@ -3912,6 +3961,7 @@ startxref
 
     function resetData() {
       if (viewerDialog.open) closeViewerDialog(); else destroyViewerDocument();
+      setAppTitle(null);
       state.project=null; state.entries=[]; state.indexEntry=null; state.rows=[]; state.matches=[]; state.missing=[]; state.extras=[]; state.divisions=new Map(); state.excludedFiles=[]; state.lastOptimization=null; state.packageName='';
       viewer.items=[]; viewer.selectedIndex=-1; viewer.navRows=[]; viewer.navTotalHeight=0;
       viewer.scopeOptions={ divisions:[], sections:[], disciplines:[], sources:[] };

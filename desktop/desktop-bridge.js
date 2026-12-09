@@ -1,4 +1,5 @@
 import { basename as pathBasename, join } from '@tauri-apps/api/path';
+import { getCurrentWindow } from '@tauri-apps/api/window';
 import { open } from '@tauri-apps/plugin-dialog';
 import { readDir, readFile, stat } from '@tauri-apps/plugin-fs';
 import { relaunch } from '@tauri-apps/plugin-process';
@@ -91,7 +92,15 @@ async function installUpdate() {
   await relaunch();
 }
 
+const appWindow = getCurrentWindow();
+
 globalThis.__SPEC_NAVIGATOR_DESKTOP__ = Object.freeze({
+  window:Object.freeze({
+    minimize:() => appWindow.minimize(),
+    toggleMaximize:() => appWindow.toggleMaximize(),
+    close:() => appWindow.close(),
+    startDragging:() => appWindow.startDragging()
+  }),
   basename:path => String(path || '').replace(/[\\/]+$/, '').split(/[\\/]/).pop() || 'Project folder',
   chooseFolder,
   chooseZip,
