@@ -17,37 +17,72 @@ Neither edition requires an account or web server. Project data remains local.
 - Match `XX_XX_XX_XX` spec numbers, with an optional five-digit value in parentheses.
 - Include eligible PDFs that do not match the index as clearly labeled folder-only specs.
 - Exclude DAT data sheets, APP appendices, hyphenated building files, and TBL table files by default.
-- Allow any optional file category to be included from the landing page; selected optional files may retain duplicate spec numbers.
+- Allow any optional file category to be included from the start screen; selected optional files may retain duplicate spec numbers.
 - When multiple eligible files share a spec number, select the highest standalone `r#` revision.
 
-## Viewer zoom
+## Start screen and projects
 
-- The `+` and `-` buttons and Ctrl/Cmd `+` or `-` move in 25% steps.
-- Ctrl/Cmd plus the mouse wheel moves in 5% steps when the pointer is directly over a PDF page.
-- Mouse-wheel zoom keeps the document point beneath the cursor anchored in place.
-- Wheel gestures keep the existing page visible and defer the sharp rerender until the gesture settles, including when crossing fit width.
-- Only the focused page and two pages on each side are rendered, at a resolution that follows the zoom level.
-- The in-app scroll rail stays visible even when operating-system scrollbars are hidden.
+- The welcome window lists up to 10 recent projects with their spec counts. Select one to reopen it; a project whose folder moved is marked "Not found" and can be located again or removed.
+- Open a folder or ZIP with the buttons or Ctrl+O and Ctrl+Shift+O.
+- Optional file categories (DAT, APP, hyphenated building files, TBL) are checkboxes on the start screen. After a project is open, the same checkboxes are in the Project panel, and changing one rescans.
+- "Reopen last project on launch" is on by default and can be turned off.
+- Problems such as a missing index workbook or an unreadable folder appear inline with a way to choose another folder.
 
-## Viewer tools
+## Viewer
 
-- Use **Full Page** to hide or restore the virtualized specification list.
-- Enable **Highlight**, then drag across embedded PDF text to create a non-destructive in-app highlight. Click a saved highlight with the tool off to remove it.
-- Switch between the light interface and a dark gray theme with blue accents.
-- Search summary results can be exported as Word (`.docx`), Excel (`.xlsx`), or PDF (`.pdf`).
+- One 44 px bar holds the project switcher, the current spec with previous and next arrows (`[` and `]`), the highlighter, zoom, page number, find, and a menu with theme, reconciliation review, audit CSV export, combined PDF, keyboard shortcuts, and About & updates. In the desktop app this bar is also the window title bar.
+- The sidebar lists specs in the current filtered order. It can be resized (240-420 px), collapsed with the sidebar toggle, and shows a green dot on specs that were updated since you last opened them.
+- **Go to spec number or title** (Ctrl+P) filters the list live; Enter opens the first match.
+- Filter chips for Discipline, Division, Source, and Section open checkbox popovers with a **Match all / Match any** switch.
+- A spec that cannot be opened shows its filename and full path, with a **Copy path** button.
+- Press `?` for the keyboard shortcut overlay.
+- Animation is short and is turned off when the operating system asks for reduced motion.
+
+## Zoom
+
+- Pages are drawn by the PDF.js viewer, so text stays sharp at the screen's pixel ratio.
+- Ctrl/Cmd plus the mouse wheel (or trackpad pinch) zooms smoothly from 25% to 800%, anchored beneath the pointer. A readout shows the current percentage.
+- The `+` and `-` buttons and Ctrl/Cmd `+` or `-` move in 25% steps; Ctrl/Cmd 0 fits the width.
+- Click the percentage for a menu: Fit width, Fit page, and preset levels.
+
+## Find
+
+- Ctrl+F opens the find bar. Search **This spec** or **All specs**; Enter and Shift+Enter (or F3) move between matches, and ticks on the scroll rail mark hits on the current spec.
+- The **Aa** options switch between matching inside longer words and whole words only, so `Rod` can exclude `pRODuce`, and allow `;` to search several terms at once.
+- All-specs search shows progress and per-spec match counts in the sidebar.
+- **Summary** exports the results as Word (`.docx`), Excel (`.xlsx`), or PDF (`.pdf`).
+
+## Highlights
+
+- Press `H` or use the highlighter button, choose yellow, green, blue, or pink, then select text to highlight it. Highlights blend with the page so the text stays readable and do not change the PDF.
+- With the tool off, click a highlight to change its color or delete it.
+- Highlights belong to a spec number within the project, so they carry over to new revisions. When the text cannot be found in a new revision, the highlight is kept and a notice in the status bar lists it.
+- Scanned PDFs with no selectable text cannot be highlighted.
+
+## Project panel
+
+Open it from the project switcher (Project details…) or the status bar path. It shows the source, sync status, last scan time, and counts (index rows, matched, folder-only, not found, excluded), plus the optional-file checkboxes, **Review reconciliation…**, **Export audit CSV**, **Build combined PDF…**, and **Change source…**.
+
+## Synced folder (OneDrive / SharePoint)
+
+A project folder that is synced from OneDrive or SharePoint keeps the same layout as an ACC export: `DIVISION NN` folders plus the index workbook.
+
+- The desktop app watches the folder and rescans a couple of seconds after changes settle. The browser edition rescans when the window regains focus, and **Rescan now** is always available.
+- The status bar shows Synced, Scanning, or Folder unavailable. If the folder disappears, already loaded specs keep working until it returns.
+- Specs whose file changed (or that are new) get a green dot, and the status bar shows "N updated specs · Review" to list them. Opening a spec clears its dot. Changing optional-file checkboxes is not treated as an update.
+- If the spec you are reading changes on disk, a banner says "A newer version of this spec is available" with a **Reload** button; the page is not swapped under you.
+- Online-only files download when first read, so a slow open shows "Downloading from OneDrive…".
+- **Tip:** in File Explorer, right-click the folder and choose **Always keep on this device** so PDFs open without waiting for a download.
 
 ## Search scope
 
-- AND mode is the default. Selected categories are combined, and every other filter list immediately hides choices that cannot match.
-- Multiple choices within one category remain inclusive; for example, two checked disciplines match either discipline while still respecting selected divisions and sections.
-- OR mode keeps all filter choices visible and includes a spec when any selected division, section, discipline, or source matches.
-- The text query is applied within the resulting AND or OR scope.
-- **All Specs** is under **Search Filters**.
-- Word matching can include text inside longer words or require standalone words and phrases, so `Rod` can exclude `pRODuce`.
+- Selected filter categories are combined (Match all, the default); choices that cannot match are hidden. Several choices inside one category are inclusive.
+- Match any includes a spec when any selected division, section, discipline, or source matches.
+- The text query is applied within the resulting scope.
 
 ## Session continuity
 
-Theme, viewer location, zoom, search settings, optional-file choices, and in-app highlights are saved locally in the browser. When a folder was opened with Chrome or Edge's dedicated folder picker, Spec Navigator also stores its directory handle locally and reopens it automatically when permission remains granted. Browser security does not allow an arbitrary ZIP or fallback file selection to be silently reopened; use **Change folder or ZIP** when needed.
+Theme, viewer location, zoom, search settings, optional-file choices, highlights, and the unseen-update list are saved locally per project. In the desktop app, recent projects are reopened by path. In Chrome or Edge, a folder opened with the dedicated folder picker is stored as a directory handle and reopened when permission remains granted. Browser security does not allow a ZIP to be silently reopened; choose it again when needed.
 
 ## Privacy and updates
 

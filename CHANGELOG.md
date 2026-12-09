@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased - redesigned interface
+
+- A new start screen lists your recent projects so you can pick up where you left off
+- One slim top bar replaces the old toolbar, and the project dashboard is now a Project panel
+- Pages look sharper at every zoom level, and Ctrl or Cmd plus the wheel zooms from 25% to 800% around the pointer
+- A new sidebar lets you jump to a spec by number or title and narrow the list with filter chips
+- A floating find bar searches the current spec or all specs, with options for whole words and several terms at once
+- Highlight text in yellow, green, blue, or pink; highlights now follow a spec when a new revision arrives
+- Folders synced from OneDrive or SharePoint are watched for changes, with green dots on updated specs and a prompt to reload the one you are reading
+- Press ? to see every keyboard shortcut
+
 ## 1.0.4 - 2026-08-13
 
 - Adds the installable Tauri 2 desktop application with native recursive folder access and automatic folder reopening
