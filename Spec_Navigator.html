@@ -7430,9 +7430,14 @@ startxref
 
     // A page drawing with no canvas yet (first draw, or after pdf.js evicted it) keeps its skeleton and hides the
     // partly drawn canvas (.is-pending) until pagerendered; a re-render at a new zoom keeps its old canvas.
+    // pdf.js reset() removed our layers just before this draw (no scalechanging follows a zoom's delayed
+    // re-render), so they are put back first, over the kept canvas.
     function handleViewerPageRender(event) {
-      const slot = viewer.host?.pageElement(Number(event?.pageNumber) - 1);
-      if (!slot || slot.querySelector('.canvasWrapper canvas')) return;
+      const pageIndex = Number(event?.pageNumber) - 1;
+      const slot = Number.isInteger(pageIndex) && pageIndex >= 0 ? viewer.host?.pageElement(pageIndex) : null;
+      if (!slot) return;
+      restoreViewerPageLayers(pageIndex,slot);
+      if (slot.querySelector('.canvasWrapper canvas')) return;
       stopMotion(slot,'is-entering');
       slot.classList.add('is-pending');
     }
@@ -8092,7 +8097,11 @@ startxref
     function handleViewerTextLayerRendered(event) {
       const pageIndex = Number(event?.pageNumber) - 1;
       const slot = Number.isInteger(pageIndex) && pageIndex >= 0 ? viewer.host?.pageElement(pageIndex) : null;
-      if (!slot) return;
+      if (slot) restoreViewerPageLayers(pageIndex,slot);
+    }
+
+    // Puts back a page's highlight and find-hit layers if pdf.js removed them; layers still present stay.
+    function restoreViewerPageLayers(pageIndex, slot) {
       if (!slot.querySelector('.user-hl-layer') && viewer.specHighlights.some(mark => mark.pageIndex === pageIndex)) drawViewerUserHighlights(pageIndex);
       if (viewerPageMatchIndexes().has(pageIndex) && !slot.querySelector('.find-hit-layer')) refreshViewerHighlights(pageIndex);
     }

@@ -990,6 +990,21 @@ function makeDirectoryHandle(window, entries, rootName = 'Demo') {
   if (hitPage.querySelectorAll('.find-hit.current').length !== 1 || doc.querySelectorAll('.find-hit.current').length !== 1) throw new Error('Page 3 does not show exactly one current hit');
   const hitLayer = hitPage.querySelector('.find-hit-layer');
   if (hitLayer.parentElement !== hitPage || dom.window.getComputedStyle(hitLayer).pointerEvents !== 'none' || dom.window.getComputedStyle(hitLayer).position !== 'absolute') throw new Error('The hit layer is not a pointer-transparent child of the pdf.js page');
+  // I6: after a zoom's drawing delay pdf.js reset() drops children it doesn't know (our layers) but keeps
+  // the canvas wrapper and text layer; no scalechanging follows, so the layers come back on pagerender.
+  if (!hitPage.querySelector('.user-hl-layer')) throw new Error('Precondition: page 3 should show a highlight next to the find hits');
+  const keptCanvasWrapper = doc.createElement('div');
+  keptCanvasWrapper.className = 'canvasWrapper';
+  keptCanvasWrapper.appendChild(doc.createElement('canvas'));
+  hitPage.prepend(keptCanvasWrapper);
+  hitPage.querySelector('.user-hl-layer').remove();
+  hitPage.querySelector('.find-hit-layer').remove();
+  fakeHost.emit('pagerender', { pageNumber:3 });
+  const redrawnHighlightLayer = hitPage.querySelector('.user-hl-layer');
+  if (!redrawnHighlightLayer || hitPage.querySelectorAll('.find-hit').length !== 2 || hitPage.querySelectorAll('.find-hit.current').length !== 1) throw new Error('Highlights or find hits were not re-attached when pdf.js started re-rendering the page');
+  if (redrawnHighlightLayer.nextElementSibling !== hitPage.querySelector('.textLayer')) throw new Error('The re-attached highlight layer is not just below the text layer');
+  if (hitPage.classList.contains('is-pending')) throw new Error('A re-render that kept its canvas hid the page');
+  keptCanvasWrapper.remove();
   // Fake item: 12 pt text at baseline (72, 700) on a 612 × 792 page. "Needle" starts the item, so its
   // glyph box starts at x = 72 and its top sits one ascent (0.8 em) above the baseline: 792 - 709.6.
   const currentHit = hitPage.querySelector('.find-hit.current');
